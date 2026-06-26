@@ -1,0 +1,21 @@
+package org.uam.sistemahorarios.dto;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import org.uam.sistemahorarios.enums.Modalidad;
+
+public record ClaseProgramadaRequest(
+        @NotBlank String horarioVersionId,
+        @NotBlank String docenteId,
+        @NotBlank String materiaId,
+        @NotBlank String grupoId,
+        @NotNull Modalidad modalidadAsignada,
+        Boolean bloqueada,
+        @Size(max = 255) String observaciones,
+        @NotEmpty List<@Valid SesionClaseRequest> sesiones
+) {
+}
