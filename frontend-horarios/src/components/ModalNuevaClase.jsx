@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle } from 'lucide-react';
 
-export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, onSave }) {
+export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, onSave }) {
   const [formData, setFormData] = useState({
     materiaId: '',
     docenteId: '',
@@ -16,6 +16,10 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
   const [docentes, setDocentes] = useState([]);
   const [grupos, setGrupos] = useState([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(true);
+  
+  const [errores, setErrores] = useState([]);
+  const [advertencias, setAdvertencias] = useState([]);
+  const [esperandoConfirmacion, setEsperandoConfirmacion] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -39,8 +43,8 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
       if (claseSeleccionada) {
         setFormData({
           materiaId: claseSeleccionada.materia?.id || '',
-          docenteId: claseSeleccionada.docente?.id || claseSeleccionada.docente || '',
-          grupo: claseSeleccionada.grupo?.codigo || claseSeleccionada.grupo || 1,
+          docenteId: claseSeleccionada.docenteObj?.id || '',
+          grupo: claseSeleccionada.grupo || 1,
           modalidad: claseSeleccionada.modalidad || 'Presencial',
           fija: claseSeleccionada.fija || false,
           dia: claseSeleccionada.sesiones?.[0]?.dia || 'Lunes',
@@ -94,27 +98,94 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
     alert("Función de guardar múltiples sesiones simultáneas en desarrollo en backend");
   };
 
-  const handleSave = () => {
+  const handleSave = async (forzarGuardado = false) => {
     const selectedMateria = (materias || []).find(m => m.id === formData.materiaId);
     if (!selectedMateria) return alert("Por favor, selecciona una materia.");
+    if (!versionId) return alert("No hay una versión de horario activa.");
+    if (!formData.docenteId) return alert("Por favor selecciona un docente.");
 
-    const dObj = (docentes || []).find(d => d.id.toString() === formData.docenteId.toString());
-
-    const nuevaClase = {
-      id: claseSeleccionada ? claseSeleccionada.id : `new-${Date.now()}`,
-      materia: selectedMateria,
-      docente: dObj ? `${dObj.nombres} ${dObj.apellidos}` : (formData.docenteId || 'Docente por asignar'),
-      grupo: formData.grupo,
-      modalidad: formData.modalidad,
-      fija: formData.fija,
+    const payload = {
+      horarioVersionId: versionId,
+      materiaId: formData.materiaId,
+      docenteId: formData.docenteId,
+      numeroGrupo: Number(formData.grupo) || 1,
+      modalidadAsignada: formData.modalidad.toUpperCase().replace('Í', 'I'),
+      bloqueada: formData.fija,
       sesiones: [{
-        dia: formData.dia,
+        diaSemana: formData.dia.toUpperCase().replace('É', 'E').replace('Á', 'A'),
         horaInicio: formData.horaInicio,
         horaFin: formData.horaFin
       }]
     };
 
-    onSave(nuevaClase);
+    try {
+      if (!forzarGuardado) {
+        setErrores([]);
+        setAdvertencias([]);
+        
+        const urlValidar = claseSeleccionada 
+          ? `http://localhost:8080/api/clases-programadas/${claseSeleccionada.id}/validar`
+          : 'http://localhost:8080/api/clases-programadas/validar';
+        const methodValidar = claseSeleccionada ? 'PUT' : 'POST';
+
+        const resValidar = await fetch(urlValidar, {
+          method: methodValidar,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (resValidar.ok) {
+          const resultado = await resValidar.json();
+          if (!resultado.valido) {
+            setErrores(resultado.mensajes.filter(m => m.severidad === 'ERROR'));
+            setEsperandoConfirmacion(false);
+            return;
+          } else if (resultado.mensajes && resultado.mensajes.length > 0) {
+            setAdvertencias(resultado.mensajes.filter(m => m.severidad === 'ADVERTENCIA'));
+            setEsperandoConfirmacion(true);
+            return; 
+          }
+        } else {
+          const errorData = await resValidar.json().catch(()=>null);
+          if (errorData && errorData.mensajes) {
+            setErrores(errorData.mensajes.filter(m => m.severidad === 'ERROR'));
+            return;
+          } else if (errorData && errorData.detalles) {
+            setErrores(errorData.detalles.map(d => ({ mensaje: d })));
+            return;
+          }
+          return alert("Error al validar: " + resValidar.status + (errorData ? JSON.stringify(errorData) : ''));
+        }
+      }
+
+      const urlGuardar = claseSeleccionada 
+        ? `http://localhost:8080/api/clases-programadas/${claseSeleccionada.id}`
+        : 'http://localhost:8080/api/clases-programadas';
+      const methodGuardar = claseSeleccionada ? 'PUT' : 'POST';
+
+      const resGuardar = await fetch(urlGuardar, {
+        method: methodGuardar,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (resGuardar.ok) {
+        setErrores([]);
+        setAdvertencias([]);
+        setEsperandoConfirmacion(false);
+        onSave();
+      } else {
+        const errorData = await resGuardar.json().catch(()=>null);
+        if (errorData && errorData.detalles) {
+          alert("Error al guardar:\n" + errorData.detalles.join("\n"));
+        } else {
+          alert("Error al guardar: " + resGuardar.status + (errorData ? JSON.stringify(errorData) : ''));
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Error de red");
+    }
   };
 
   return (
@@ -195,7 +266,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
             <div className="col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Modalidad</label>
               <div className="grid grid-cols-3 gap-3">
-                {['Presencial', 'Virtual', 'Mixta'].map(mod => (
+                {['Presencial', 'Virtual', 'Híbrida'].map(mod => (
                   <button
                     key={mod}
                     type="button"
@@ -282,6 +353,32 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
              </label>
             </div>
           </div>
+         )}
+
+        {(errores.length > 0 || advertencias.length > 0) && (
+          <div className="px-6 py-4">
+            {errores.length > 0 && (
+              <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 mb-3">
+                <h4 className="font-bold flex items-center mb-2"><AlertCircle className="w-5 h-5 mr-2"/> No se puede guardar</h4>
+                <ul className="list-disc pl-5 text-sm space-y-1">
+                  {errores.map((e, i) => <li key={i}>{e.mensaje}</li>)}
+                </ul>
+              </div>
+            )}
+            {advertencias.length > 0 && (
+              <div className="bg-amber-50 text-amber-700 p-4 rounded-xl border border-amber-200">
+                <h4 className="font-bold flex items-center mb-2"><AlertCircle className="w-5 h-5 mr-2"/> Advertencias</h4>
+                <ul className="list-disc pl-5 text-sm space-y-1 mb-3">
+                  {advertencias.map((a, i) => <li key={i}>{a.mensaje}</li>)}
+                </ul>
+                {esperandoConfirmacion && (
+                  <button onClick={() => handleSave(true)} className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-1.5 px-4 rounded-lg text-sm transition-colors">
+                    Ignorar y Guardar de todos modos
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Footer */}
@@ -293,7 +390,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
             Cancelar
           </button>
           <button 
-            onClick={handleSave}
+            onClick={() => handleSave(false)}
             className="px-6 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md hover:shadow-lg rounded-xl transition-all transform hover:-translate-y-px flex items-center"
           >
             <Check className="w-4 h-4 mr-2" />

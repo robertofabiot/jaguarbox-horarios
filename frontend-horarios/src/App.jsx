@@ -9,35 +9,16 @@ import ModalExportacion from './components/ModalExportacion';
 import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 
-// ==============================================================================
-// TODO: REMOVE - REEMPLAZAR CON FETCH A /api/clases-programadas
-// ==============================================================================
-
-const MOCK_CLASES = [
-  {
-    id: 'c1',
-    materia: { id: 'm1', codigo: 'CB-101', nombre: 'Cálculo I' },
-    docente: 'Dr. Juan Pérez',
-    grupo: 1,
-    modalidad: 'Presencial',
-    fija: false,
-    sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-  }
-];
 
 
 
-const MOCK_VERSIONES = [
-  { id: 2, numeroVersion: 2, estado: 'BORRADOR', observaciones: 'Ajuste de choques en C-205' },
-  { id: 1, numeroVersion: 1, estado: 'EN_REVISION', observaciones: 'Revisión inicial' }
-];
+
 
 function App() {
   const [materias, setMaterias] = useState([]);
-
-  const [clasesProgramadas, setClasesProgramadas] = useState(MOCK_CLASES);
+  const [clasesProgramadas, setClasesProgramadas] = useState([]);
   const [docentes, setDocentes] = useState([]);
-  const [versiones, setVersiones] = useState(MOCK_VERSIONES);
+  const [versiones, setVersiones] = useState([]);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null); 
@@ -82,28 +63,104 @@ function App() {
     }
   };
 
+  const fetchVersiones = async () => {
+    try {
+      const response = await fetch('http://localhost:8080/api/horario-versiones');
+      if (response.ok) {
+        const data = await response.json();
+        // Ordenar descendentemente por numeroVersion
+        setVersiones(data.sort((a, b) => b.numeroVersion - a.numeroVersion));
+      }
+    } catch (error) {
+      console.error("Error al obtener versiones:", error);
+    }
+  };
+
+  const fetchClases = async (versionId) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/clases-programadas${versionId ? `?horarioVersionId=${versionId}` : ''}`);
+      if (response.ok) {
+        const data = await response.json();
+        const mappedData = data.map(c => ({
+          id: c.id,
+          materia: c.materia,
+          docente: c.docente ? `${c.docente.nombres} ${c.docente.apellidos}` : 'Por asignar',
+          grupo: c.numeroGrupo,
+          modalidad: c.modalidadAsignada,
+          fija: c.bloqueada,
+          sesiones: (c.sesiones || []).map(s => {
+            const dayMap = {
+              'LUNES': 'Lunes',
+              'MARTES': 'Martes',
+              'MIERCOLES': 'Miércoles',
+              'JUEVES': 'Jueves',
+              'VIERNES': 'Viernes',
+              'SABADO': 'Sábado',
+              'DOMINGO': 'Domingo'
+            };
+            return {
+              dia: dayMap[s.diaSemana] || s.diaSemana,
+              horaInicio: s.horaInicio.substring(0, 5),
+              horaFin: s.horaFin.substring(0, 5)
+            };
+          }),
+          docenteObj: c.docente
+        }));
+        setClasesProgramadas(mappedData);
+      }
+    } catch (error) {
+      console.error("Error al obtener clases programadas:", error);
+    }
+  };
+
   React.useEffect(() => {
+    fetchVersiones();
     fetchMaterias();
     fetchDocentes();
   }, []);
 
-  const currentVersion = versiones[0];
+  const currentVersion = versiones && versiones.length > 0 ? versiones[0] : null;
 
-  const handleClonarVersion = () => {
-    const highestVersion = Math.max(...(versiones || []).map(v => v.numeroVersion), 0);
-    const nuevaVersion = {
-      id: Date.now(),
-      numeroVersion: highestVersion + 1,
-      estado: 'BORRADOR',
-      observaciones: `Duplicada desde versión ${highestVersion}`
-    };
-    setVersiones([nuevaVersion, ...versiones]);
+  React.useEffect(() => {
+    if (currentVersion) {
+      fetchClases(currentVersion.id);
+    }
+  }, [currentVersion]);
+
+  const handleClonarVersion = async () => {
+    if (!currentVersion) return;
+    try {
+      const res = await fetch(`http://localhost:8080/api/horario-versiones/${currentVersion.id}/duplicar`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        fetchVersiones();
+      } else {
+        alert("Error al duplicar versión");
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
-  const handleCambiarEstado = (versionId, nuevoEstado) => {
-    setVersiones((versiones || []).map(v => 
-      v.id === versionId ? { ...v, estado: nuevoEstado } : v
-    ));
+  const handleCambiarEstado = async (versionId, nuevoEstado) => {
+    if (nuevoEstado === 'EN_REVISION') {
+      try {
+        const res = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}/cerrar`, {
+          method: 'POST'
+        });
+        if (res.ok) {
+          fetchVersiones();
+        } else {
+          alert("Error al cambiar estado");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    } else {
+      // Para otros estados habría que usar el PUT completo, por ahora soportamos cerrar
+      alert("Solo se soporta cambiar a EN_REVISION desde la UI por ahora.");
+    }
   };
 
   const handleDragStart = (event) => {
@@ -189,13 +246,10 @@ function App() {
           initialData={modalData}
           claseSeleccionada={claseSeleccionada}
           materias={materias}
-          onSave={(nuevaClase) => {
-            if (claseSeleccionada) {
-              console.log(`Editando clase ID: ${claseSeleccionada.id}`);
-              setClasesProgramadas((clasesProgramadas || []).map(c => c.id === claseSeleccionada.id ? nuevaClase : c));
-            } else {
-              setClasesProgramadas([...(clasesProgramadas || []), nuevaClase]);
-            }
+          versionId={currentVersion?.id}
+          onSave={async () => {
+            // Ya no usamos el onSave de App.jsx para la creación de clase porque la logica y API van adentro del Modal
+            await fetchClases(currentVersion?.id);
             setIsModalOpen(false);
             setModalData(null);
             setClaseSeleccionada(null);

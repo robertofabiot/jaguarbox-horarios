@@ -11,8 +11,6 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             "sesiones",
             "docente",
             "materia",
-            "grupo",
-            "grupo.carrera",
             "horarioVersion",
             "horarioVersion.usuario",
             "horarioVersion.periodoAcademico"
@@ -23,20 +21,16 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             "sesiones",
             "docente",
             "materia",
-            "grupo",
-            "grupo.carrera",
             "horarioVersion",
             "horarioVersion.usuario",
             "horarioVersion.periodoAcademico"
     })
-    List<ClaseProgramada> findByHorarioVersionIdAndGrupoId(UUID horarioVersionId, UUID grupoId);
+    List<ClaseProgramada> findByHorarioVersionIdAndNumeroGrupo(UUID horarioVersionId, Integer numeroGrupo);
 
     @EntityGraph(attributePaths = {
             "sesiones",
             "docente",
             "materia",
-            "grupo",
-            "grupo.carrera",
             "horarioVersion",
             "horarioVersion.usuario",
             "horarioVersion.periodoAcademico"

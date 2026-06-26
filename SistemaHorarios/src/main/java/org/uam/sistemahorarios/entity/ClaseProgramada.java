@@ -43,9 +43,8 @@ public class ClaseProgramada extends EntidadBase {
     private Materia materia;
 
     @NotNull
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "grupo_id", nullable = false)
-    private Grupo grupo;
+    @Column(name = "numero_grupo", nullable = false)
+    private Integer numeroGrupo = 1;
 
     @NotNull
     @Enumerated(EnumType.STRING)

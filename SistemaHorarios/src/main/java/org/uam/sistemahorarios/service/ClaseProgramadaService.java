@@ -10,7 +10,7 @@ import org.uam.sistemahorarios.dto.SesionClaseRequest;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
-import org.uam.sistemahorarios.entity.Grupo;
+
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
@@ -18,7 +18,7 @@ import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.DocenteRepository;
-import org.uam.sistemahorarios.repository.GrupoRepository;
+
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.MateriaRepository;
 
@@ -29,13 +29,13 @@ public class ClaseProgramadaService {
     private final HorarioVersionRepository horarioVersionRepository;
     private final DocenteRepository docenteRepository;
     private final MateriaRepository materiaRepository;
-    private final GrupoRepository grupoRepository;
+
     private final ReferenciaService referenciaService;
     private final ValidadorHorarioService validadorHorarioService;
 
-    public List<ClaseProgramada> listar(UUID horarioVersionId, UUID grupoId) {
-        if (horarioVersionId != null && grupoId != null) {
-            return claseProgramadaRepository.findByHorarioVersionIdAndGrupoId(horarioVersionId, grupoId);
+    public List<ClaseProgramada> listar(UUID horarioVersionId, Integer numeroGrupo) {
+        if (horarioVersionId != null && numeroGrupo != null) {
+            return claseProgramadaRepository.findByHorarioVersionIdAndNumeroGrupo(horarioVersionId, numeroGrupo);
         }
         if (horarioVersionId != null) {
             return claseProgramadaRepository.findByHorarioVersionId(horarioVersionId);
@@ -79,7 +79,7 @@ public class ClaseProgramadaService {
         existente.setHorarioVersion(actualizada.getHorarioVersion());
         existente.setDocente(actualizada.getDocente());
         existente.setMateria(actualizada.getMateria());
-        existente.setGrupo(actualizada.getGrupo());
+        existente.setNumeroGrupo(actualizada.getNumeroGrupo());
         existente.setModalidadAsignada(actualizada.getModalidadAsignada());
         existente.setBloqueada(actualizada.getBloqueada());
         existente.setObservaciones(actualizada.getObservaciones());
@@ -99,13 +99,13 @@ public class ClaseProgramadaService {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, request.horarioVersionId(), "HorarioVersion");
         Docente docente = referenciaService.obtener(docenteRepository, request.docenteId(), "Docente");
         Materia materia = referenciaService.obtener(materiaRepository, request.materiaId(), "Materia");
-        Grupo grupo = referenciaService.obtener(grupoRepository, request.grupoId(), "Grupo");
+
 
         ClaseProgramada clase = new ClaseProgramada();
         clase.setHorarioVersion(version);
         clase.setDocente(docente);
         clase.setMateria(materia);
-        clase.setGrupo(grupo);
+        clase.setNumeroGrupo(request.numeroGrupo());
         clase.setModalidadAsignada(request.modalidadAsignada());
         clase.setBloqueada(request.bloqueada() == null ? false : request.bloqueada());
         clase.setObservaciones(request.observaciones());

@@ -71,8 +71,8 @@ public class ExportacionService {
                     Row row = sheet.createRow(rowIndex++);
                     row.createCell(0).setCellValue(version.getPeriodoAcademico().getNombre());
                     row.createCell(1).setCellValue(version.getNumeroVersion());
-                    row.createCell(2).setCellValue(String.valueOf(clase.getGrupo().getCodigo()));
-                    row.createCell(3).setCellValue(clase.getGrupo().getCarrera().getNombre());
+                    row.createCell(2).setCellValue(String.valueOf(clase.getNumeroGrupo()));
+                    row.createCell(3).setCellValue("N/A");
                     row.createCell(4).setCellValue(clase.getMateria().getNombre());
                     row.createCell(5).setCellValue(clase.getMateria().getCodigo());
                     row.createCell(6).setCellValue(clase.getDocente().getNombres() + " " + clase.getDocente().getApellidos());

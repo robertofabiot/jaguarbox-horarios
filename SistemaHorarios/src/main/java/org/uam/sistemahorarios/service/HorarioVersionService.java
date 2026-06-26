@@ -78,7 +78,7 @@ public class HorarioVersionService {
             copia.setHorarioVersion(nueva);
             copia.setDocente(clase.getDocente());
             copia.setMateria(clase.getMateria());
-            copia.setGrupo(clase.getGrupo());
+            copia.setNumeroGrupo(clase.getNumeroGrupo());
             copia.setModalidadAsignada(clase.getModalidadAsignada());
             copia.setBloqueada(clase.getBloqueada());
             copia.setObservaciones(clase.getObservaciones());
