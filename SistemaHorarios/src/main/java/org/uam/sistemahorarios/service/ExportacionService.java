@@ -213,7 +213,7 @@ public class ExportacionService {
                 cells[7].setCellValue(clase.getMateria().getNombre());
                 cells[8].setCellValue(clase.getNumeroGrupo());
                 
-                cells[9].setCellValue(clase.calcularHorasAsignadas());
+                cells[9].setCellValue(clase.getMateria().getHorasTotales());
                 cells[10].setCellValue(0); // Valor hora pendiente
                 
                 cells[11].setCellValue(clase.getModalidadAsignada().name());

@@ -209,7 +209,6 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
 
 
   const currentCarrera = (carreras || []).find(c => c.id === carreraId);
-  const currAno = currentCarrera ? Math.ceil(currentCarrera.semestre / 2) : 1;
   const currSem = currentCarrera ? currentCarrera.semestre : 1;
 
   return (
@@ -426,7 +425,6 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
                         {currentCarrera ? currentCarrera.nombre : 'Cargando...'}
                       </span>
                       <div className="flex items-center gap-2 ml-3 shrink-0">
-                        <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold uppercase tracking-wider">{currAno}° año</span>
                         <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-100 text-[10px] font-bold uppercase tracking-wider">{currSem}er sem</span>
                       </div>
                     </div>
@@ -435,7 +433,6 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
                   {/* Filas Adicionales */}
                   {carrerasAdicionales.map((cId, index) => {
                     const selC = (carreras || []).find(c => c.id === cId);
-                    const ano = selC ? Math.ceil(selC.semestre / 2) : 1;
                     const sem = selC ? selC.semestre : 1;
 
                     return (
@@ -460,7 +457,6 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                               {selC && (
                                 <div className="flex items-center gap-1.5 mr-5">
-                                  <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold uppercase tracking-wider">{ano}° año</span>
                                   <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-100 text-[10px] font-bold uppercase tracking-wider">{sem}er sem</span>
                                 </div>
                               )}

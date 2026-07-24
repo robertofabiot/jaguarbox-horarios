@@ -47,7 +47,8 @@ public class MateriaController {
         Materia entity = obtener(id);
         entity.setCodigo(request.getCodigo());
         entity.setNombre(request.getNombre());
-        entity.setHorasRequeridas(request.getHorasRequeridas());
+        entity.setHorasSemanales(request.getHorasSemanales());
+        entity.setHorasTotales(request.getHorasTotales());
         entity.setModalidadTentativa(request.getModalidadTentativa());
         entity.setEsIntocable(request.getEsIntocable());
         entity.setNivelAcademico(request.getNivelAcademico());

@@ -99,7 +99,7 @@ public class ValidadorHorarioService {
                 .sum();
         minutosAsignados += candidata.getSesiones().stream().mapToInt(SesionClase::calcularDuracionMinutos).sum();
         int horas = minutosAsignados / 60;
-        if (horas > candidata.getMateria().getHorasRequeridas()) {
+        if (horas > candidata.getMateria().getHorasSemanales()) {
             mensajes.add(ValidacionMensaje.error(
                     "CARGA_MATERIA",
                     "La materia supera las horas requeridas para este grupo."

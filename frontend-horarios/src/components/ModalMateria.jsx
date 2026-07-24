@@ -5,7 +5,8 @@ export default function ModalMateria({ isOpen, onClose, initialData, onSave }) {
   const [formData, setFormData] = useState({
     codigo: '',
     nombre: '',
-    horasRequeridas: 1,
+    horasSemanales: 1,
+    horasTotales: 64,
     nivelAcademico: 1,
     modalidadTentativa: 'PRESENCIAL',
     esIntocable: false,
@@ -16,7 +17,8 @@ export default function ModalMateria({ isOpen, onClose, initialData, onSave }) {
       setFormData({
         codigo: initialData.codigo || '',
         nombre: initialData.nombre || '',
-        horasRequeridas: initialData.horasRequeridas || 1,
+        horasSemanales: initialData.horasSemanales || 1,
+        horasTotales: initialData.horasTotales || 64,
         nivelAcademico: initialData.nivelAcademico || 1,
         modalidadTentativa: initialData.modalidadTentativa || 'PRESENCIAL',
         esIntocable: initialData.esIntocable || false,
@@ -25,7 +27,8 @@ export default function ModalMateria({ isOpen, onClose, initialData, onSave }) {
       setFormData({
         codigo: '',
         nombre: '',
-        horasRequeridas: 1,
+        horasSemanales: 1,
+        horasTotales: 64,
         nivelAcademico: 1,
         modalidadTentativa: 'PRESENCIAL',
         esIntocable: false,
@@ -103,14 +106,26 @@ export default function ModalMateria({ isOpen, onClose, initialData, onSave }) {
               />
             </div>
 
-            {/* Horas Requeridas */}
+            {/* Horas Semanales */}
             <div className="col-span-2 sm:col-span-1">
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Horas Requeridas</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Horas Semanales</label>
               <input 
                 type="number"
                 min="1"
-                value={formData.horasRequeridas}
-                onChange={e => setFormData({...formData, horasRequeridas: parseInt(e.target.value) || 1})}
+                value={formData.horasSemanales}
+                onChange={e => setFormData({...formData, horasSemanales: parseInt(e.target.value) || 1})}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
+              />
+            </div>
+
+            {/* Horas Totales */}
+            <div className="col-span-2 sm:col-span-1">
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Horas Totales (Semestre)</label>
+              <input 
+                type="number"
+                min="1"
+                value={formData.horasTotales}
+                onChange={e => setFormData({...formData, horasTotales: parseInt(e.target.value) || 1})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
               />
             </div>

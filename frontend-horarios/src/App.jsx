@@ -165,7 +165,9 @@ function App() {
         method: 'POST'
       });
       if (res.ok) {
-        fetchVersiones();
+        const nuevaVersion = await res.json();
+        await fetchVersiones();
+        setSelectedVersionId(nuevaVersion.id);
       } else {
         alert("Error al duplicar versión");
       }

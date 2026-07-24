@@ -33,8 +33,13 @@ public class Materia extends EntidadBase {
 
     @NotNull
     @Min(1)
-    @Column(name = "horas_requeridas", nullable = false)
-    private Integer horasRequeridas;
+    @Column(name = "horas_semanales", nullable = false)
+    private Integer horasSemanales;
+
+    @NotNull
+    @Min(1)
+    @Column(name = "horas_totales", nullable = false)
+    private Integer horasTotales;
 
     @NotNull
     @Enumerated(EnumType.STRING)
