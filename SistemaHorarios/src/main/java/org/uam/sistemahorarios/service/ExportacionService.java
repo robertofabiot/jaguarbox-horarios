@@ -58,33 +58,193 @@ public class ExportacionService {
     public byte[] generarArchivo(UUID horarioVersionId) {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
         List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId());
+        
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            Sheet sheet = workbook.createSheet("Horario");
-            Row header = sheet.createRow(0);
-            String[] columnas = {"Periodo", "Version", "Grupo", "Carrera", "Materia", "Codigo", "Docente", "Modalidad", "Dia", "Inicio", "Fin"};
-            for (int i = 0; i < columnas.length; i++) {
-                header.createCell(i).setCellValue(columnas[i]);
+            Sheet sheet = workbook.createSheet("Sala Docente");
+
+            // 1. FUENTES
+            org.apache.poi.ss.usermodel.Font fontTitle = workbook.createFont();
+            fontTitle.setBold(true);
+            fontTitle.setFontHeightInPoints((short) 24);
+
+            org.apache.poi.ss.usermodel.Font fontSubTitle = workbook.createFont();
+            fontSubTitle.setBold(true);
+            fontSubTitle.setFontHeightInPoints((short) 12);
+
+            org.apache.poi.ss.usermodel.Font fontHeader = workbook.createFont();
+            fontHeader.setBold(true);
+            fontHeader.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
+
+            // 2. ESTILOS DE CELDA
+            // Estilo para Fila 1 (Título Principal)
+            org.apache.poi.ss.usermodel.CellStyle styleTitle = workbook.createCellStyle();
+            styleTitle.setFont(fontTitle);
+            styleTitle.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+            styleTitle.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+            styleTitle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+            styleTitle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+            styleTitle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+            styleTitle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+
+            // Estilo para Fila 2 (Subtítulos)
+            org.apache.poi.ss.usermodel.CellStyle styleSubTitle = workbook.createCellStyle();
+            styleSubTitle.setFont(fontSubTitle);
+            styleSubTitle.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+            styleSubTitle.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+            styleSubTitle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+            styleSubTitle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+            styleSubTitle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+            styleSubTitle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THICK);
+
+            // Estilo para Encabezados (Fila 3) con color #4FBDC6 y bordes
+            org.apache.poi.xssf.usermodel.XSSFCellStyle styleHeader = (org.apache.poi.xssf.usermodel.XSSFCellStyle) workbook.createCellStyle();
+            styleHeader.setFont(fontHeader);
+            styleHeader.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+            styleHeader.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+            styleHeader.setWrapText(true);
+            styleHeader.setFillForegroundColor(new org.apache.poi.xssf.usermodel.XSSFColor(new java.awt.Color(79, 189, 198), new org.apache.poi.xssf.usermodel.DefaultIndexedColorMap()));
+            styleHeader.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+            styleHeader.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleHeader.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleHeader.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleHeader.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            
+            // Estilo para Datos Generales (con bordes finos)
+            org.apache.poi.ss.usermodel.CellStyle styleData = workbook.createCellStyle();
+            styleData.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleData.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleData.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleData.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            styleData.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+
+            // Estilo para Horarios (Wrap text + bordes)
+            org.apache.poi.ss.usermodel.CellStyle wrapStyle = workbook.createCellStyle();
+            wrapStyle.setWrapText(true);
+            wrapStyle.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+            wrapStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            wrapStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            wrapStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            wrapStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            // 3. CONSTRUCCIÓN DE FILAS
+            // Fila 0 (A1:S1)
+            Row row0 = sheet.createRow(0);
+            row0.setHeightInPoints(40f); // Altura cómoda para el título grande
+            org.apache.poi.ss.usermodel.Cell cellTitle = row0.createCell(0);
+            cellTitle.setCellValue("FACULTAD DE: INGENIERÍA & ARQUITECTURA");
+            cellTitle.setCellStyle(styleTitle);
+            for (int i = 1; i <= 18; i++) {
+                org.apache.poi.ss.usermodel.Cell c = row0.createCell(i);
+                c.setCellStyle(styleTitle);
             }
-            int rowIndex = 1;
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(0, 0, 0, 18)); // A1:S1
+
+            // Fila 1 (A2:S2)
+            Row row1 = sheet.createRow(1);
+            row1.setHeightInPoints(25f);
+            for (int i = 0; i <= 18; i++) {
+                row1.createCell(i).setCellStyle(styleSubTitle);
+            }
+            
+            String carreraNombre = clases.isEmpty() || clases.get(0).getCarreras().isEmpty() ? "Múltiples" : clases.get(0).getCarreras().iterator().next().getNombre();
+            row1.getCell(0).setCellValue("CARRERA: " + carreraNombre);
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 5));
+            
+            row1.getCell(6).setCellValue("PERÍODO: II SEM 2026");
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 6, 9));
+            
+            row1.getCell(10).setCellValue("FECHA DE INICIO: 09/03/2026");
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 10, 13));
+            
+            row1.getCell(14).setCellValue("FECHA DE FINALIZACION: 12/07/2026");
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 14, 18));
+
+            // Fila 2 (A3:U3) - Encabezados
+            Row headerRow = sheet.createRow(2);
+            headerRow.setHeightInPoints(80.64f); // 1.12" * 72 points/inch
+            
+            String[] columnas = {
+                "No", "C", "Nombre del Docente", "Estado civil", "Domicilio", "No. Cédula", 
+                "Código Asignatura", "Asignaturas a Impartir", "N° de grupo", "Total Horas clase", 
+                "Valor hora clase", "Modalidad", "Horario de Clases de la asignatura", 
+                "Exp. Docente (años)", "Exp. Laboral (años)", "Último grado académico", 
+                "Teléfono Celular", "E-mail", "Observación", "Estado de Revisión", "ID de Clase"
+            };
+            
+            for (int i = 0; i < columnas.length; i++) {
+                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(i);
+                cell.setCellValue(columnas[i]);
+                cell.setCellStyle(styleHeader);
+            }
+
+            // Datos
+            int rowIndex = 3;
+            int contador = 1;
             for (ClaseProgramada clase : clases) {
+                Row row = sheet.createRow(rowIndex++);
+                
+                org.apache.poi.ss.usermodel.Cell[] cells = new org.apache.poi.ss.usermodel.Cell[21];
+                for (int i = 0; i < 21; i++) {
+                    cells[i] = row.createCell(i);
+                    cells[i].setCellStyle(styleData);
+                }
+                
+                cells[0].setCellValue(contador++);
+                cells[1].setCellValue("S"); // Valor por defecto
+                
+                String nombreCompleto = clase.getDocente() != null ? clase.getDocente().getNombres() + " " + clase.getDocente().getApellidos() : "POR ASIGNAR";
+                cells[2].setCellValue(nombreCompleto);
+                
+                cells[3].setCellValue(clase.getDocente() != null ? clase.getDocente().getEstadoCivilParaExcel() : "");
+                cells[4].setCellValue(clase.getDocente() != null ? clase.getDocente().getDomicilio() : "");
+                cells[5].setCellValue("N/A"); // Cédula pendiente en DB
+                
+                cells[6].setCellValue(clase.getMateria().getCodigo());
+                cells[7].setCellValue(clase.getMateria().getNombre());
+                cells[8].setCellValue(clase.getNumeroGrupo());
+                
+                cells[9].setCellValue(clase.calcularHorasAsignadas());
+                cells[10].setCellValue(0); // Valor hora pendiente
+                
+                cells[11].setCellValue(clase.getModalidadAsignada().name());
+                
+                StringBuilder horarioStr = new StringBuilder();
                 for (SesionClase sesion : clase.getSesiones()) {
-                    Row row = sheet.createRow(rowIndex++);
-                    row.createCell(0).setCellValue(version.getPeriodoAcademico().getNombre());
-                    row.createCell(1).setCellValue(version.getNumeroVersion());
-                    row.createCell(2).setCellValue(String.valueOf(clase.getNumeroGrupo()));
-                    row.createCell(3).setCellValue("N/A");
-                    row.createCell(4).setCellValue(clase.getMateria().getNombre());
-                    row.createCell(5).setCellValue(clase.getMateria().getCodigo());
-                    row.createCell(6).setCellValue(clase.getDocente().getNombres() + " " + clase.getDocente().getApellidos());
-                    row.createCell(7).setCellValue(clase.getModalidadAsignada().name());
-                    row.createCell(8).setCellValue(sesion.getDiaSemana().name());
-                    row.createCell(9).setCellValue(sesion.getHoraInicio().toString());
-                    row.createCell(10).setCellValue(sesion.getHoraFin().toString());
+                    if (horarioStr.length() > 0) horarioStr.append("\n");
+                    String inicioStr = sesion.getHoraInicio().toString();
+                    if (inicioStr.length() > 5) inicioStr = inicioStr.substring(0, 5);
+                    String finStr = sesion.getHoraFin().toString();
+                    if (finStr.length() > 5) finStr = finStr.substring(0, 5);
+                    horarioStr.append(sesion.getDiaSemana().name()).append(" ").append(inicioStr).append(" - ").append(finStr);
+                }
+                cells[12].setCellValue(horarioStr.toString());
+                cells[12].setCellStyle(wrapStyle);
+                
+                cells[13].setCellValue(clase.getDocente() != null && clase.getDocente().getExpDocente() != null ? clase.getDocente().getExpDocente() : 0);
+                cells[14].setCellValue(clase.getDocente() != null && clase.getDocente().getExpLaboral() != null ? clase.getDocente().getExpLaboral() : 0);
+                cells[15].setCellValue(clase.getDocente() != null && clase.getDocente().getUltimoGradoAcad() != null ? clase.getDocente().getUltimoGradoAcad().name() : "");
+                cells[16].setCellValue(clase.getDocente() != null ? clase.getDocente().getTelefono() : "");
+                cells[17].setCellValue(clase.getDocente() != null ? clase.getDocente().getCorreoInstitucional() : "");
+                
+                cells[18].setCellValue(clase.getObservaciones());
+                cells[19].setCellValue("PENDIENTE");
+                
+                // ID Oculto para la importación
+                cells[20].setCellValue(clase.getId().toString());
+            }
+            
+            // Auto-size columns y agregar espacio extra
+            for (int i = 0; i < columnas.length - 2; i++) {
+                if (i != 12) {
+                    sheet.autoSizeColumn(i);
+                    // Agregar padding extra al ancho (unidad es 1/256 de un caracter, agregamos ~4 caracteres extras)
+                    sheet.setColumnWidth(i, sheet.getColumnWidth(i) + (4 * 256));
+                } else {
+                    sheet.setColumnWidth(12, 35 * 256); // Ancho fijo para el horario
                 }
             }
-            for (int i = 0; i < columnas.length; i++) {
-                sheet.autoSizeColumn(i);
-            }
+            sheet.setColumnHidden(20, true); // Ocultar ID
+
             workbook.write(output);
             return output.toByteArray();
         } catch (Exception exception) {

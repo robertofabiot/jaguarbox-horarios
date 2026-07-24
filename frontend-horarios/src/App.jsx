@@ -416,6 +416,7 @@ function App() {
         <ModalExportacion 
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
+          versionId={currentVersion ? currentVersion.id : null}
         />
         
         <DragOverlay dropAnimation={null}>

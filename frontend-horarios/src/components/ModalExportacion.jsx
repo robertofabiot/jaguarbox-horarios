@@ -6,11 +6,13 @@ const MOCK_ERRORES = [
   { id: 2, materia: 'Metodología de la Investigación', detalle: 'Materia requerida en el semestre no tiene docente asignado.' }
 ];
 
-export default function ModalExportacion({ isOpen, onClose }) {
+export default function ModalExportacion({ isOpen, onClose, versionId }) {
   if (!isOpen) return null;
 
   const handleDownload = () => {
-    console.log("Iniciando descarga de exportación...");
+    if (versionId) {
+      window.location.href = `http://localhost:8080/api/exportaciones/${versionId}/archivo`;
+    }
     onClose();
   };
 
