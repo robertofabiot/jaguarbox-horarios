@@ -57,7 +57,7 @@ public class ExportacionService {
     @Transactional(readOnly = true)
     public byte[] generarArchivo(UUID horarioVersionId) {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
-        List<ClaseProgramada> clases = claseProgramadaRepository.findByHorarioVersionId(version.getId());
+        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId());
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Horario");
             Row header = sheet.createRow(0);

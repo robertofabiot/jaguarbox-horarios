@@ -75,7 +75,7 @@ public class ClaseProgramada extends EntidadBase {
 
     @OneToMany(mappedBy = "claseProgramada", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("diaSemana ASC, horaInicio ASC")
-    private List<SesionClase> sesiones = new ArrayList<>();
+    private Set<SesionClase> sesiones = new java.util.LinkedHashSet<>();
 
     public int calcularHorasAsignadas() {
         int minutos = sesiones.stream()
@@ -84,7 +84,7 @@ public class ClaseProgramada extends EntidadBase {
         return minutos / 60;
     }
 
-    public void reemplazarSesiones(List<SesionClase> nuevasSesiones) {
+    public void reemplazarSesiones(java.util.Collection<SesionClase> nuevasSesiones) {
         sesiones.clear();
         nuevasSesiones.forEach(this::agregarSesion);
     }

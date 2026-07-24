@@ -37,7 +37,7 @@ public class ValidadorHorarioService {
     }
 
     public void validarConflictoDocente(ClaseProgramada candidata, UUID claseExistenteId, List<ValidacionMensaje> mensajes) {
-        List<ClaseProgramada> clases = claseProgramadaRepository.findByHorarioVersionIdAndDocenteId(
+        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionIdAndDocenteId(
                 candidata.getHorarioVersion().getId(),
                 candidata.getDocente().getId()
         );
@@ -89,7 +89,7 @@ public class ValidadorHorarioService {
 
 
     public void validarCargaMateria(ClaseProgramada candidata, UUID claseExistenteId, List<ValidacionMensaje> mensajes) {
-        List<ClaseProgramada> clases = claseProgramadaRepository.findByHorarioVersionId(candidata.getHorarioVersion().getId());
+        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(candidata.getHorarioVersion().getId());
         int minutosAsignados = clases.stream()
                 .filter(clase -> !clase.getId().equals(claseExistenteId))
                 .filter(clase -> clase.getMateria().getId().equals(candidata.getMateria().getId()))

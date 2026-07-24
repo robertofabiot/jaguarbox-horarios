@@ -72,12 +72,13 @@ public class HorarioVersionService {
         nueva.setNumeroVersion(ultima + 1);
         nueva = horarioVersionRepository.save(nueva);
 
-        List<ClaseProgramada> clases = claseProgramadaRepository.findByHorarioVersionId(origen.getId());
+        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(origen.getId());
         for (ClaseProgramada clase : clases) {
             ClaseProgramada copia = new ClaseProgramada();
             copia.setHorarioVersion(nueva);
             copia.setDocente(clase.getDocente());
             copia.setMateria(clase.getMateria());
+            copia.setCarreras(new java.util.HashSet<>(clase.getCarreras()));
             copia.setNumeroGrupo(clase.getNumeroGrupo());
             copia.setModalidadAsignada(clase.getModalidadAsignada());
             copia.setBloqueada(clase.getBloqueada());

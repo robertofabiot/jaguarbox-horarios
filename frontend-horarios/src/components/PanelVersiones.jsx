@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Copy } from 'lucide-react';
 
-export default function PanelVersiones({ isOpen, onClose, versiones, onClonarVersion, onCambiarEstado }) {
+export default function PanelVersiones({ isOpen, onClose, versiones, selectedVersionId, onClonarVersion, onUpdateVersion, onSelectVersion }) {
   if (!isOpen) return null;
 
   const handleClonar = () => {
@@ -59,12 +59,15 @@ export default function PanelVersiones({ isOpen, onClose, versiones, onClonarVer
                 {/* Node */}
                 <div className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 border-white shadow-sm ${getNodeColor(v.estado)}`}></div>
                 
-                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-teal-200 transition-all">
+                <div className={`bg-white border ${v.id === selectedVersionId ? 'border-teal-400 shadow-md ring-1 ring-teal-400' : 'border-slate-200'} rounded-xl p-4 shadow-sm hover:shadow-md hover:border-teal-200 transition-all`}>
                   <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-bold text-slate-800">Versión {v.numeroVersion}</h3>
+                    <h3 className="font-bold text-slate-800 flex items-center">
+                      Versión {v.numeroVersion}
+                      {v.id === selectedVersionId && <span className="ml-2 text-[10px] bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded font-bold">ACTUAL</span>}
+                    </h3>
                     <select
                       value={v.estado}
-                      onChange={(e) => onCambiarEstado(v.id, e.target.value)}
+                      onChange={(e) => onUpdateVersion(v.id, 'estado', e.target.value)}
                       className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider outline-none border focus:ring-2 focus:ring-slate-300 appearance-none cursor-pointer transition-colors ${getStatusClasses(v.estado)}`}
                     >
                       <option value="BORRADOR">BORRADOR</option>
@@ -74,9 +77,26 @@ export default function PanelVersiones({ isOpen, onClose, versiones, onClonarVer
                       <option value="EXPORTADA">EXPORTADA</option>
                     </select>
                   </div>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    {v.observaciones}
-                  </p>
+                  <textarea
+                    defaultValue={v.observaciones || ''}
+                    onBlur={(e) => {
+                      if (e.target.value !== v.observaciones) {
+                        onUpdateVersion(v.id, 'observaciones', e.target.value);
+                      }
+                    }}
+                    placeholder="Sin observaciones. Haz clic para editar."
+                    className="w-full text-sm text-slate-500 leading-relaxed bg-transparent border border-transparent hover:border-slate-200 focus:border-teal-300 focus:bg-white rounded-md p-1.5 -ml-1.5 outline-none resize-none transition-colors mb-2"
+                    rows={2}
+                  />
+                  
+                  {v.id !== selectedVersionId && (
+                    <button 
+                      onClick={() => onSelectVersion(v.id)}
+                      className="text-xs font-bold text-teal-600 hover:text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg transition-colors w-full"
+                    >
+                      Ver esta versión en el calendario
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

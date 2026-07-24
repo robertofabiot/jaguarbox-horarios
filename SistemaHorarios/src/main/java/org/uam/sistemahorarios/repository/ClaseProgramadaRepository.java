@@ -11,11 +11,12 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             "sesiones",
             "docente",
             "materia",
+            "carreras",
             "horarioVersion",
             "horarioVersion.usuario",
             "horarioVersion.periodoAcademico"
     })
-    List<ClaseProgramada> findByHorarioVersionId(UUID horarioVersionId);
+    List<ClaseProgramada> findDistinctByHorarioVersionId(UUID horarioVersionId);
 
     @EntityGraph(attributePaths = {
             "sesiones",
@@ -26,7 +27,7 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             "horarioVersion.usuario",
             "horarioVersion.periodoAcademico"
     })
-    List<ClaseProgramada> findByHorarioVersionIdAndCarrerasId(UUID horarioVersionId, UUID carreraId);
+    List<ClaseProgramada> findDistinctByHorarioVersionIdAndCarrerasId(UUID horarioVersionId, UUID carreraId);
 
     @EntityGraph(attributePaths = {
             "sesiones",
@@ -37,5 +38,5 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             "horarioVersion.usuario",
             "horarioVersion.periodoAcademico"
     })
-    List<ClaseProgramada> findByHorarioVersionIdAndDocenteId(UUID horarioVersionId, UUID docenteId);
+    List<ClaseProgramada> findDistinctByHorarioVersionIdAndDocenteId(UUID horarioVersionId, UUID docenteId);
 }

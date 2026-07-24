@@ -41,10 +41,10 @@ public class ClaseProgramadaService {
 
     public List<ClaseProgramada> listar(UUID horarioVersionId, UUID carreraId) {
         if (horarioVersionId != null && carreraId != null) {
-            return claseProgramadaRepository.findByHorarioVersionIdAndCarrerasId(horarioVersionId, carreraId);
+            return claseProgramadaRepository.findDistinctByHorarioVersionIdAndCarrerasId(horarioVersionId, carreraId);
         }
         if (horarioVersionId != null) {
-            return claseProgramadaRepository.findByHorarioVersionId(horarioVersionId);
+            return claseProgramadaRepository.findDistinctByHorarioVersionId(horarioVersionId);
         }
         return claseProgramadaRepository.findAll();
     }

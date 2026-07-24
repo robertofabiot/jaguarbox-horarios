@@ -40,6 +40,7 @@ function App() {
   const [isModalExportacionOpen, setIsModalExportacionOpen] = useState(false);
   
   const [activeDragId, setActiveDragId] = useState(null);
+  const [selectedVersionId, setSelectedVersionId] = useState(null);
 
   const fetchMaterias = async () => {
     try {
@@ -92,7 +93,11 @@ function App() {
       if (response.ok) {
         const data = await response.json();
         // Ordenar descendentemente por numeroVersion
-        setVersiones(data.sort((a, b) => b.numeroVersion - a.numeroVersion));
+        const sorted = data.sort((a, b) => b.numeroVersion - a.numeroVersion);
+        setVersiones(sorted);
+        if (sorted.length > 0 && !selectedVersionId) {
+          setSelectedVersionId(sorted[0].id);
+        }
       }
     } catch (error) {
       console.error("Error al obtener versiones:", error);
@@ -145,7 +150,7 @@ function App() {
     fetchCarreras();
   }, []);
 
-  const currentVersion = versiones && versiones.length > 0 ? versiones[0] : null;
+  const currentVersion = (versiones || []).find(v => v.id === selectedVersionId) || (versiones && versiones.length > 0 ? versiones[0] : null);
 
   React.useEffect(() => {
     if (currentVersion && selectedCarreraId) {
@@ -169,23 +174,33 @@ function App() {
     }
   };
 
-  const handleCambiarEstado = async (versionId, nuevoEstado) => {
-    if (nuevoEstado === 'EN_REVISION') {
-      try {
-        const res = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}/cerrar`, {
-          method: 'POST'
-        });
-        if (res.ok) {
-          fetchVersiones();
-        } else {
-          alert("Error al cambiar estado");
-        }
-      } catch (e) {
-        console.error(e);
+  const handleUpdateVersion = async (versionId, field, value) => {
+    const v = versiones.find(v => v.id === versionId);
+    if (!v) return;
+
+    const requestBody = {
+      usuarioId: v.usuario.id,
+      periodoAcademicoId: v.periodoAcademico.id,
+      numeroVersion: v.numeroVersion,
+      estado: field === 'estado' ? value : v.estado,
+      observaciones: field === 'observaciones' ? value : v.observaciones
+    };
+
+    try {
+      const res = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+      if (res.ok) {
+        fetchVersiones();
+      } else {
+        alert("Error al actualizar la versión");
       }
-    } else {
-      // Para otros estados habría que usar el PUT completo, por ahora soportamos cerrar
-      alert("Solo se soporta cambiar a EN_REVISION desde la UI por ahora.");
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -392,8 +407,10 @@ function App() {
           isOpen={isPanelVersionesOpen}
           onClose={() => setIsPanelVersionesOpen(false)}
           versiones={versiones}
+          selectedVersionId={selectedVersionId}
+          onSelectVersion={setSelectedVersionId}
           onClonarVersion={handleClonarVersion}
-          onCambiarEstado={handleCambiarEstado}
+          onUpdateVersion={handleUpdateVersion}
         />
 
         <ModalExportacion 
