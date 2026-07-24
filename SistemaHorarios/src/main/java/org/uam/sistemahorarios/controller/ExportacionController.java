@@ -40,8 +40,10 @@ public class ExportacionController {
     }
 
     @GetMapping("/{horarioVersionId}/archivo")
-    public ResponseEntity<byte[]> descargar(@PathVariable UUID horarioVersionId) {
-        byte[] archivo = service.generarArchivo(horarioVersionId);
+    public ResponseEntity<byte[]> descargar(
+            @PathVariable UUID horarioVersionId,
+            @RequestParam(required = true) UUID carreraId) {
+        byte[] archivo = service.generarArchivo(horarioVersionId, carreraId);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=documentoParaSalaDocente.xlsx")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

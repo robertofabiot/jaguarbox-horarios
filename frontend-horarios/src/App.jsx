@@ -417,6 +417,7 @@ function App() {
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
           versionId={currentVersion ? currentVersion.id : null}
+          carreras={carreras}
         />
         
         <DragOverlay dropAnimation={null}>

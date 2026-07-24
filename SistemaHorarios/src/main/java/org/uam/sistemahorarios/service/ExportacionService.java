@@ -55,9 +55,12 @@ public class ExportacionService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] generarArchivo(UUID horarioVersionId) {
+    public byte[] generarArchivo(UUID horarioVersionId, UUID carreraId) {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
-        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId());
+        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())
+                .stream()
+                .filter(c -> c.getCarreras().stream().anyMatch(carrera -> carrera.getId().equals(carreraId)))
+                .collect(java.util.stream.Collectors.toList());
         
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Sala Docente");
@@ -146,7 +149,14 @@ public class ExportacionService {
                 row1.createCell(i).setCellStyle(styleSubTitle);
             }
             
-            String carreraNombre = clases.isEmpty() || clases.get(0).getCarreras().isEmpty() ? "Múltiples" : clases.get(0).getCarreras().iterator().next().getNombre();
+            String carreraNombre = "Múltiples";
+            if (!clases.isEmpty()) {
+                carreraNombre = clases.get(0).getCarreras().stream()
+                        .filter(c -> c.getId().equals(carreraId))
+                        .findFirst()
+                        .map(org.uam.sistemahorarios.entity.Carrera::getNombre)
+                        .orElse("Múltiples");
+            }
             row1.getCell(0).setCellValue("CARRERA: " + carreraNombre);
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 5));
             

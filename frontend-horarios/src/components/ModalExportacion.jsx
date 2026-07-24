@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
 const MOCK_ERRORES = [
@@ -6,12 +6,20 @@ const MOCK_ERRORES = [
   { id: 2, materia: 'Metodología de la Investigación', detalle: 'Materia requerida en el semestre no tiene docente asignado.' }
 ];
 
-export default function ModalExportacion({ isOpen, onClose, versionId }) {
+export default function ModalExportacion({ isOpen, onClose, versionId, carreras }) {
+  const [selectedCarreraId, setSelectedCarreraId] = useState('');
+
+  useEffect(() => {
+    if (carreras && carreras.length > 0 && !selectedCarreraId) {
+      setSelectedCarreraId(carreras[0].id);
+    }
+  }, [carreras]);
+
   if (!isOpen) return null;
 
   const handleDownload = () => {
-    if (versionId) {
-      window.location.href = `http://localhost:8080/api/exportaciones/${versionId}/archivo`;
+    if (versionId && selectedCarreraId) {
+      window.location.href = `http://localhost:8080/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`;
     }
     onClose();
   };
@@ -39,6 +47,19 @@ export default function ModalExportacion({ isOpen, onClose, versionId }) {
 
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1">
+          <div className="mb-6">
+            <label className="block text-sm font-bold text-slate-700 mb-2">Selecciona la Carrera a Exportar:</label>
+            <select 
+              className="w-full bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-colors cursor-pointer"
+              value={selectedCarreraId}
+              onChange={(e) => setSelectedCarreraId(e.target.value)}
+            >
+              {carreras && carreras.map(c => (
+                <option key={c.id} value={c.id}>{c.nombre}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5 flex items-start">
             <AlertTriangle className="w-5 h-5 text-amber-600 mr-3 shrink-0 mt-0.5" />
             <div>
@@ -74,6 +95,7 @@ export default function ModalExportacion({ isOpen, onClose, versionId }) {
           <button 
             onClick={handleDownload}
             className="px-6 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md hover:shadow-lg rounded-xl transition-all transform hover:-translate-y-px flex items-center"
+            disabled={!selectedCarreraId}
           >
             <Download className="w-4 h-4 mr-2" />
             Confirmar y Descargar

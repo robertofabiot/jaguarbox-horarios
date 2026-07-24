@@ -8,9 +8,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
     grupo: 1,
     modalidad: 'Presencial',
     fija: false,
-    dia: 'Lunes',
-    horaInicio: '08:00',
-    horaFin: '10:00'
+    sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
   });
 
   const [docentes, setDocentes] = useState([]);
@@ -50,9 +48,9 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
           grupo: claseSeleccionada.grupo || 1,
           modalidad: claseSeleccionada.modalidad || 'Presencial',
           fija: claseSeleccionada.fija || false,
-          dia: claseSeleccionada.sesiones?.[0]?.dia || 'Lunes',
-          horaInicio: claseSeleccionada.sesiones?.[0]?.horaInicio || '08:00',
-          horaFin: claseSeleccionada.sesiones?.[0]?.horaFin || '10:00'
+          sesiones: claseSeleccionada.sesiones?.length > 0 
+            ? claseSeleccionada.sesiones.map(s => ({ dia: s.dia, horaInicio: s.horaInicio, horaFin: s.horaFin }))
+            : [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
         });
         const cIds = claseSeleccionada.carrerasIds || [];
         const adicionales = cIds.filter(id => id !== carreraId);
@@ -80,9 +78,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
           grupo: 1,
           modalidad: 'Presencial',
           fija: false,
-          dia: day,
-          horaInicio: hour,
-          horaFin: `${endH}:${endM}`
+          sesiones: [{ dia: day, horaInicio: hour, horaFin: `${endH}:${endM}` }]
         });
         setEsCompartida(false);
         setCarrerasAdicionales([]);
@@ -93,9 +89,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
           grupo: 1,
           modalidad: 'Presencial',
           fija: false,
-          dia: 'Lunes',
-          horaInicio: '08:00',
-          horaFin: '10:00'
+          sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
         });
         setEsCompartida(false);
         setCarrerasAdicionales([]);
@@ -106,7 +100,10 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
   if (!isOpen) return null;
 
   const handleAddSession = () => {
-    alert("Función de guardar múltiples sesiones simultáneas en desarrollo en backend");
+    setFormData({
+      ...formData,
+      sesiones: [...formData.sesiones, { dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+    });
   };
 
   const handleSave = async (forzarGuardado = false) => {
@@ -133,11 +130,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
       numeroGrupo: Number(formData.grupo) || 1,
       modalidadAsignada: formData.modalidad.toUpperCase().replace('Í', 'I'),
       bloqueada: formData.fija,
-      sesiones: [{
-        diaSemana: formData.dia.toUpperCase().replace('É', 'E').replace('Á', 'A'),
-        horaInicio: formData.horaInicio,
-        horaFin: formData.horaFin
-      }]
+      sesiones: formData.sesiones.map(s => ({
+        diaSemana: s.dia.toUpperCase().replace('É', 'E').replace('Á', 'A'),
+        horaInicio: s.horaInicio,
+        horaFin: s.horaFin
+      }))
     };
 
     try {
@@ -314,41 +311,67 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
               Horario de Sesiones
             </h3>
             
-            <div className="bg-white border border-slate-200 rounded-xl p-4 mb-3 shadow-sm hover:border-teal-200 transition-colors">
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
-                <select 
-                  value={formData.dia}
-                  onChange={e => setFormData({...formData, dia: e.target.value})}
-                  className="flex-1 min-w-[120px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                >
-                  {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'].map(d => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-                
-                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500">
-                  <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                  <input 
-                    type="time" 
-                    value={formData.horaInicio}
-                    onChange={e => setFormData({...formData, horaInicio: e.target.value})}
-                    className="bg-transparent text-sm font-medium focus:outline-none w-full"
-                  />
-                </div>
-                
-                <span className="text-slate-400 font-medium hidden sm:inline">-</span>
-                
-                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500">
-                  <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                  <input 
-                    type="time" 
-                    value={formData.horaFin}
-                    onChange={e => setFormData({...formData, horaFin: e.target.value})}
-                    className="bg-transparent text-sm font-medium focus:outline-none w-full"
-                  />
+            {formData.sesiones.map((sesion, index) => (
+              <div key={index} className="bg-white border border-slate-200 rounded-xl p-4 mb-3 shadow-sm hover:border-teal-200 transition-colors relative group">
+                {formData.sesiones.length > 1 && (
+                  <button 
+                    onClick={() => {
+                      const newSesiones = [...formData.sesiones];
+                      newSesiones.splice(index, 1);
+                      setFormData({...formData, sesiones: newSesiones});
+                    }}
+                    className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-200 shadow-sm"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+                  <select 
+                    value={sesion.dia}
+                    onChange={e => {
+                      const newSesiones = [...formData.sesiones];
+                      newSesiones[index].dia = e.target.value;
+                      setFormData({...formData, sesiones: newSesiones});
+                    }}
+                    className="flex-1 min-w-[120px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  >
+                    {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'].map(d => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                  
+                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500">
+                    <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                    <input 
+                      type="time" 
+                      value={sesion.horaInicio}
+                      onChange={e => {
+                        const newSesiones = [...formData.sesiones];
+                        newSesiones[index].horaInicio = e.target.value;
+                        setFormData({...formData, sesiones: newSesiones});
+                      }}
+                      className="bg-transparent text-sm font-medium focus:outline-none w-full"
+                    />
+                  </div>
+                  
+                  <span className="text-slate-400 font-medium hidden sm:inline">-</span>
+                  
+                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500">
+                    <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                    <input 
+                      type="time" 
+                      value={sesion.horaFin}
+                      onChange={e => {
+                        const newSesiones = [...formData.sesiones];
+                        newSesiones[index].horaFin = e.target.value;
+                        setFormData({...formData, sesiones: newSesiones});
+                      }}
+                      className="bg-transparent text-sm font-medium focus:outline-none w-full"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            ))}
 
             <button 
               onClick={handleAddSession}
