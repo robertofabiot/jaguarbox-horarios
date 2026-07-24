@@ -7,6 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
 
 public interface PeriodoAcademicoRepository extends JpaRepository<PeriodoAcademico, UUID> {
-    List<PeriodoAcademico> findByActivoTrueOrderByFechaInicioDesc();
-    Optional<PeriodoAcademico> findFirstByActivoTrueOrderByFechaInicioDesc();
+    List<PeriodoAcademico> findAllByOrderByFechaInicioDesc();
+    Optional<PeriodoAcademico> findFirstByOrderByFechaInicioDesc();
 }

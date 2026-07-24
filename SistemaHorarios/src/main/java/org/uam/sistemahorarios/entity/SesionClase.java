@@ -27,7 +27,7 @@ public class SesionClase extends EntidadBase {
 
     @JsonIgnore
     @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "clase_programada_id", nullable = false)
     private ClaseProgramada claseProgramada;
 

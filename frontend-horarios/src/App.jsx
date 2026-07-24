@@ -5,6 +5,7 @@ import MainGrid from './components/MainGrid';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
 import ModalMateria from './components/ModalMateria';
+import ModalCarrera from './components/ModalCarrera';
 import ModalExportacion from './components/ModalExportacion';
 import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
@@ -18,6 +19,8 @@ function App() {
   const [materias, setMaterias] = useState([]);
   const [clasesProgramadas, setClasesProgramadas] = useState([]);
   const [docentes, setDocentes] = useState([]);
+  const [carreras, setCarreras] = useState([]);
+  const [selectedCarreraId, setSelectedCarreraId] = useState(null);
   const [versiones, setVersiones] = useState([]);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -29,6 +32,9 @@ function App() {
 
   const [isModalMateriaOpen, setIsModalMateriaOpen] = useState(false);
   const [materiaSeleccionada, setMateriaSeleccionada] = useState(null);
+
+  const [isModalCarreraOpen, setIsModalCarreraOpen] = useState(false);
+  const [carreraSeleccionada, setCarreraSeleccionada] = useState(null);
 
   const [isPanelVersionesOpen, setIsPanelVersionesOpen] = useState(false);
   const [isModalExportacionOpen, setIsModalExportacionOpen] = useState(false);
@@ -63,6 +69,23 @@ function App() {
     }
   };
 
+  const fetchCarreras = async () => {
+    try {
+      const response = await fetch('http://localhost:8080/api/carreras');
+      if (response.ok) {
+        const data = await response.json();
+        setCarreras(data);
+        if (data && data.length > 0) {
+          setSelectedCarreraId(prev => prev || data[0].id);
+        }
+      } else {
+        console.error("Error al obtener carreras", response.status);
+      }
+    } catch (error) {
+      console.error("Error de red al obtener carreras:", error);
+    }
+  };
+
   const fetchVersiones = async () => {
     try {
       const response = await fetch('http://localhost:8080/api/horario-versiones');
@@ -76,9 +99,10 @@ function App() {
     }
   };
 
-  const fetchClases = async (versionId) => {
+  const fetchClases = async (versionId, carreraId) => {
+    if (!versionId || !carreraId) return setClasesProgramadas([]);
     try {
-      const response = await fetch(`http://localhost:8080/api/clases-programadas${versionId ? `?horarioVersionId=${versionId}` : ''}`);
+      const response = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`);
       if (response.ok) {
         const data = await response.json();
         const mappedData = data.map(c => ({
@@ -104,7 +128,8 @@ function App() {
               horaFin: s.horaFin.substring(0, 5)
             };
           }),
-          docenteObj: c.docente
+          docenteObj: c.docente,
+          carrerasIds: c.carreras ? c.carreras.map(cr => cr.id) : []
         }));
         setClasesProgramadas(mappedData);
       }
@@ -117,15 +142,16 @@ function App() {
     fetchVersiones();
     fetchMaterias();
     fetchDocentes();
+    fetchCarreras();
   }, []);
 
   const currentVersion = versiones && versiones.length > 0 ? versiones[0] : null;
 
   React.useEffect(() => {
-    if (currentVersion) {
-      fetchClases(currentVersion.id);
+    if (currentVersion && selectedCarreraId) {
+      fetchClases(currentVersion.id, selectedCarreraId);
     }
-  }, [currentVersion]);
+  }, [currentVersion, selectedCarreraId]);
 
   const handleClonarVersion = async () => {
     if (!currentVersion) return;
@@ -207,11 +233,15 @@ function App() {
           currentVersion={currentVersion}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}
+          carreras={carreras}
+          selectedCarreraId={selectedCarreraId}
+          onCarreraChange={setSelectedCarreraId}
         />
         <div className="flex flex-1 overflow-hidden">
           <Sidebar 
             materias={materias} 
             docentes={docentes}
+            carreras={carreras}
             onAddDocente={() => {
               setDocenteSeleccionado(null);
               setIsModalDocenteOpen(true);
@@ -227,6 +257,14 @@ function App() {
             onEditMateria={(materia) => {
               setMateriaSeleccionada(materia);
               setIsModalMateriaOpen(true);
+            }}
+            onAddCarrera={() => {
+              setCarreraSeleccionada(null);
+              setIsModalCarreraOpen(true);
+            }}
+            onEditCarrera={(carrera) => {
+              setCarreraSeleccionada(carrera);
+              setIsModalCarreraOpen(true);
             }}
           />
           <MainGrid 
@@ -247,9 +285,10 @@ function App() {
           claseSeleccionada={claseSeleccionada}
           materias={materias}
           versionId={currentVersion?.id}
+          carreraId={selectedCarreraId}
+          carreras={carreras}
           onSave={async () => {
-            // Ya no usamos el onSave de App.jsx para la creación de clase porque la logica y API van adentro del Modal
-            await fetchClases(currentVersion?.id);
+            await fetchClases(currentVersion?.id, selectedCarreraId);
             setIsModalOpen(false);
             setModalData(null);
             setClaseSeleccionada(null);
@@ -314,6 +353,37 @@ function App() {
               }
             } catch (error) {
               console.error("Error de red al guardar materia:", error);
+            }
+          }}
+        />
+
+        <ModalCarrera 
+          isOpen={isModalCarreraOpen}
+          onClose={() => setIsModalCarreraOpen(false)}
+          initialData={carreraSeleccionada}
+          onSave={async (carreraData) => {
+            try {
+              const url = carreraSeleccionada 
+                ? `http://localhost:8080/api/carreras/${carreraSeleccionada.id}`
+                : 'http://localhost:8080/api/carreras';
+              const method = carreraSeleccionada ? 'PUT' : 'POST';
+
+              const response = await fetch(url, {
+                method,
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(carreraData)
+              });
+
+              if (response.ok) {
+                await fetchCarreras();
+                setIsModalCarreraOpen(false);
+              } else {
+                console.error("Error al guardar carrera", response.status);
+              }
+            } catch (error) {
+              console.error("Error de red al guardar carrera:", error);
             }
           }}
         />

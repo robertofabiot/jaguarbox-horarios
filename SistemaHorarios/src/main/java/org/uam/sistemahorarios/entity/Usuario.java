@@ -40,10 +40,6 @@ public class Usuario extends EntidadBase {
     private String passwordHash;
 
     @NotNull
-    @Column(nullable = false)
-    private Boolean activo = true;
-
-    @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Rol rol = Rol.COORDINADOR;

@@ -32,10 +32,6 @@ public class PeriodoAcademico extends EntidadBase {
     @Column(name = "fecha_fin", nullable = false)
     private LocalDate fechaFin;
 
-    @NotNull
-    @Column(nullable = false)
-    private Boolean activo = true;
-
     @AssertTrue(message = "fechaInicio debe ser menor o igual a fechaFin")
     public boolean isRangoFechasValido() {
         return fechaInicio == null || fechaFin == null || !fechaInicio.isAfter(fechaFin);

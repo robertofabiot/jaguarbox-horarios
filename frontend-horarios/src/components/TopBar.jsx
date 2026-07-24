@@ -1,7 +1,7 @@
 import React from 'react';
 import { Download, History } from 'lucide-react';
 
-export default function TopBar({ currentVersion, onOpenVersiones, onExportar }) {
+export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange }) {
   const formatEstado = (estado) => {
     switch(estado) {
       case 'BORRADOR': return 'Borrador';
@@ -26,9 +26,14 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar }) 
       </div>
       
       <div className="flex-1 max-w-md mx-8">
-        {/* TODO: Fetch /api/carreras */}
-        <select className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all shadow-inner">
-          <option>Ingeniería en Sistemas - I Semestre</option>
+        <select 
+          value={selectedCarreraId || ''}
+          onChange={(e) => onCarreraChange(e.target.value)}
+          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all shadow-inner"
+        >
+          {carreras && carreras.map(c => (
+             <option key={c.id} value={c.id}>{c.nombre} - {c.semestre} Semestre</option>
+          ))}
         </select>
       </div>
 

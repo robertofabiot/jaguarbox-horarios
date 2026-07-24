@@ -32,7 +32,7 @@ public class GrupoController {
             return grupoRepository.findByCarreraIdOrderByNivelAcademicoAscCodigoAsc(carreraId);
         }
         if (Boolean.TRUE.equals(activos)) {
-            return grupoRepository.findByActivoTrueOrderByNivelAcademicoAscCodigoAsc();
+            return grupoRepository.findAllByOrderByNivelAcademicoAscCodigoAsc();
         }
         return grupoService.listar();
     }

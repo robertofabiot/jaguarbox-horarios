@@ -30,7 +30,7 @@ public class DocenteController {
 
     @GetMapping("/activos")
     public List<Docente> activos() {
-        return repository.findByActivoTrueOrderByApellidosAscNombresAsc();
+        return repository.findAllByOrderByApellidosAscNombresAsc();
     }
 
     @GetMapping("/{id}")
@@ -50,7 +50,6 @@ public class DocenteController {
         entity.setApellidos(request.getApellidos());
         entity.setCorreoInstitucional(request.getCorreoInstitucional());
         entity.setTelefono(request.getTelefono());
-        entity.setActivo(request.getActivo());
         entity.setExpDocente(request.getExpDocente());
         entity.setExpLaboral(request.getExpLaboral());
         entity.setUltimoGradoAcad(request.getUltimoGradoAcad());

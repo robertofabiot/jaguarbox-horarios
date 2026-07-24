@@ -43,6 +43,8 @@ public class CarreraController {
         Carrera entity = obtener(id);
         entity.setNombre(request.getNombre());
         entity.setDescripcion(request.getDescripcion());
+        entity.setCodigo(request.getCodigo());
+        entity.setSemestre(request.getSemestre());
         return repository.save(entity);
     }
 

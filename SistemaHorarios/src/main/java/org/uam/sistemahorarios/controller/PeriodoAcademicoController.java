@@ -29,9 +29,9 @@ public class PeriodoAcademicoController {
     }
 
     @GetMapping("/activo")
-    public PeriodoAcademico activo() {
-        return repository.findFirstByActivoTrueOrderByFechaInicioDesc()
-                .orElseThrow(() -> new RecursoNoEncontradoException("No hay periodo academico activo."));
+    public ResponseEntity<PeriodoAcademico> activo() {
+        return ResponseEntity.ok(repository.findFirstByOrderByFechaInicioDesc()
+                .orElseThrow(() -> new RecursoNoEncontradoException("No hay periodo academico activo.")));
     }
 
     @GetMapping("/{id}")
@@ -50,7 +50,6 @@ public class PeriodoAcademicoController {
         entity.setNombre(request.getNombre());
         entity.setFechaInicio(request.getFechaInicio());
         entity.setFechaFin(request.getFechaFin());
-        entity.setActivo(request.getActivo());
         return repository.save(entity);
     }
 

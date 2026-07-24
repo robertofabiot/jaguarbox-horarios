@@ -44,10 +44,6 @@ public class Docente extends EntidadBase {
     @Column(length = 20)
     private String telefono;
 
-    @NotNull
-    @Column(nullable = false)
-    private Boolean activo = true;
-
     @Min(0)
     @Column(name = "exp_docente")
     private Integer expDocente = 0;

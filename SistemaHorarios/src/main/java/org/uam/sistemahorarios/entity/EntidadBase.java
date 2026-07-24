@@ -10,11 +10,14 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SoftDelete;
+import org.hibernate.annotations.SoftDeleteType;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Getter
 @Setter
 @MappedSuperclass
+@SoftDelete(columnName = "activo", strategy = SoftDeleteType.ACTIVE)
 public abstract class EntidadBase {
 
     @Id

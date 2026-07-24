@@ -73,7 +73,6 @@ public class SecurityConfig {
                 .map(usuario -> User.withUsername(usuario.getCorreo())
                         .password(usuario.getPasswordHash())
                         .roles(usuario.getRol().name())
-                        .disabled(!Boolean.TRUE.equals(usuario.getActivo()))
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + correo));
     }

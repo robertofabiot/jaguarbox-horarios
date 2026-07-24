@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.uam.sistemahorarios.entity.Grupo;
 
 public interface GrupoRepository extends JpaRepository<Grupo, UUID> {
-    List<Grupo> findByActivoTrueOrderByNivelAcademicoAscCodigoAsc();
+    List<Grupo> findAllByOrderByNivelAcademicoAscCodigoAsc();
     List<Grupo> findByCarreraIdOrderByNivelAcademicoAscCodigoAsc(UUID carreraId);
 }

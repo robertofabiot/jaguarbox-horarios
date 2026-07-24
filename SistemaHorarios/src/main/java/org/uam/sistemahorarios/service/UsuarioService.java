@@ -50,7 +50,6 @@ public class UsuarioService {
     private void aplicar(Usuario usuario, UsuarioRequest request, boolean actualizarPassword) {
         usuario.setNombreCompleto(request.nombreCompleto());
         usuario.setCorreo(request.correo());
-        usuario.setActivo(request.activo() == null ? true : request.activo());
         usuario.setRol(request.rol());
         if (actualizarPassword) {
             usuario.setPasswordHash(passwordEncoder.encode(request.password()));

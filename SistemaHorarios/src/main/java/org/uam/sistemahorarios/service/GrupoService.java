@@ -53,6 +53,5 @@ public class GrupoService {
         grupo.setNivelAcademico(request.nivelAcademico());
         grupo.setTurnoPreferido(request.turnoPreferido());
         grupo.setCantidadEstudiantes(request.cantidadEstudiantes() == null ? 0 : request.cantidadEstudiantes());
-        grupo.setActivo(request.activo() == null ? true : request.activo());
     }
 }

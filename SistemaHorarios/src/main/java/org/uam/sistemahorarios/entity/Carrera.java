@@ -24,4 +24,12 @@ public class Carrera extends EntidadBase {
     @Size(max = 255)
     @Column(length = 255)
     private String descripcion;
+
+    @NotBlank
+    @Size(max = 20)
+    @Column(nullable = false, unique = true, length = 20)
+    private String codigo;
+
+    @Column(nullable = false)
+    private Integer semestre;
 }

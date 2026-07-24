@@ -47,8 +47,4 @@ public class Grupo extends EntidadBase {
     @Min(0)
     @Column(name = "cantidad_estudiantes")
     private Integer cantidadEstudiantes = 0;
-
-    @NotNull
-    @Column(nullable = false)
-    private Boolean activo = true;
 }

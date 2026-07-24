@@ -12,9 +12,7 @@ export default function ModalDocente({ isOpen, onClose, initialData, onSave }) {
     estadoCivil: 'SOLTERO',
     sexo: 'MASCULINO',
     expDocente: 0,
-    expLaboral: 0,
-    activo: true,
-  });
+    expLaboral: 0,});
 
   useEffect(() => {
     if (initialData && isOpen) {
@@ -28,8 +26,7 @@ export default function ModalDocente({ isOpen, onClose, initialData, onSave }) {
         estadoCivil: initialData.estadoCivil || 'SOLTERO',
         sexo: initialData.sexo || 'MASCULINO',
         expDocente: initialData.expDocente || 0,
-        expLaboral: initialData.expLaboral || 0,
-        activo: initialData.activo !== false, // Default true
+        expLaboral: initialData.expLaboral || 0,// Default true
       });
     } else if (isOpen) {
       setFormData({
@@ -42,9 +39,7 @@ export default function ModalDocente({ isOpen, onClose, initialData, onSave }) {
         estadoCivil: 'SOLTERO',
         sexo: 'MASCULINO',
         expDocente: 0,
-        expLaboral: 0,
-        activo: true,
-      });
+        expLaboral: 0,});
     }
   }, [initialData, isOpen]);
 
@@ -216,30 +211,7 @@ export default function ModalDocente({ isOpen, onClose, initialData, onSave }) {
             </div>
           </div>
 
-          <div className="pt-4 pb-2 border-t border-slate-100">
-             <label className="flex items-center space-x-3 cursor-pointer group bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-teal-300 transition-colors">
-               <div className="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
-                  <input 
-                    type="checkbox" 
-                    checked={formData.activo}
-                    onChange={e => setFormData({...formData, activo: e.target.checked})}
-                    className="absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-200 ease-in-out z-10"
-                    style={{ transform: formData.activo ? 'translateX(1.25rem)' : 'translateX(0)', borderColor: formData.activo ? '#0d9488' : '#cbd5e1' }}
-                  />
-                  <div 
-                    className={`block overflow-hidden h-5 rounded-full transition-colors duration-200 ease-in-out ${formData.activo ? 'bg-teal-500' : 'bg-slate-300'}`}
-                  ></div>
-               </div>
-               <div className="flex-1">
-                 <span className={`text-sm font-bold transition-colors ${formData.activo ? 'text-teal-700' : 'text-slate-600'}`}>
-                    Activo en el sistema
-                 </span>
-                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                   Si se desactiva, el docente no aparecerá en las asignaciones pero su historial se mantiene.
-                 </p>
-               </div>
-             </label>
-          </div>
+          
 
         </div>
 

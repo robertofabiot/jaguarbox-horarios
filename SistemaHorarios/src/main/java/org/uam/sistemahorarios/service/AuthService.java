@@ -26,7 +26,7 @@ public class AuthService {
     public AuthResponse login(AuthRequest request) {
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(request.correo())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales invalidas"));
-        if (!Boolean.TRUE.equals(usuario.getActivo()) || !passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
             throw new BadCredentialsException("Credenciales invalidas");
         }
         return respuesta(usuario);

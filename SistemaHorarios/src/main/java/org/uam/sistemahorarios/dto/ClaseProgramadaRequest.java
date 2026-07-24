@@ -12,6 +12,7 @@ public record ClaseProgramadaRequest(
         @NotBlank String horarioVersionId,
         @NotBlank String docenteId,
         @NotBlank String materiaId,
+        @NotEmpty List<String> carreraIds,
         @NotNull Integer numeroGrupo,
         @NotNull Modalidad modalidadAsignada,
         Boolean bloqueada,

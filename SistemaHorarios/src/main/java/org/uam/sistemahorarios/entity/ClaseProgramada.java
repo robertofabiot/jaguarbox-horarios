@@ -7,8 +7,13 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.persistence.JoinTable;
+import java.util.Set;
+import java.util.HashSet;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
@@ -42,6 +47,15 @@ public class ClaseProgramada extends EntidadBase {
     @JoinColumn(name = "materia_id", nullable = false)
     private Materia materia;
 
+    @NotEmpty
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "clases_programadas_carreras",
+        joinColumns = @JoinColumn(name = "clase_programada_id"),
+        inverseJoinColumns = @JoinColumn(name = "carrera_id")
+    )
+    private Set<Carrera> carreras = new HashSet<>();
+
     @NotNull
     @Column(name = "numero_grupo", nullable = false)
     private Integer numeroGrupo = 1;
@@ -59,7 +73,7 @@ public class ClaseProgramada extends EntidadBase {
     @Column(length = 255)
     private String observaciones;
 
-    @OneToMany(mappedBy = "claseProgramada", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "claseProgramada", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("diaSemana ASC, horaInicio ASC")
     private List<SesionClase> sesiones = new ArrayList<>();
 

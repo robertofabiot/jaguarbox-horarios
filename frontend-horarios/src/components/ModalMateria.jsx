@@ -130,30 +130,7 @@ export default function ModalMateria({ isOpen, onClose, initialData, onSave }) {
             </div>
           </div>
 
-          <div className="pt-4 pb-2 border-t border-slate-100">
-             <label className="flex items-center space-x-3 cursor-pointer group bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors">
-               <div className="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
-                  <input 
-                    type="checkbox" 
-                    checked={formData.esIntocable}
-                    onChange={e => setFormData({...formData, esIntocable: e.target.checked})}
-                    className="absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-200 ease-in-out z-10"
-                    style={{ transform: formData.esIntocable ? 'translateX(1.25rem)' : 'translateX(0)', borderColor: formData.esIntocable ? '#0f172a' : '#cbd5e1' }}
-                  />
-                  <div 
-                    className={`block overflow-hidden h-5 rounded-full transition-colors duration-200 ease-in-out ${formData.esIntocable ? 'bg-slate-700' : 'bg-slate-300'}`}
-                  ></div>
-               </div>
-               <div className="flex-1">
-                 <span className={`text-sm font-bold transition-colors ${formData.esIntocable ? 'text-slate-800' : 'text-slate-600'}`}>
-                    Es Intocable (Fija por logística)
-                 </span>
-                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                   Las materias intocables no pueden ser reasignadas fácilmente por el sistema o por usuarios sin permisos.
-                 </p>
-               </div>
-             </label>
-          </div>
+          
 
         </div>
 

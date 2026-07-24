@@ -19,8 +19,13 @@ import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.DocenteRepository;
 
+import java.util.Set;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.MateriaRepository;
+import org.uam.sistemahorarios.repository.CarreraRepository;
+import org.uam.sistemahorarios.entity.Carrera;
 
 @Service
 @RequiredArgsConstructor
@@ -29,13 +34,14 @@ public class ClaseProgramadaService {
     private final HorarioVersionRepository horarioVersionRepository;
     private final DocenteRepository docenteRepository;
     private final MateriaRepository materiaRepository;
+    private final CarreraRepository carreraRepository;
 
     private final ReferenciaService referenciaService;
     private final ValidadorHorarioService validadorHorarioService;
 
-    public List<ClaseProgramada> listar(UUID horarioVersionId, Integer numeroGrupo) {
-        if (horarioVersionId != null && numeroGrupo != null) {
-            return claseProgramadaRepository.findByHorarioVersionIdAndNumeroGrupo(horarioVersionId, numeroGrupo);
+    public List<ClaseProgramada> listar(UUID horarioVersionId, UUID carreraId) {
+        if (horarioVersionId != null && carreraId != null) {
+            return claseProgramadaRepository.findByHorarioVersionIdAndCarrerasId(horarioVersionId, carreraId);
         }
         if (horarioVersionId != null) {
             return claseProgramadaRepository.findByHorarioVersionId(horarioVersionId);
@@ -79,6 +85,7 @@ public class ClaseProgramadaService {
         existente.setHorarioVersion(actualizada.getHorarioVersion());
         existente.setDocente(actualizada.getDocente());
         existente.setMateria(actualizada.getMateria());
+        existente.setCarreras(actualizada.getCarreras());
         existente.setNumeroGrupo(actualizada.getNumeroGrupo());
         existente.setModalidadAsignada(actualizada.getModalidadAsignada());
         existente.setBloqueada(actualizada.getBloqueada());
@@ -99,12 +106,18 @@ public class ClaseProgramadaService {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, request.horarioVersionId(), "HorarioVersion");
         Docente docente = referenciaService.obtener(docenteRepository, request.docenteId(), "Docente");
         Materia materia = referenciaService.obtener(materiaRepository, request.materiaId(), "Materia");
-
+        
+        List<UUID> cIds = request.carreraIds().stream().map(UUID::fromString).collect(Collectors.toList());
+        List<Carrera> listaCarreras = carreraRepository.findAllById(cIds);
+        if (listaCarreras.isEmpty()) {
+            throw new IllegalArgumentException("Debe seleccionar al menos una carrera válida.");
+        }
 
         ClaseProgramada clase = new ClaseProgramada();
         clase.setHorarioVersion(version);
         clase.setDocente(docente);
         clase.setMateria(materia);
+        clase.setCarreras(new HashSet<>(listaCarreras));
         clase.setNumeroGrupo(request.numeroGrupo());
         clase.setModalidadAsignada(request.modalidadAsignada());
         clase.setBloqueada(request.bloqueada() == null ? false : request.bloqueada());
