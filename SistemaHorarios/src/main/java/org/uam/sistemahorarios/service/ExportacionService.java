@@ -245,6 +245,32 @@ public class ExportacionService {
             }
             sheet.setColumnHidden(20, true); // Ocultar ID
 
+            // 4. DATA VALIDATION (Lista desplegable para Estado de Revisión)
+            org.apache.poi.ss.usermodel.DataValidationHelper validationHelper = sheet.getDataValidationHelper();
+            org.apache.poi.ss.util.CellRangeAddressList addressList = new org.apache.poi.ss.util.CellRangeAddressList(3, 1000, 19, 19);
+            org.apache.poi.ss.usermodel.DataValidationConstraint constraint = validationHelper.createExplicitListConstraint(new String[]{"PENDIENTE", "APROBADO", "RECHAZADO"});
+            org.apache.poi.ss.usermodel.DataValidation dataValidation = validationHelper.createValidation(constraint, addressList);
+            dataValidation.setShowErrorBox(true);
+            sheet.addValidationData(dataValidation);
+
+            // 5. CONDITIONAL FORMATTING (Colores de fila según Estado)
+            org.apache.poi.ss.usermodel.SheetConditionalFormatting sheetCF = sheet.getSheetConditionalFormatting();
+            org.apache.poi.ss.util.CellRangeAddress[] regions = { org.apache.poi.ss.util.CellRangeAddress.valueOf("A4:U1001") }; // Aplica a toda la fila (A hasta U) desde fila 4 hasta 1001
+
+            // Regla Verde para APROBADO
+            org.apache.poi.ss.usermodel.ConditionalFormattingRule ruleAprobado = sheetCF.createConditionalFormattingRule("=$T4=\"APROBADO\"");
+            org.apache.poi.ss.usermodel.PatternFormatting fillAprobado = ruleAprobado.createPatternFormatting();
+            fillAprobado.setFillBackgroundColor(org.apache.poi.ss.usermodel.IndexedColors.LIGHT_GREEN.index);
+            fillAprobado.setFillPattern(org.apache.poi.ss.usermodel.PatternFormatting.SOLID_FOREGROUND);
+
+            // Regla Roja para RECHAZADO
+            org.apache.poi.ss.usermodel.ConditionalFormattingRule ruleRechazado = sheetCF.createConditionalFormattingRule("=$T4=\"RECHAZADO\"");
+            org.apache.poi.ss.usermodel.PatternFormatting fillRechazado = ruleRechazado.createPatternFormatting();
+            fillRechazado.setFillBackgroundColor(org.apache.poi.ss.usermodel.IndexedColors.ROSE.index);
+            fillRechazado.setFillPattern(org.apache.poi.ss.usermodel.PatternFormatting.SOLID_FOREGROUND);
+
+            sheetCF.addConditionalFormatting(regions, ruleAprobado, ruleRechazado);
+
             workbook.write(output);
             return output.toByteArray();
         } catch (Exception exception) {

@@ -3,23 +3,14 @@ package org.uam.sistemahorarios.config;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.uam.sistemahorarios.entity.HorarioVersion;
-import org.uam.sistemahorarios.entity.PeriodoAcademico;
-import org.uam.sistemahorarios.entity.Usuario;
-import org.uam.sistemahorarios.entity.Docente;
-import org.uam.sistemahorarios.entity.Carrera;
-import org.uam.sistemahorarios.entity.Materia;
-import org.uam.sistemahorarios.enums.EstadoCivil;
-import org.uam.sistemahorarios.enums.GradoAcademico;
-import org.uam.sistemahorarios.enums.Sexo;
-import org.uam.sistemahorarios.enums.Modalidad;
-import org.uam.sistemahorarios.repository.HorarioVersionRepository;
-import org.uam.sistemahorarios.repository.PeriodoAcademicoRepository;
-import org.uam.sistemahorarios.repository.UsuarioRepository;
-import org.uam.sistemahorarios.repository.DocenteRepository;
-import org.uam.sistemahorarios.repository.CarreraRepository;
-import org.uam.sistemahorarios.repository.MateriaRepository;
+import org.uam.sistemahorarios.entity.*;
+import org.uam.sistemahorarios.enums.*;
+import org.uam.sistemahorarios.repository.*;
+
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -30,24 +21,27 @@ public class DataSeeder implements CommandLineRunner {
     private final DocenteRepository docenteRepository;
     private final CarreraRepository carreraRepository;
     private final MateriaRepository materiaRepository;
+    private final ClaseProgramadaRepository claseProgramadaRepository;
 
-    public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository) {
+    public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository) {
         this.usuarioRepository = usuarioRepository;
         this.periodoAcademicoRepository = periodoAcademicoRepository;
         this.horarioVersionRepository = horarioVersionRepository;
         this.docenteRepository = docenteRepository;
         this.carreraRepository = carreraRepository;
         this.materiaRepository = materiaRepository;
+        this.claseProgramadaRepository = claseProgramadaRepository;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        HorarioVersion version = null;
         if (usuarioRepository.count() == 0) {
             Usuario usuario = new Usuario();
             usuario.setNombreCompleto("Admin Sistema");
             usuario.setCorreo("admin@uam.edu.ni");
-            usuario.setPasswordHash("dummy"); // No login implemented yet
+            usuario.setPasswordHash("dummy");
             usuarioRepository.save(usuario);
 
             PeriodoAcademico periodo = new PeriodoAcademico();
@@ -56,69 +50,191 @@ public class DataSeeder implements CommandLineRunner {
             periodo.setFechaFin(LocalDate.now().plusMonths(6));
             periodoAcademicoRepository.save(periodo);
 
-            HorarioVersion version = new HorarioVersion();
+            version = new HorarioVersion();
             version.setUsuario(usuario);
             version.setPeriodoAcademico(periodo);
             version.setNumeroVersion(1);
-            version.setEstado(org.uam.sistemahorarios.enums.EstadoVersion.BORRADOR);
+            version.setEstado(EstadoVersion.BORRADOR);
             version.setObservaciones("Versión inicial autogenerada");
-            horarioVersionRepository.save(version);
+            version = horarioVersionRepository.save(version);
             
             System.out.println("=== DATOS INICIALES CREADOS (Usuario, Periodo, Versión 1) ===");
+        } else {
+            version = horarioVersionRepository.findAll().get(0);
         }
 
+        Docente docente1 = null;
+        Docente docente2 = null;
         if (docenteRepository.count() == 0) {
-            Docente docente = new Docente();
-            docente.setNombres("Juan");
-            docente.setApellidos("Pérez");
-            docente.setCorreoInstitucional("jperez@uam.edu.ni");
-            docente.setTelefono("8888-8888");
-            docente.setExpDocente(5);
-            docente.setExpLaboral(5);
-            docente.setUltimoGradoAcad(GradoAcademico.MAESTRIA);
-            docente.setEstadoCivil(EstadoCivil.CASADO);
-            docente.setSexo(Sexo.MASCULINO);
-            docenteRepository.save(docente);
+            docente1 = new Docente();
+            docente1.setNombres("Juan");
+            docente1.setApellidos("Pérez");
+            docente1.setCorreoInstitucional("jperez@uam.edu.ni");
+            docente1.setTelefono("8888-8888");
+            docente1.setExpDocente(5);
+            docente1.setExpLaboral(5);
+            docente1.setUltimoGradoAcad(GradoAcademico.MAESTRIA);
+            docente1.setEstadoCivil(EstadoCivil.CASADO);
+            docente1.setSexo(Sexo.MASCULINO);
+            docente1 = docenteRepository.save(docente1);
+
+            docente2 = new Docente();
+            docente2.setNombres("Maria");
+            docente2.setApellidos("Gomez");
+            docente2.setCorreoInstitucional("mgomez@uam.edu.ni");
+            docente2.setTelefono("7777-7777");
+            docente2.setExpDocente(10);
+            docente2.setExpLaboral(2);
+            docente2.setUltimoGradoAcad(GradoAcademico.DOCTORADO);
+            docente2.setEstadoCivil(EstadoCivil.SOLTERO);
+            docente2.setSexo(Sexo.FEMENINO);
+            docente2 = docenteRepository.save(docente2);
+        } else {
+            docente1 = docenteRepository.findAll().get(0);
+            docente2 = docenteRepository.findAll().get(1);
         }
 
+        Carrera ind = null, sis = null;
         if (carreraRepository.count() == 0) {
-            Carrera ind = new Carrera();
+            ind = new Carrera();
             ind.setNombre("Ingeniería Industrial");
             ind.setCodigo("IND");
             ind.setSemestre(1);
-            carreraRepository.save(ind);
+            ind = carreraRepository.save(ind);
 
-            Carrera sis = new Carrera();
+            sis = new Carrera();
             sis.setNombre("Ingeniería en Sistemas");
             sis.setCodigo("SIS");
             sis.setSemestre(1);
-            carreraRepository.save(sis);
+            sis = carreraRepository.save(sis);
+        } else {
+            ind = carreraRepository.findAll().get(0);
+            sis = carreraRepository.findAll().get(1);
         }
 
+        Materia prog = null, calc = null, dis = null, fis = null;
         if (materiaRepository.count() == 0) {
-            Materia prog = new Materia();
+            prog = new Materia();
             prog.setNombre("Programación");
             prog.setCodigo("PROG101");
             prog.setHorasRequeridas(4);
             prog.setModalidadTentativa(Modalidad.PRESENCIAL);
             prog.setNivelAcademico(1);
-            materiaRepository.save(prog);
+            prog = materiaRepository.save(prog);
 
-            Materia calc = new Materia();
+            calc = new Materia();
             calc.setNombre("Cálculo");
             calc.setCodigo("CALC101");
             calc.setHorasRequeridas(4);
             calc.setModalidadTentativa(Modalidad.PRESENCIAL);
             calc.setNivelAcademico(1);
-            materiaRepository.save(calc);
+            calc = materiaRepository.save(calc);
 
-            Materia dis = new Materia();
+            dis = new Materia();
             dis.setNombre("Diseño de Planta");
             dis.setCodigo("DIS101");
             dis.setHorasRequeridas(4);
             dis.setModalidadTentativa(Modalidad.PRESENCIAL);
             dis.setNivelAcademico(5);
-            materiaRepository.save(dis);
+            dis = materiaRepository.save(dis);
+
+            fis = new Materia();
+            fis.setNombre("Física General");
+            fis.setCodigo("FIS101");
+            fis.setHorasRequeridas(4);
+            fis.setModalidadTentativa(Modalidad.PRESENCIAL);
+            fis.setNivelAcademico(1);
+            fis = materiaRepository.save(fis);
+        } else {
+            prog = materiaRepository.findAll().get(0);
+            calc = materiaRepository.findAll().get(1);
+            dis = materiaRepository.findAll().get(2);
+            if (materiaRepository.count() > 3) {
+                fis = materiaRepository.findAll().get(3);
+            } else {
+                fis = prog; // fallback
+            }
+        }
+
+        if (claseProgramadaRepository.count() == 0) {
+            // 1. Clase Compartida (Ambas carreras)
+            ClaseProgramada clase1 = new ClaseProgramada();
+            clase1.setHorarioVersion(version);
+            clase1.setDocente(docente1);
+            clase1.setMateria(calc);
+            clase1.setNumeroGrupo(1);
+            clase1.setModalidadAsignada(Modalidad.PRESENCIAL);
+            clase1.setBloqueada(false);
+            clase1.getCarreras().add(ind);
+            clase1.getCarreras().add(sis);
+            
+            SesionClase s1 = new SesionClase();
+            s1.setDiaSemana(DiaSemana.LUNES);
+            s1.setHoraInicio(LocalTime.of(8, 0));
+            s1.setHoraFin(LocalTime.of(10, 0));
+            clase1.agregarSesion(s1);
+            
+            SesionClase s2 = new SesionClase();
+            s2.setDiaSemana(DiaSemana.MIERCOLES);
+            s2.setHoraInicio(LocalTime.of(8, 0));
+            s2.setHoraFin(LocalTime.of(10, 0));
+            clase1.agregarSesion(s2);
+            
+            claseProgramadaRepository.save(clase1);
+
+            // 2. Clase Específica (Solo Sistemas)
+            ClaseProgramada clase2 = new ClaseProgramada();
+            clase2.setHorarioVersion(version);
+            clase2.setDocente(docente2);
+            clase2.setMateria(prog);
+            clase2.setNumeroGrupo(1);
+            clase2.setModalidadAsignada(Modalidad.VIRTUAL);
+            clase2.setBloqueada(false);
+            clase2.getCarreras().add(sis);
+
+            SesionClase s3 = new SesionClase();
+            s3.setDiaSemana(DiaSemana.MARTES);
+            s3.setHoraInicio(LocalTime.of(10, 0));
+            s3.setHoraFin(LocalTime.of(12, 0));
+            clase2.agregarSesion(s3);
+            claseProgramadaRepository.save(clase2);
+
+            // 3. Clase Específica (Solo Industrial) que ocurre al MISMO TIEMPO que la clase2, pero con otro docente (Colisión de horas para el alumno pero no para el docente)
+            ClaseProgramada clase3 = new ClaseProgramada();
+            clase3.setHorarioVersion(version);
+            clase3.setDocente(docente1);
+            clase3.setMateria(dis);
+            clase3.setNumeroGrupo(1);
+            clase3.setModalidadAsignada(Modalidad.PRESENCIAL);
+            clase3.setBloqueada(false);
+            clase3.getCarreras().add(ind);
+
+            SesionClase s4 = new SesionClase();
+            s4.setDiaSemana(DiaSemana.MARTES);
+            s4.setHoraInicio(LocalTime.of(10, 0));
+            s4.setHoraFin(LocalTime.of(12, 0));
+            clase3.agregarSesion(s4);
+            claseProgramadaRepository.save(clase3);
+
+            // 4. Otra clase compartida para ver múltiples compartidas
+            ClaseProgramada clase4 = new ClaseProgramada();
+            clase4.setHorarioVersion(version);
+            clase4.setDocente(docente2);
+            clase4.setMateria(fis);
+            clase4.setNumeroGrupo(1);
+            clase4.setModalidadAsignada(Modalidad.PRESENCIAL);
+            clase4.setBloqueada(false);
+            clase4.getCarreras().add(ind);
+            clase4.getCarreras().add(sis);
+
+            SesionClase s5 = new SesionClase();
+            s5.setDiaSemana(DiaSemana.JUEVES);
+            s5.setHoraInicio(LocalTime.of(14, 0));
+            s5.setHoraFin(LocalTime.of(16, 0));
+            clase4.agregarSesion(s5);
+            claseProgramadaRepository.save(clase4);
+            
+            System.out.println("=== CLASES PROGRAMADAS DE PRUEBA CREADAS ===");
         }
     }
 }
