@@ -238,6 +238,7 @@ function App() {
   };
 
   const handleDeleteClase = async (id) => {
+    if (!window.confirm("¿Está seguro de eliminar esta clase?")) return;
     const clase = clasesProgramadas.find(c => c.id === id);
     if (!clase) return;
     
@@ -275,6 +276,8 @@ function App() {
       }
     } catch (e) { console.error(e); }
 
+    if (!window.confirm("¿Está seguro de eliminar este docente?")) return;
+
     const docente = docentes.find(d => d.id === id);
     if (!docente) return;
     
@@ -302,6 +305,15 @@ function App() {
         const clases = await resClases.json();
         materiaClases = clases.filter(c => c.materia && c.materia.id === id);
       }
+
+      let confirmMsg = "¿Está seguro de eliminar esta materia?";
+      if (materiaClases.length > 0) {
+        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
+          materiaClases.map(c => `- Grupo ${c.numeroGrupo} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
+          `\n\n¿Desea continuar?`;
+      }
+
+      if (!window.confirm(confirmMsg)) return;
 
       const materia = materias.find(m => m.id === id);
       if (!materia) return;
@@ -337,6 +349,15 @@ function App() {
         carreraClases = clases.filter(c => c.carreras && c.carreras.some(car => car.id === id));
       }
       
+      let confirmMsg = "¿Está seguro de eliminar esta carrera?";
+      if (carreraClases.length > 0) {
+        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
+          carreraClases.map(c => `- ${c.materia.nombre} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
+          `\n\n¿Desea continuar?`;
+      }
+      
+      if (!window.confirm(confirmMsg)) return;
+
       const carrera = carreras.find(c => c.id === id);
       if (!carrera) return;
 
