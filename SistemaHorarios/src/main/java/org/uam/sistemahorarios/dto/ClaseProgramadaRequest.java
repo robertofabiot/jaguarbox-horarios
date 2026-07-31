@@ -10,7 +10,7 @@ import org.uam.sistemahorarios.enums.Modalidad;
 
 public record ClaseProgramadaRequest(
         @NotBlank String horarioVersionId,
-        @NotBlank String docenteId,
+        String docenteId,
         @NotBlank String materiaId,
         @NotEmpty List<String> carreraIds,
         @NotNull Integer numeroGrupo,

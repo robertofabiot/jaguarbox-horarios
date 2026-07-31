@@ -77,7 +77,12 @@ function App() {
         const data = await response.json();
         setCarreras(data);
         if (data && data.length > 0) {
-          setSelectedCarreraId(prev => prev || data[0].id);
+          setSelectedCarreraId(prev => {
+            const exists = data.some(c => c.id === prev);
+            return exists ? prev : data[0].id;
+          });
+        } else {
+          setSelectedCarreraId(null);
         }
       } else {
         console.error("Error al obtener carreras", response.status);
@@ -206,6 +211,84 @@ function App() {
     }
   };
 
+  const handleDeleteClase = async (id) => {
+    if (!window.confirm("¿Está seguro de eliminar esta clase?")) return;
+    try {
+      const res = await fetch(`http://localhost:8080/api/clases-programadas/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        await fetchClases(currentVersion?.id, selectedCarreraId);
+        setIsModalOpen(false);
+        setModalData(null);
+        setClaseSeleccionada(null);
+      } else alert("Error al eliminar la clase");
+    } catch (e) { console.error(e); }
+  };
+
+  const handleDeleteDocente = async (id) => {
+    try {
+      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      if (resClases.ok) {
+        const clases = await resClases.json();
+        const docenteClases = clases.filter(c => c.docente && c.docente.id === id);
+        if (docenteClases.length > 0) {
+          alert(`No se puede borrar el docente porque tiene ${docenteClases.length} clase(s) asignada(s).`);
+          return;
+        }
+      }
+    } catch (e) { console.error(e); }
+
+    if (!window.confirm("¿Está seguro de eliminar este docente?")) return;
+    try {
+      const res = await fetch(`http://localhost:8080/api/docentes/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        await fetchDocentes();
+        setIsModalDocenteOpen(false);
+      } else alert("Error al eliminar docente");
+    } catch (e) { console.error(e); }
+  };
+
+  const handleDeleteMateria = async (id) => {
+    if (!window.confirm("¿Está seguro de eliminar esta materia?")) return;
+    try {
+      const res = await fetch(`http://localhost:8080/api/materias/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        await fetchMaterias();
+        setIsModalMateriaOpen(false);
+      } else alert("Error al eliminar materia");
+    } catch (e) { console.error(e); }
+  };
+
+  const handleDeleteCarrera = async (id) => {
+    try {
+      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      let carreraClases = [];
+      if (resClases.ok) {
+        const clases = await resClases.json();
+        carreraClases = clases.filter(c => c.carreras && c.carreras.some(car => car.id === id));
+      }
+      
+      let confirmMsg = "¿Está seguro de eliminar esta carrera?";
+      if (carreraClases.length > 0) {
+        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
+          carreraClases.map(c => `- ${c.materia.nombre} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
+          `\n\n¿Desea continuar?`;
+      }
+      
+      if (!window.confirm(confirmMsg)) return;
+
+      // Borrar clases asociadas primero para evitar violaciones de clave foránea
+      for (const clase of carreraClases) {
+        await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+      }
+
+      const res = await fetch(`http://localhost:8080/api/carreras/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        await fetchCarreras();
+        setIsModalCarreraOpen(false);
+      } else alert("Error al eliminar carrera");
+    } catch (e) { console.error(e); }
+  };
+
   const handleDragStart = (event) => {
     setActiveDragId(event.active.id);
   };
@@ -310,6 +393,7 @@ function App() {
             setModalData(null);
             setClaseSeleccionada(null);
           }}
+          onDelete={() => claseSeleccionada && handleDeleteClase(claseSeleccionada.id)}
         />
 
         <ModalDocente 
@@ -341,6 +425,7 @@ function App() {
               console.error("Error de red al guardar docente:", error);
             }
           }}
+          onDelete={() => docenteSeleccionado && handleDeleteDocente(docenteSeleccionado.id)}
         />
 
         <ModalMateria 
@@ -372,6 +457,7 @@ function App() {
               console.error("Error de red al guardar materia:", error);
             }
           }}
+          onDelete={() => materiaSeleccionada && handleDeleteMateria(materiaSeleccionada.id)}
         />
 
         <ModalCarrera 
@@ -403,6 +489,7 @@ function App() {
               console.error("Error de red al guardar carrera:", error);
             }
           }}
+          onDelete={() => carreraSeleccionada && handleDeleteCarrera(carreraSeleccionada.id)}
         />
 
         <PanelVersiones 

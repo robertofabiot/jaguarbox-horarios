@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
 
-export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave }) {
+export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave, onDelete }) {
   const [formData, setFormData] = useState({
     materiaId: '',
     docenteId: '',
@@ -110,7 +110,6 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
     const selectedMateria = (materias || []).find(m => m.id === formData.materiaId);
     if (!selectedMateria) return alert("Por favor, selecciona una materia.");
     if (!versionId) return alert("No hay una versión de horario activa.");
-    if (!formData.docenteId) return alert("Por favor selecciona un docente.");
     if (!carreraId) return alert("No hay carrera seleccionada.");
 
     const allCarreras = [carreraId];
@@ -531,12 +530,15 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
               Cancelar
             </button>
           </div>
-          <button 
-            className="p-2.5 rounded-xl border-2 border-rose-200 text-rose-400 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-500 transition-colors"
-            title="Eliminar clase"
-          >
-            <Trash2 className="w-5 h-5" />
-          </button>
+          {claseSeleccionada && (
+            <button 
+              onClick={onDelete}
+              className="p-2.5 rounded-xl border-2 border-rose-200 text-rose-400 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-500 transition-colors"
+              title="Eliminar clase"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
       </div>

@@ -104,7 +104,9 @@ public class ClaseProgramadaService {
 
     private ClaseProgramada construir(ClaseProgramadaRequest request) {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, request.horarioVersionId(), "HorarioVersion");
-        Docente docente = referenciaService.obtener(docenteRepository, request.docenteId(), "Docente");
+        Docente docente = request.docenteId() != null && !request.docenteId().isBlank() 
+            ? referenciaService.obtener(docenteRepository, request.docenteId(), "Docente") 
+            : null;
         Materia materia = referenciaService.obtener(materiaRepository, request.materiaId(), "Materia");
         
         List<UUID> cIds = request.carreraIds().stream().map(UUID::fromString).collect(Collectors.toList());

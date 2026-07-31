@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, Book } from 'lucide-react';
+import { X, Check, Book, Trash2 } from 'lucide-react';
 
-export default function ModalCarrera({ isOpen, onClose, initialData, onSave }) {
+export default function ModalCarrera({ isOpen, onClose, initialData, onSave, onDelete }) {
   const [formData, setFormData] = useState({
     nombre: '',
     codigo: '',
@@ -96,20 +96,31 @@ export default function ModalCarrera({ isOpen, onClose, initialData, onSave }) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end space-x-3">
-          <button 
-            onClick={onClose}
-            className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 rounded-xl transition-colors"
-          >
-            Cancelar
-          </button>
-          <button 
-            onClick={handleSave}
-            className="px-6 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md hover:shadow-lg rounded-xl transition-all transform hover:-translate-y-px flex items-center"
-          >
-            <Check className="w-4 h-4 mr-2" />
-            Guardar
-          </button>
+        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
+          <div className="flex space-x-3">
+            <button 
+              onClick={handleSave}
+              className="px-6 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md hover:shadow-lg rounded-xl transition-all transform hover:-translate-y-px flex items-center"
+            >
+              <Check className="w-4 h-4 mr-2" />
+              Guardar
+            </button>
+            <button 
+              onClick={onClose}
+              className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 rounded-xl transition-colors"
+            >
+              Cancelar
+            </button>
+          </div>
+          {initialData && onDelete && (
+            <button 
+              onClick={onDelete}
+              className="p-2.5 rounded-xl border-2 border-rose-200 text-rose-400 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-500 transition-colors"
+              title="Eliminar carrera"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
       </div>

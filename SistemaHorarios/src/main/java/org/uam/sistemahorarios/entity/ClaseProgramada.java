@@ -37,9 +37,8 @@ public class ClaseProgramada extends EntidadBase {
     @JoinColumn(name = "horario_version_id", nullable = false)
     private HorarioVersion horarioVersion;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "docente_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = true)
+    @JoinColumn(name = "docente_id", nullable = true)
     private Docente docente;
 
     @NotNull

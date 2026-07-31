@@ -1,19 +1,44 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
-const MOCK_ERRORES = [
-  { id: 1, materia: 'Introducción a las TIC', detalle: 'Faltan 2 horas asignadas (Requeridas: 3, Programadas: 1).' },
-  { id: 2, materia: 'Metodología de la Investigación', detalle: 'Materia requerida en el semestre no tiene docente asignado.' }
-];
-
 export default function ModalExportacion({ isOpen, onClose, versionId, carreras }) {
   const [selectedCarreraId, setSelectedCarreraId] = useState('');
+  const [errores, setErrores] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (carreras && carreras.length > 0 && !selectedCarreraId) {
       setSelectedCarreraId(carreras[0].id);
     }
-  }, [carreras]);
+  }, [carreras, selectedCarreraId]);
+
+  useEffect(() => {
+    const checkInconsistencias = async () => {
+      if (!isOpen || !versionId || !selectedCarreraId) return;
+      setLoading(true);
+      try {
+        const res = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`);
+        if (res.ok) {
+          const clases = await res.json();
+          const sinDocente = clases.filter(c => !c.docente);
+          if (sinDocente.length > 0) {
+            setErrores(sinDocente.map(c => ({
+              id: c.id,
+              materia: c.materia.nombre,
+              detalle: `Grupo ${c.numeroGrupo} no tiene docente asignado.`
+            })));
+          } else {
+            setErrores([]);
+          }
+        }
+      } catch (e) {
+        console.error("Error validando clases para exportación:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    checkInconsistencias();
+  }, [isOpen, versionId, selectedCarreraId]);
 
   if (!isOpen) return null;
 
@@ -60,28 +85,37 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras 
             </select>
           </div>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5 flex items-start">
-            <AlertTriangle className="w-5 h-5 text-amber-600 mr-3 shrink-0 mt-0.5" />
-            <div>
-              <h3 className="text-sm font-bold text-amber-800 mb-1">Advertencia de Inconsistencias</h3>
-              <p className="text-sm text-amber-700/80 leading-relaxed">
-                Se han detectado inconsistencias en la carga horaria de las siguientes clases:
-              </p>
-            </div>
-          </div>
-
-          <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50 p-2 space-y-2">
-            {MOCK_ERRORES.map(error => (
-              <div key={error.id} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm flex flex-col">
-                <span className="font-bold text-slate-700 text-sm">{error.materia}</span>
-                <span className="text-xs text-rose-600 font-medium mt-1">{error.detalle}</span>
+          {loading ? (
+            <div className="text-center py-4 text-slate-500">Comprobando asignaciones...</div>
+          ) : errores.length > 0 ? (
+            <>
+              <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 mb-5 flex items-start">
+                <AlertTriangle className="w-5 h-5 text-rose-600 mr-3 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-bold text-rose-800 mb-1">Exportación Bloqueada</h3>
+                  <p className="text-sm text-rose-700/80 leading-relaxed">
+                    No se puede exportar el horario porque hay clases sin docente asignado:
+                  </p>
+                </div>
               </div>
-            ))}
-          </div>
 
-          <p className="text-sm text-slate-600 font-medium mt-6 text-center">
-            ¿Deseas proceder con la exportación ignorando estas advertencias?
-          </p>
+              <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50 p-2 space-y-2">
+                {errores.map(error => (
+                  <div key={error.id} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm flex flex-col">
+                    <span className="font-bold text-slate-700 text-sm">{error.materia}</span>
+                    <span className="text-xs text-rose-600 font-medium mt-1">{error.detalle}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-sm text-slate-600 font-medium mt-6 text-center">
+                Debes asignar un docente a todas las clases antes de exportar el horario.
+              </p>
+            </>
+          ) : (
+            <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 flex items-center justify-center text-teal-800">
+              <span className="font-bold">Todo listo. No se encontraron inconsistencias en la carrera seleccionada.</span>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -94,8 +128,12 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras 
           </button>
           <button 
             onClick={handleDownload}
-            className="px-6 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md hover:shadow-lg rounded-xl transition-all transform hover:-translate-y-px flex items-center"
-            disabled={!selectedCarreraId}
+            className={`px-6 py-2.5 text-sm font-bold text-white shadow-md rounded-xl transition-all flex items-center ${
+              (!selectedCarreraId || errores.length > 0 || loading) 
+              ? 'bg-slate-300 cursor-not-allowed shadow-none' 
+              : 'bg-teal-600 hover:bg-teal-700 hover:shadow-lg transform hover:-translate-y-px'
+            }`}
+            disabled={!selectedCarreraId || errores.length > 0 || loading}
           >
             <Download className="w-4 h-4 mr-2" />
             Confirmar y Descargar
