@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.uam.sistemahorarios.dto.ExportacionRequest;
 import org.uam.sistemahorarios.entity.Exportacion;
 import org.uam.sistemahorarios.service.ExportacionService;
@@ -49,4 +50,11 @@ public class ExportacionController {
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(archivo);
     }
+
+    @PostMapping("/importar-revision")
+    public ResponseEntity<Void> importarRevision(@RequestParam("archivo") MultipartFile archivo) {
+        service.importarRevision(archivo);
+        return ResponseEntity.noContent().build();
+    }
 }
+

@@ -14,6 +14,7 @@ import org.uam.sistemahorarios.entity.Docente;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
+import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
@@ -66,6 +67,7 @@ public class ClaseProgramadaService {
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
         }
+        clase.setEstado(EstadoClase.REGISTRADO);
         return claseProgramadaRepository.save(clase);
     }
 
@@ -91,6 +93,7 @@ public class ClaseProgramadaService {
         existente.setBloqueada(actualizada.getBloqueada());
         existente.setObservaciones(actualizada.getObservaciones());
         existente.reemplazarSesiones(actualizada.getSesiones());
+        existente.setEstado(EstadoClase.MODIFICADO);
         return claseProgramadaRepository.save(existente);
     }
 

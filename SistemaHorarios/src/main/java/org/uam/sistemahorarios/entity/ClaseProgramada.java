@@ -23,6 +23,7 @@ import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.Modalidad;
 
 @Getter
@@ -73,9 +74,16 @@ public class ClaseProgramada extends EntidadBase {
     @Column(length = 255)
     private String observaciones;
 
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EstadoClase estado = EstadoClase.REGISTRADO;
+
     @OneToMany(mappedBy = "claseProgramada", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("diaSemana ASC, horaInicio ASC")
     private Set<SesionClase> sesiones = new java.util.LinkedHashSet<>();
+
+    private String ambiente = "";
 
     public int calcularHorasAsignadas() {
         int minutos = sesiones.stream()
