@@ -9,7 +9,7 @@ import ModalCarrera from './components/ModalCarrera';
 import ModalExportacion from './components/ModalExportacion';
 import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
-
+import { Calendar } from 'lucide-react';
 
 
 
@@ -390,11 +390,23 @@ function App() {
               setIsModalCarreraOpen(true);
             }}
           />
-          <MainGrid 
-            clases={clasesProgramadas} 
-            onCellClick={handleCellClick} 
-            onClassClick={handleClassClick}
-          />
+          {!selectedCarreraId ? (
+            <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900 transition-colors">
+              <div className="w-16 h-16 mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-inner">
+                <Calendar className="w-8 h-8 text-slate-400 dark:text-slate-500" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2">Selecciona una Carrera</h2>
+              <p className="text-slate-500 dark:text-slate-400 text-center max-w-md">
+                Elige una carrera en el menú desplegable superior para ver y gestionar su horario correspondiente.
+              </p>
+            </div>
+          ) : (
+            <MainGrid 
+              clases={clasesProgramadas} 
+              onCellClick={handleCellClick} 
+              onClassClick={handleClassClick}
+            />
+          )}
         </div>
         
         <ModalNuevaClase 
@@ -544,14 +556,14 @@ function App() {
           {activeDragId ? (
             <div 
               style={{ transformOrigin: '0 0' }}
-              className="m-0 p-3.5 bg-white border border-teal-500 rounded-xl shadow-2xl opacity-90 rotate-2 flex items-center w-[288px]"
+              className="m-0 p-3.5 bg-white dark:bg-slate-800 border border-teal-500 rounded-xl shadow-2xl opacity-90 rotate-2 flex items-center w-[288px]"
             >
                <div className="w-1.5 h-10 bg-teal-600 rounded-full mr-3"></div>
                <div>
                   <p className="font-bold text-xs text-slate-400 uppercase tracking-wider mb-0.5">
                     {(materias || []).find(m => m.id === activeDragId)?.codigo}
                   </p>
-                  <p className="font-bold text-sm text-slate-800 leading-tight">
+                  <p className="font-bold text-sm text-slate-800 dark:text-slate-100 leading-tight">
                     {(materias || []).find(m => m.id === activeDragId)?.nombre}
                   </p>
                </div>

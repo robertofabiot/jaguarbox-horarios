@@ -14,25 +14,25 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
   };
 
   return (
-    <main className="flex-1 bg-slate-50 overflow-hidden flex flex-col relative z-0" onClick={() => setActivePopover(null)}>
+    <main className="flex-1 bg-slate-50 dark:bg-slate-900 overflow-hidden flex flex-col relative z-0 transition-colors" onClick={() => setActivePopover(null)}>
       {/* Calendar Header */}
-      <div className="flex border-b border-slate-200 bg-slate-50 shrink-0 pr-[15px] shadow-sm relative z-10">
-        <div className="w-16 shrink-0 border-r border-slate-200"></div>
+      <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shrink-0 pr-[15px] shadow-sm relative z-10 transition-colors">
+        <div className="w-16 shrink-0 border-r border-slate-200 dark:border-slate-800"></div>
         {DAYS.map(day => (
-          <div key={day} className="flex-1 py-3 text-center text-sm font-bold text-slate-700 border-r border-slate-100 last:border-r-0">
+          <div key={day} className="flex-1 py-3 text-center text-sm font-bold text-slate-700 dark:text-slate-200 border-r border-slate-100 dark:border-slate-800 last:border-r-0">
             {day}
           </div>
         ))}
       </div>
 
       {/* Calendar Body */}
-      <div className="flex-1 overflow-y-auto relative bg-slate-50">
+      <div className="flex-1 overflow-y-auto relative bg-slate-50 dark:bg-slate-900 transition-colors">
         <div className="flex min-h-max">
           {/* Time Column */}
-          <div className="w-16 shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col relative z-10">
+          <div className="w-16 shrink-0 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col relative z-10 transition-colors">
             {HOURS.map(hour => (
-              <div key={hour} className="h-20 border-b border-slate-100 flex items-start justify-center pt-2">
-                <span className="text-xs text-slate-400 font-semibold">{formatHour(hour)}</span>
+              <div key={hour} className="h-20 border-b border-slate-100 dark:border-slate-800 flex items-start justify-center pt-2">
+                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">{formatHour(hour)}</span>
               </div>
             ))}
           </div>
@@ -41,7 +41,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
           <div className="flex-1 flex relative">
              {/* Background Grid Cells */}
              {DAYS.map(day => (
-                <div key={day} className="flex-1 border-r border-slate-200 last:border-r-0 flex flex-col relative">
+                <div key={day} className="flex-1 border-r border-slate-200 dark:border-slate-800 last:border-r-0 flex flex-col relative">
                   {HOURS.map(hour => {
                     const timeString = `${hour.toString().padStart(2, '0')}:00`;
                     const cellId = `${day}-${timeString}`;
@@ -212,16 +212,16 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                             {/* Popover */}
                             {activePopover === groupId && (
                                <div 
-                                 className="absolute left-[calc(100%+0.5rem)] top-0 w-64 bg-white rounded-xl shadow-xl border border-slate-200 z-[100] flex flex-col"
+                                 className="absolute left-[calc(100%+0.5rem)] top-0 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-[100] flex flex-col transition-colors"
                                  onClick={e => e.stopPropagation()}
                                >
-                                 <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl">
-                                   <span className="text-sm font-bold text-slate-800">{group.sessions.length} clases en este bloque</span>
-                                   <button onClick={() => setActivePopover(null)} className="text-slate-400 hover:text-slate-600 p-1 bg-white rounded-md shadow-sm border border-slate-200">
+                                 <div className="p-3 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 rounded-t-xl transition-colors">
+                                   <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{group.sessions.length} clases en este bloque</span>
+                                   <button onClick={() => setActivePopover(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 bg-white dark:bg-slate-700 rounded-md shadow-sm border border-slate-200 dark:border-slate-600">
                                      <X className="w-3.5 h-3.5" />
                                    </button>
                                  </div>
-                                 <div className="p-2 flex-1 space-y-2 bg-white">
+                                 <div className="p-2 flex-1 space-y-2 bg-white dark:bg-slate-800 transition-colors">
                                     {group.sessions.map((s, i) => {
                                        let pCustomBg = '';
                                        let pCustomText = '';
@@ -280,7 +280,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                        );
                                     })}
                                  </div>
-                                 <div className="p-3 border-t border-slate-100 bg-slate-50 rounded-b-xl">
+                                 <div className="p-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 rounded-b-xl transition-colors">
                                    <button 
                                       onClick={() => {
                                         const sH = Math.floor(group.start + 6).toString().padStart(2,'0');
@@ -288,7 +288,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                         onCellClick(day, `${sH}:${sM}`);
                                         setActivePopover(null);
                                       }}
-                                      className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-white border-2 border-teal-500 rounded-xl text-teal-600 font-bold text-xs hover:bg-teal-50 transition-colors shadow-sm"
+                                      className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-white dark:bg-slate-700 border-2 border-teal-500 rounded-xl text-teal-600 dark:text-teal-400 font-bold text-xs hover:bg-teal-50 dark:hover:bg-slate-600 transition-colors shadow-sm"
                                    >
                                      <Plus className="w-4 h-4 stroke-[3]" /> Añadir clase en este bloque
                                    </button>

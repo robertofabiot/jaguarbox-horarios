@@ -18,25 +18,25 @@ export default function Sidebar({ materias, docentes, carreras, onAddDocente, on
   };
 
   return (
-    <aside className="w-80 shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col h-full z-10 relative">
-      <div className="flex bg-white border-b border-slate-200">
+    <aside className="w-80 shrink-0 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full z-10 relative transition-colors">
+      <div className="flex bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 transition-colors">
         <button 
           onClick={() => setActiveTab('materias')}
-          className={`flex-1 py-3.5 text-sm font-bold transition-all flex items-center justify-center border-b-[3px] ${activeTab === 'materias' ? 'border-teal-600 text-teal-600 bg-teal-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}
+          className={`flex-1 py-3.5 text-sm font-bold transition-all flex items-center justify-center border-b-[3px] ${activeTab === 'materias' ? 'border-teal-600 text-teal-600 dark:text-teal-400 bg-teal-50/30 dark:bg-teal-900/20' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
         >
           <BookOpen className="w-4 h-4 mr-2" />
           Materias
         </button>
         <button 
           onClick={() => setActiveTab('docentes')}
-          className={`flex-1 py-3.5 text-sm font-bold transition-all flex items-center justify-center border-b-[3px] ${activeTab === 'docentes' ? 'border-teal-600 text-teal-600 bg-teal-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}
+          className={`flex-1 py-3.5 text-sm font-bold transition-all flex items-center justify-center border-b-[3px] ${activeTab === 'docentes' ? 'border-teal-600 text-teal-600 dark:text-teal-400 bg-teal-50/30 dark:bg-teal-900/20' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
         >
           <Users className="w-4 h-4 mr-2" />
           Docentes
         </button>
         <button 
           onClick={() => setActiveTab('carreras')}
-          className={`flex-1 py-3.5 text-sm font-bold transition-all flex items-center justify-center border-b-[3px] ${activeTab === 'carreras' ? 'border-teal-600 text-teal-600 bg-teal-50/30' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}
+          className={`flex-1 py-3.5 text-sm font-bold transition-all flex items-center justify-center border-b-[3px] ${activeTab === 'carreras' ? 'border-teal-600 text-teal-600 dark:text-teal-400 bg-teal-50/30 dark:bg-teal-900/20' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
         >
           <GraduationCap className="w-4 h-4 mr-2" />
           Carreras
@@ -66,13 +66,13 @@ export default function Sidebar({ materias, docentes, carreras, onAddDocente, on
                  <div 
                    key={docente.id}
                    onClick={() => onEditDocente(docente)}
-                   className="flex items-center justify-between p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md hover:border-teal-300 transition-all cursor-pointer group"
+                   className="flex items-center justify-between p-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm hover:shadow-md hover:border-teal-300 dark:hover:border-teal-500 transition-all cursor-pointer group"
                  >
                    <div className="flex flex-col">
-                     <p className="text-sm font-semibold text-slate-700 leading-tight group-hover:text-teal-700 transition-colors">
+                     <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-tight group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
                        {docente.nombres} {docente.apellidos}
                      </p>
-                     <p className="text-[11px] font-bold text-slate-400 mt-0.5 tracking-wider uppercase">{docente.ultimoGradoAcad}</p>
+                     <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tracking-wider uppercase">{docente.ultimoGradoAcad}</p>
                    </div>
                    <div className="flex items-center">
                      
@@ -80,7 +80,7 @@ export default function Sidebar({ materias, docentes, carreras, onAddDocente, on
                  </div>
                ))
              ) : (
-               <div className="text-center text-sm text-slate-400 py-8 bg-white rounded-xl border border-slate-200 border-dashed">
+               <div className="text-center text-sm text-slate-400 dark:text-slate-500 py-8 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 border-dashed">
                  No hay docentes registrados
                </div>
              )
@@ -91,13 +91,13 @@ export default function Sidebar({ materias, docentes, carreras, onAddDocente, on
                  <div 
                    key={carrera.id}
                    onClick={() => onEditCarrera(carrera)}
-                   className="flex items-center justify-between p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md hover:border-teal-300 transition-all cursor-pointer group"
+                   className="flex items-center justify-between p-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm hover:shadow-md hover:border-teal-300 dark:hover:border-teal-500 transition-all cursor-pointer group"
                  >
                    <div className="flex flex-col">
-                     <p className="text-sm font-semibold text-slate-700 leading-tight group-hover:text-teal-700 transition-colors">
+                     <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-tight group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
                        {carrera.nombre}
                      </p>
-                     <p className="text-[11px] font-bold text-slate-400 mt-0.5 tracking-wider uppercase">Semestre {carrera.semestre} • {carrera.codigo}</p>
+                     <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tracking-wider uppercase">Semestre {carrera.semestre} • {carrera.codigo}</p>
                    </div>
                    <div className="flex items-center">
                      
@@ -105,7 +105,7 @@ export default function Sidebar({ materias, docentes, carreras, onAddDocente, on
                  </div>
                ))
              ) : (
-               <div className="text-center text-sm text-slate-400 py-8 bg-white rounded-xl border border-slate-200 border-dashed">
+               <div className="text-center text-sm text-slate-400 dark:text-slate-500 py-8 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 border-dashed">
                  No hay carreras registradas
                </div>
              )
