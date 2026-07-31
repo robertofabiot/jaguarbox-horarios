@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
+import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
 export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, currentVersion, carreraId, carreras, onSave, onDelete, onVersionCloned }) {
   const [formData, setFormData] = useState({
@@ -39,10 +40,17 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
     }
   }, [isOpen]);
 
+  const [initialState, setInitialState] = useState(null);
+  const [showConfirm, setShowConfirm] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
+      let newForm = null;
+      let newEsCompartida = false;
+      let newCarrerasAdicionales = [];
+
       if (claseSeleccionada) {
-        setFormData({
+        newForm = {
           materiaId: claseSeleccionada.materia?.id || '',
           docenteId: claseSeleccionada.docenteObj?.id || '',
           grupo: claseSeleccionada.grupo || 1,
@@ -51,11 +59,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
           sesiones: claseSeleccionada.sesiones?.length > 0 
             ? claseSeleccionada.sesiones.map(s => ({ dia: s.dia, horaInicio: s.horaInicio, horaFin: s.horaFin }))
             : [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-        });
+        };
         const cIds = claseSeleccionada.carrerasIds || [];
         const adicionales = cIds.filter(id => id !== carreraId);
-        setEsCompartida(adicionales.length > 0);
-        setCarrerasAdicionales(adicionales);
+        newEsCompartida = adicionales.length > 0;
+        newCarrerasAdicionales = adicionales;
       } else if (initialData) {
         let day = 'Lunes';
         let hour = '08:00';
@@ -72,30 +80,31 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         const endH = Math.min(22, h + 2).toString().padStart(2, '0');
         const endM = m.toString().padStart(2, '0');
 
-        setFormData({
+        newForm = {
           materiaId: initialData.materia?.id || '',
           docenteId: '',
           grupo: 1,
           modalidad: 'Presencial',
           fija: false,
           sesiones: [{ dia: day, horaInicio: hour, horaFin: `${endH}:${endM}` }]
-        });
-        setEsCompartida(false);
-        setCarrerasAdicionales([]);
+        };
       } else {
-        setFormData({
+        newForm = {
           materiaId: '',
           docenteId: '',
           grupo: 1,
           modalidad: 'Presencial',
           fija: false,
           sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-        });
-        setEsCompartida(false);
-        setCarrerasAdicionales([]);
+        };
       }
+
+      setFormData(newForm);
+      setEsCompartida(newEsCompartida);
+      setCarrerasAdicionales(newCarrerasAdicionales);
+      setInitialState({ form: newForm, compartida: newEsCompartida, adicionales: newCarrerasAdicionales });
     }
-  }, [initialData, claseSeleccionada, isOpen]);
+  }, [initialData, claseSeleccionada, isOpen, carreraId]);
 
   if (!isOpen) return null;
 
@@ -104,6 +113,16 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
       ...formData,
       sesiones: [...formData.sesiones, { dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
     });
+  };
+
+  const handleClose = () => {
+    const currentState = { form: formData, compartida: esCompartida, adicionales: carrerasAdicionales };
+    const isDirty = initialState && JSON.stringify(currentState) !== JSON.stringify(initialState);
+    if (isDirty) {
+      setShowConfirm(true);
+    } else {
+      onClose();
+    }
   };
 
   const handleSave = async (forzarGuardado = false) => {
@@ -243,11 +262,12 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
   const currSem = currentCarrera ? currentCarrera.semestre : 1;
 
   return (
+    <>
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
+        onClick={handleClose}
       ></div>
       
       {/* Modal Window */}
@@ -261,7 +281,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
             </h2>
             <p className="text-xs text-slate-500 mt-1">Configura los detalles de la asignación académica</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
+          <button onClick={handleClose} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -556,7 +576,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
               Guardar clase
             </button>
             <button 
-              onClick={onClose}
+              onClick={handleClose}
               className="px-8 py-3 text-sm font-bold text-teal-600 border-2 border-teal-500 hover:bg-teal-50 rounded-xl transition-colors"
             >
               Cancelar
@@ -575,5 +595,13 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
 
       </div>
     </div>
+    {showConfirm && (
+      <ModalConfirmacionGuardar 
+        onGuardar={() => { setShowConfirm(false); handleSave(false); }}
+        onDescartar={() => { setShowConfirm(false); onClose(); }}
+        onCancelar={() => setShowConfirm(false)}
+      />
+    )}
+    </>
   );
 }

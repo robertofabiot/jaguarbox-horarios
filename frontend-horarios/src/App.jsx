@@ -9,7 +9,7 @@ import ModalCarrera from './components/ModalCarrera';
 import ModalExportacion from './components/ModalExportacion';
 import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { Calendar } from 'lucide-react';
+import { Calendar, X } from 'lucide-react';
 
 
 
@@ -38,6 +38,29 @@ function App() {
 
   const [isPanelVersionesOpen, setIsPanelVersionesOpen] = useState(false);
   const [isModalExportacionOpen, setIsModalExportacionOpen] = useState(false);
+  
+  const [activeToast, setActiveToast] = useState(null);
+
+  const showUndoToast = (message, onUndo, onCommit) => {
+    if (activeToast) {
+      activeToast.onCommit();
+      clearTimeout(activeToast.timerId);
+    }
+    const id = Date.now();
+    const timerId = setTimeout(() => {
+      onCommit();
+      setActiveToast(current => current?.id === id ? null : current);
+    }, 5000);
+    setActiveToast({ id, message, onUndo, onCommit, timerId });
+  };
+
+  const handleUndoToast = () => {
+    if (activeToast) {
+      clearTimeout(activeToast.timerId);
+      activeToast.onUndo();
+      setActiveToast(null);
+    }
+  };
   
   const [activeDragId, setActiveDragId] = useState(null);
   const [selectedVersionId, setSelectedVersionId] = useState(null);
@@ -215,16 +238,28 @@ function App() {
   };
 
   const handleDeleteClase = async (id) => {
-    if (!window.confirm("¿Está seguro de eliminar esta clase?")) return;
-    try {
-      const res = await fetch(`http://localhost:8080/api/clases-programadas/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        await fetchClases(currentVersion?.id, selectedCarreraId);
-        setIsModalOpen(false);
-        setModalData(null);
-        setClaseSeleccionada(null);
-      } else alert("Error al eliminar la clase");
-    } catch (e) { console.error(e); }
+    const clase = clasesProgramadas.find(c => c.id === id);
+    if (!clase) return;
+    
+    // Optimistic remove
+    setClasesProgramadas(prev => prev.filter(c => c.id !== id));
+    setIsModalOpen(false);
+    setModalData(null);
+    setClaseSeleccionada(null);
+
+    showUndoToast(
+      "Clase eliminada.",
+      () => {
+        // Undo
+        setClasesProgramadas(prev => [...prev, clase]);
+      },
+      async () => {
+        // Commit
+        try {
+          await fetch(`http://localhost:8080/api/clases-programadas/${id}`, { method: 'DELETE' });
+        } catch (e) { console.error(e); }
+      }
+    );
   };
 
   const handleDeleteDocente = async (id) => {
@@ -240,14 +275,23 @@ function App() {
       }
     } catch (e) { console.error(e); }
 
-    if (!window.confirm("¿Está seguro de eliminar este docente?")) return;
-    try {
-      const res = await fetch(`http://localhost:8080/api/docentes/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        await fetchDocentes();
-        setIsModalDocenteOpen(false);
-      } else alert("Error al eliminar docente");
-    } catch (e) { console.error(e); }
+    const docente = docentes.find(d => d.id === id);
+    if (!docente) return;
+    
+    setDocentes(prev => prev.filter(d => d.id !== id));
+    setIsModalDocenteOpen(false);
+
+    showUndoToast(
+      `Docente ${docente.nombres} eliminado.`,
+      () => {
+        setDocentes(prev => [...prev, docente]);
+      },
+      async () => {
+        try {
+          await fetch(`http://localhost:8080/api/docentes/${id}`, { method: 'DELETE' });
+        } catch (e) { console.error(e); }
+      }
+    );
   };
 
   const handleDeleteMateria = async (id) => {
@@ -259,25 +303,28 @@ function App() {
         materiaClases = clases.filter(c => c.materia && c.materia.id === id);
       }
 
-      let confirmMsg = "¿Está seguro de eliminar esta materia?";
-      if (materiaClases.length > 0) {
-        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
-          materiaClases.map(c => `- Grupo ${c.numeroGrupo} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
-          `\n\n¿Desea continuar?`;
-      }
+      const materia = materias.find(m => m.id === id);
+      if (!materia) return;
+      
+      setMaterias(prev => prev.filter(m => m.id !== id));
+      setClasesProgramadas(prev => prev.filter(c => !(c.materia && c.materia.id === id)));
+      setIsModalMateriaOpen(false);
 
-      if (!window.confirm(confirmMsg)) return;
-
-      // Borrar clases asociadas primero para evitar violaciones de clave foránea
-      for (const clase of materiaClases) {
-        await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
-      }
-
-      const res = await fetch(`http://localhost:8080/api/materias/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        await fetchMaterias();
-        setIsModalMateriaOpen(false);
-      } else alert("Error al eliminar materia");
+      showUndoToast(
+        `Materia ${materia.nombre} eliminada.`,
+        () => {
+          setMaterias(prev => [...prev, materia]);
+          setClasesProgramadas(prev => [...prev, ...materiaClases]);
+        },
+        async () => {
+          try {
+            for (const clase of materiaClases) {
+              await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+            }
+            await fetch(`http://localhost:8080/api/materias/${id}`, { method: 'DELETE' });
+          } catch (e) { console.error(e); }
+        }
+      );
     } catch (e) { console.error(e); }
   };
 
@@ -290,25 +337,29 @@ function App() {
         carreraClases = clases.filter(c => c.carreras && c.carreras.some(car => car.id === id));
       }
       
-      let confirmMsg = "¿Está seguro de eliminar esta carrera?";
-      if (carreraClases.length > 0) {
-        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
-          carreraClases.map(c => `- ${c.materia.nombre} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
-          `\n\n¿Desea continuar?`;
-      }
-      
-      if (!window.confirm(confirmMsg)) return;
+      const carrera = carreras.find(c => c.id === id);
+      if (!carrera) return;
 
-      // Borrar clases asociadas primero para evitar violaciones de clave foránea
-      for (const clase of carreraClases) {
-        await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
-      }
+      setCarreras(prev => prev.filter(c => c.id !== id));
+      if (selectedCarreraId === id) setSelectedCarreraId('');
+      setClasesProgramadas(prev => prev.filter(c => !(c.carreras && c.carreras.some(car => car.id === id))));
+      setIsModalCarreraOpen(false);
 
-      const res = await fetch(`http://localhost:8080/api/carreras/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        await fetchCarreras();
-        setIsModalCarreraOpen(false);
-      } else alert("Error al eliminar carrera");
+      showUndoToast(
+        `Carrera ${carrera.nombre} eliminada.`,
+        () => {
+          setCarreras(prev => [...prev, carrera]);
+          setClasesProgramadas(prev => [...prev, ...carreraClases]);
+        },
+        async () => {
+          try {
+            for (const clase of carreraClases) {
+              await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+            }
+            await fetch(`http://localhost:8080/api/carreras/${id}`, { method: 'DELETE' });
+          } catch (e) { console.error(e); }
+        }
+      );
     } catch (e) { console.error(e); }
   };
 
@@ -551,6 +602,19 @@ function App() {
             fetchClases(currentVersion?.id, selectedCarreraId);
           }}
         />
+
+        {activeToast && (
+          <div className="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-4 z-[300] animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto">
+            <span className="text-sm font-medium">{activeToast.message}</span>
+            <div className="w-px h-4 bg-slate-700"></div>
+            <button onClick={handleUndoToast} className="text-teal-400 hover:text-teal-300 text-sm font-bold transition-colors">
+              Deshacer
+            </button>
+            <button onClick={() => { activeToast.onCommit(); clearTimeout(activeToast.timerId); setActiveToast(null); }} className="text-slate-400 hover:text-slate-200 ml-1">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         
         <DragOverlay dropAnimation={null}>
           {activeDragId ? (

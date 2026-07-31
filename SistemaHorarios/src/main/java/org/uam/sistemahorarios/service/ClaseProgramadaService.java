@@ -93,7 +93,11 @@ public class ClaseProgramadaService {
         existente.setBloqueada(actualizada.getBloqueada());
         existente.setObservaciones(actualizada.getObservaciones());
         existente.reemplazarSesiones(actualizada.getSesiones());
-        existente.setEstado(EstadoClase.MODIFICADO);
+        if (existente.getEstado() == EstadoClase.REGISTRADO || existente.getEstado() == EstadoClase.RECHAZADO) {
+            existente.setEstado(EstadoClase.REGISTRADO);
+        } else {
+            existente.setEstado(EstadoClase.MODIFICADO);
+        }
         return claseProgramadaRepository.save(existente);
     }
 

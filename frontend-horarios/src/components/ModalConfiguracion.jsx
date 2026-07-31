@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Settings } from 'lucide-react';
+import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
 export default function ModalConfiguracion({ onClose }) {
   const [config, setConfig] = useState({
@@ -11,6 +12,8 @@ export default function ModalConfiguracion({ onClose }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isDark, setIsDark] = useState(document.documentElement.classList.contains('dark'));
+  const [initialConfig, setInitialConfig] = useState(null);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const toggleTheme = () => {
     const next = !isDark;
@@ -29,6 +32,7 @@ export default function ModalConfiguracion({ onClose }) {
       .then(res => res.json())
       .then(data => {
         setConfig(data);
+        setInitialConfig(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -59,7 +63,17 @@ export default function ModalConfiguracion({ onClose }) {
     }
   };
 
+  const handleClose = () => {
+    const isDirty = initialConfig && JSON.stringify(config) !== JSON.stringify(initialConfig);
+    if (isDirty) {
+      setShowConfirm(true);
+    } else {
+      onClose();
+    }
+  };
+
   return (
+    <>
     <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-900/80 flex items-center justify-center z-[100] backdrop-blur-sm p-4">
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-sm flex flex-col overflow-hidden transition-colors">
         <div className="flex justify-between items-center p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 transition-colors">
@@ -67,7 +81,7 @@ export default function ModalConfiguracion({ onClose }) {
             <Settings className="w-5 h-5" />
             <h2 className="text-lg font-bold">Configuración</h2>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full text-slate-400 dark:text-slate-400 transition-colors">
+          <button onClick={handleClose} className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full text-slate-400 dark:text-slate-400 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -176,7 +190,7 @@ export default function ModalConfiguracion({ onClose }) {
           
           <div className="flex gap-2">
             <button 
-              onClick={onClose}
+              onClick={handleClose}
               className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
               Cancelar
@@ -192,5 +206,13 @@ export default function ModalConfiguracion({ onClose }) {
         </div>
       </div>
     </div>
+    {showConfirm && (
+      <ModalConfirmacionGuardar 
+        onGuardar={() => { setShowConfirm(false); handleSave(); }}
+        onDescartar={() => { setShowConfirm(false); onClose(); }}
+        onCancelar={() => setShowConfirm(false)}
+      />
+    )}
+    </>
   );
 }

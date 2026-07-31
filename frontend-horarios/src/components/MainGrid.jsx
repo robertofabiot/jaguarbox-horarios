@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, CalendarX } from 'lucide-react';
 import DroppableCell from './DroppableCell';
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -55,6 +55,21 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                   })}
                 </div>
              ))}
+
+             {/* Empty State */}
+             {(!clases || clases.length === 0) && (
+               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20">
+                 <div className="w-16 h-16 mb-4 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center shadow-md border border-slate-200 dark:border-slate-700">
+                   <CalendarX className="w-8 h-8 text-slate-400 dark:text-slate-500" />
+                 </div>
+                 <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2 bg-slate-50/80 dark:bg-slate-900/80 px-4 py-1 rounded-lg backdrop-blur-sm shadow-sm">
+                   Sin clases programadas
+                 </h2>
+                 <p className="text-slate-500 dark:text-slate-400 text-center max-w-md bg-slate-50/80 dark:bg-slate-900/80 px-4 py-2 rounded-lg backdrop-blur-sm shadow-sm">
+                   Arrastra una materia para comenzar
+                 </p>
+               </div>
+             )}
 
              {/* Overlaid Classes Container */}
              <div className="absolute inset-0 pointer-events-none flex">
