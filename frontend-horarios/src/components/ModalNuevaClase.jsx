@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
 
-export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave, onDelete }) {
+export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, currentVersion, carreraId, carreras, onSave, onDelete, onVersionCloned }) {
   const [formData, setFormData] = useState({
     materiaId: '',
     docenteId: '',
@@ -176,10 +176,37 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         }
       }
 
-      const urlGuardar = claseSeleccionada 
-        ? `http://localhost:8080/api/clases-programadas/${claseSeleccionada.id}`
+      let targetClassId = claseSeleccionada ? claseSeleccionada.id : null;
+      let targetVersionId = versionId;
+
+      if (claseSeleccionada && claseSeleccionada.estado === 'APROBADO') {
+         if (!window.confirm("Esta clase está aprobada. Se creará una nueva versión del horario automáticamente para guardar esta modificación.\n\n¿Desea continuar?")) {
+             return;
+         }
+         
+         const obs = `Duplicada desde versión ${currentVersion?.numeroVersion || ''}. Creado para modificar clase ${selectedMateria.nombre}.`;
+         const resClone = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
+         if (!resClone.ok) return alert("Error al crear nueva versión.");
+         const nuevaVersion = await resClone.json();
+         
+         targetVersionId = nuevaVersion.id;
+         payload.horarioVersionId = targetVersionId;
+         
+         const resClases = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
+         const clasesNuevas = await resClases.json();
+         const clonedClass = clasesNuevas.find(c => c.materia.id === formData.materiaId && c.numeroGrupo === formData.grupo);
+         
+         if (clonedClass) {
+             targetClassId = clonedClass.id;
+         } else {
+             return alert("Error al encontrar la clase en la nueva versión.");
+         }
+      }
+
+      const urlGuardar = targetClassId 
+        ? `http://localhost:8080/api/clases-programadas/${targetClassId}`
         : 'http://localhost:8080/api/clases-programadas';
-      const methodGuardar = claseSeleccionada ? 'PUT' : 'POST';
+      const methodGuardar = targetClassId ? 'PUT' : 'POST';
 
       const resGuardar = await fetch(urlGuardar, {
         method: methodGuardar,
@@ -191,7 +218,12 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         setErrores([]);
         setAdvertencias([]);
         setEsperandoConfirmacion(false);
-        onSave();
+        
+        if (targetVersionId !== versionId && onVersionCloned) {
+            onVersionCloned(targetVersionId);
+        }
+        
+        onSave(targetVersionId);
       } else {
         const errorData = await resGuardar.json().catch(()=>null);
         if (errorData && errorData.detalles) {

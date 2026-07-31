@@ -122,6 +122,8 @@ function App() {
           grupo: c.numeroGrupo,
           modalidad: c.modalidadAsignada,
           fija: c.bloqueada,
+          estado: c.estado,
+          observaciones: c.observaciones,
           sesiones: (c.sesiones || []).map(s => {
             const dayMap = {
               'LUNES': 'Lunes',
@@ -248,8 +250,28 @@ function App() {
   };
 
   const handleDeleteMateria = async (id) => {
-    if (!window.confirm("¿Está seguro de eliminar esta materia?")) return;
     try {
+      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      let materiaClases = [];
+      if (resClases.ok) {
+        const clases = await resClases.json();
+        materiaClases = clases.filter(c => c.materia && c.materia.id === id);
+      }
+
+      let confirmMsg = "¿Está seguro de eliminar esta materia?";
+      if (materiaClases.length > 0) {
+        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
+          materiaClases.map(c => `- Grupo ${c.numeroGrupo} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
+          `\n\n¿Desea continuar?`;
+      }
+
+      if (!window.confirm(confirmMsg)) return;
+
+      // Borrar clases asociadas primero para evitar violaciones de clave foránea
+      for (const clase of materiaClases) {
+        await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+      }
+
       const res = await fetch(`http://localhost:8080/api/materias/${id}`, { method: 'DELETE' });
       if (res.ok) {
         await fetchMaterias();
@@ -385,10 +407,15 @@ function App() {
           claseSeleccionada={claseSeleccionada}
           materias={materias}
           versionId={currentVersion?.id}
+          currentVersion={currentVersion}
           carreraId={selectedCarreraId}
           carreras={carreras}
-          onSave={async () => {
-            await fetchClases(currentVersion?.id, selectedCarreraId);
+          onVersionCloned={async (newVersionId) => {
+            await fetchVersiones();
+            setSelectedVersionId(newVersionId);
+          }}
+          onSave={async (savedVersionId) => {
+            await fetchClases(savedVersionId || currentVersion?.id, selectedCarreraId);
             setIsModalOpen(false);
             setModalData(null);
             setClaseSeleccionada(null);
@@ -507,6 +534,9 @@ function App() {
           onClose={() => setIsModalExportacionOpen(false)}
           versionId={currentVersion ? currentVersion.id : null}
           carreras={carreras}
+          onExportSuccess={() => {
+            fetchClases(currentVersion?.id, selectedCarreraId);
+          }}
         />
         
         <DragOverlay dropAnimation={null}>

@@ -201,6 +201,13 @@ public class DataSeeder implements CommandLineRunner {
             s3.setHoraInicio(LocalTime.of(10, 0));
             s3.setHoraFin(LocalTime.of(12, 0));
             clase2.agregarSesion(s3);
+            
+            SesionClase s3_2 = new SesionClase();
+            s3_2.setDiaSemana(DiaSemana.JUEVES);
+            s3_2.setHoraInicio(LocalTime.of(10, 0));
+            s3_2.setHoraFin(LocalTime.of(12, 0));
+            clase2.agregarSesion(s3_2);
+            
             claseProgramadaRepository.save(clase2);
 
             // 3. Clase Específica (Solo Industrial) que ocurre al MISMO TIEMPO que la clase2, pero con otro docente (Colisión de horas para el alumno pero no para el docente)
@@ -218,6 +225,13 @@ public class DataSeeder implements CommandLineRunner {
             s4.setHoraInicio(LocalTime.of(10, 0));
             s4.setHoraFin(LocalTime.of(12, 0));
             clase3.agregarSesion(s4);
+            
+            SesionClase s4_2 = new SesionClase();
+            s4_2.setDiaSemana(DiaSemana.VIERNES);
+            s4_2.setHoraInicio(LocalTime.of(10, 0));
+            s4_2.setHoraFin(LocalTime.of(12, 0));
+            clase3.agregarSesion(s4_2);
+            
             claseProgramadaRepository.save(clase3);
 
             // 4. Otra clase compartida para ver múltiples compartidas
@@ -236,6 +250,13 @@ public class DataSeeder implements CommandLineRunner {
             s5.setHoraInicio(LocalTime.of(14, 0));
             s5.setHoraFin(LocalTime.of(16, 0));
             clase4.agregarSesion(s5);
+            
+            SesionClase s5_2 = new SesionClase();
+            s5_2.setDiaSemana(DiaSemana.VIERNES);
+            s5_2.setHoraInicio(LocalTime.of(14, 0));
+            s5_2.setHoraFin(LocalTime.of(16, 0));
+            clase4.agregarSesion(s5_2);
+            
             claseProgramadaRepository.save(clase4);
             
             System.out.println("=== CLASES PROGRAMADAS DE PRUEBA CREADAS ===");

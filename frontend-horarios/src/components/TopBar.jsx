@@ -1,7 +1,38 @@
-import React from 'react';
-import { Download, History } from 'lucide-react';
+import React, { useRef } from 'react';
+import { Download, History, Upload } from 'lucide-react';
 
 export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange }) {
+  const fileInputRef = useRef(null);
+
+  const handleImport = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('archivo', file);
+
+    try {
+      const response = await fetch('http://localhost:8080/api/exportaciones/importar-revision', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (response.ok) {
+        alert('Revisión importada exitosamente. Se han actualizado los estados de las clases.');
+        // Para recargar los datos, la app principal debe encargarse, pero con window.location.reload() basta por ahora
+        // o si prefieres evitar el reload forzado, avísame y pasamos un callback onImportSuccess.
+        window.location.reload(); 
+      } else {
+        alert('Error al importar la revisión.');
+      }
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      alert('Error de red al importar.');
+    } finally {
+      // Limpiar input
+      event.target.value = null;
+    }
+  };
   const formatEstado = (estado) => {
     switch(estado) {
       case 'BORRADOR': return 'Borrador';
@@ -45,6 +76,24 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
           <History className="w-4 h-4 mr-2 text-slate-400" />
           {versionText}
         </button>
+        
+        <input 
+          type="file" 
+          accept=".xlsx, .xls"
+          ref={fileInputRef} 
+          onChange={handleImport} 
+          className="hidden" 
+        />
+        
+        <button 
+          onClick={() => fileInputRef.current.click()}
+          className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors shadow-sm"
+          title="Importar Excel con las revisiones de Sala Docente"
+        >
+          <Upload className="w-4 h-4 mr-2" />
+          Importar
+        </button>
+
         <button 
           onClick={onExportar}
           className="flex items-center px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-md hover:shadow-lg transform hover:-translate-y-px"

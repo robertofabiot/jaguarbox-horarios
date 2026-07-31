@@ -65,11 +65,14 @@ public class HorarioVersionService {
     }
 
     @Transactional
-    public HorarioVersion duplicar(UUID id) {
+    public HorarioVersion duplicar(UUID id, String observaciones) {
         HorarioVersion origen = obtener(id);
         int ultima = horarioVersionRepository.obtenerUltimoNumeroVersion(origen.getPeriodoAcademico().getId());
         HorarioVersion nueva = origen.crearNuevaVersion();
         nueva.setNumeroVersion(ultima + 1);
+        if (observaciones != null && !observaciones.isBlank()) {
+            nueva.setObservaciones(observaciones);
+        }
         nueva = horarioVersionRepository.save(nueva);
 
         List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(origen.getId());
@@ -83,6 +86,7 @@ public class HorarioVersionService {
             copia.setModalidadAsignada(clase.getModalidadAsignada());
             copia.setBloqueada(clase.getBloqueada());
             copia.setObservaciones(clase.getObservaciones());
+            copia.setEstado(clase.getEstado());
             for (SesionClase sesion : clase.getSesiones()) {
                 SesionClase sesionCopia = new SesionClase();
                 sesionCopia.setDiaSemana(sesion.getDiaSemana());

@@ -121,27 +121,54 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                         if (!isGroup) {
                            const s = group.sessions[0];
                            const clase = s.clase;
-                           const bgColor = clase.fija 
-                              ? 'bg-slate-700 border-slate-800 text-white shadow-md' 
-                              : 'bg-teal-100/90 border-teal-200 text-teal-900 shadow-sm backdrop-blur-sm';
-                           const textColor = clase.fija ? 'text-slate-200' : 'text-teal-700';
+                           let customBg = '';
+                           let customText = '';
+
+                           if (clase.fija) {
+                             customBg = 'bg-slate-700';
+                             customText = 'text-slate-200';
+                           } else if (clase.estado === 'APROBADO') {
+                             customBg = 'bg-[#CCF1CC]';
+                             customText = 'text-emerald-900';
+                           } else if (clase.estado === 'RECHAZADO') {
+                             customBg = 'bg-[#D32F2F]';
+                             customText = 'text-white';
+                           } else if (clase.estado === 'ENVIADO') {
+                             customBg = 'bg-[#66D19B]';
+                             customText = 'text-emerald-900';
+                           } else if (clase.estado === 'MODIFICADO') {
+                             customBg = 'bg-[#004A9A]';
+                             customText = 'text-white';
+                           } else { // REGISTRADO / BORRADOR
+                             customBg = 'bg-[#009CA9]';
+                             customText = 'text-white';
+                           }
 
                            return (
                               <div 
                                 key={groupId}
-                                className={`absolute left-1.5 right-1.5 rounded-xl border p-2.5 overflow-hidden pointer-events-auto cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5 group-hover ${bgColor}`}
+                                className={`group absolute left-1.5 right-1.5 rounded-xl border border-black/10 p-2.5 transition-all shadow-sm ${customBg} ${customText} cursor-pointer pointer-events-auto hover:shadow-lg hover:-translate-y-0.5`}
                                 style={{ top: `${top}px`, height: `${height}px`, zIndex: 10 }}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onClassClick(clase);
+                                  if (!clase.fija) {
+                                    onClassClick(clase);
+                                  }
                                 }}
                               >
+                                {clase.estado === 'RECHAZADO' && clase.observaciones && (
+                                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-50 w-56 bg-slate-900 text-white text-xs rounded-xl p-3 shadow-2xl border border-slate-700 pointer-events-none">
+                                    <p className="font-bold text-rose-400 mb-1">Motivo de Rechazo:</p>
+                                    <p className="whitespace-pre-wrap leading-relaxed opacity-90">{clase.observaciones}</p>
+                                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-slate-900 rotate-45 border-r border-b border-slate-700"></div>
+                                  </div>
+                                )}
                                 <p className="font-bold text-xs mb-1.5 truncate leading-tight tracking-tight">{clase.materia.nombre}</p>
                                 <div className="flex flex-col gap-1">
-                                  <p className={`text-[11px] ${textColor} truncate font-semibold flex items-center`}>
+                                  <p className="text-[11px] truncate font-semibold flex items-center">
                                     {clase.docente}
                                   </p>
-                                  <p className={`text-[10px] ${textColor} truncate opacity-80 font-medium`}>
+                                  <p className="text-[10px] truncate opacity-90 font-medium">
                                     {clase.grupo} • {clase.modalidad}
                                   </p>
                                 </div>
@@ -187,23 +214,57 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                      <X className="w-3.5 h-3.5" />
                                    </button>
                                  </div>
-                                 <div className="p-2 flex-1 overflow-y-auto space-y-2 max-h-[300px] bg-white">
-                                   {group.sessions.map((s, i) => (
-                                     <div 
-                                       key={i} 
-                                       className="bg-[#f0f4f8] rounded-lg p-2.5 border border-transparent cursor-pointer hover:border-teal-300 hover:bg-teal-50 transition-colors shadow-sm"
-                                       onClick={() => {
-                                         setActivePopover(null);
-                                         onClassClick(s.clase);
-                                       }}
-                                     >
-                                       <p className="text-xs font-bold text-slate-800 truncate leading-tight">{s.clase.materia.nombre}</p>
-                                       <p className="text-[11px] text-slate-500 truncate mt-0.5">{s.clase.docente}</p>
-                                       <p className="text-[10px] text-slate-400 font-mono mt-1.5 bg-white inline-block px-1.5 py-0.5 rounded border border-slate-200">
-                                         {s.sesion.horaInicio.substring(0,5)} - {s.sesion.horaFin.substring(0,5)}
-                                       </p>
-                                     </div>
-                                   ))}
+                                 <div className="p-2 flex-1 space-y-2 bg-white">
+                                    {group.sessions.map((s, i) => {
+                                       let pCustomBg = '';
+                                       let pCustomText = '';
+                                       
+                                       if (s.clase.fija) {
+                                         pCustomBg = 'bg-slate-700';
+                                         pCustomText = 'text-slate-200';
+                                       } else if (s.clase.estado === 'APROBADO') {
+                                         pCustomBg = 'bg-[#CCF1CC]';
+                                         pCustomText = 'text-emerald-900';
+                                       } else if (s.clase.estado === 'RECHAZADO') {
+                                         pCustomBg = 'bg-[#D32F2F]';
+                                         pCustomText = 'text-white';
+                                       } else if (s.clase.estado === 'ENVIADO') {
+                                         pCustomBg = 'bg-[#66D19B]';
+                                         pCustomText = 'text-emerald-900';
+                                       } else if (s.clase.estado === 'MODIFICADO') {
+                                         pCustomBg = 'bg-[#004A9A]';
+                                         pCustomText = 'text-white';
+                                       } else {
+                                         pCustomBg = 'bg-[#009CA9]';
+                                         pCustomText = 'text-white';
+                                       }
+
+                                       return (
+                                         <div 
+                                           key={i} 
+                                           className={`group relative rounded-lg p-2.5 border border-transparent cursor-pointer transition-colors shadow-sm ${pCustomBg} ${pCustomText} hover:opacity-90`}
+                                           onClick={() => {
+                                             if (!s.clase.fija) {
+                                                setActivePopover(null);
+                                                onClassClick(s.clase);
+                                             }
+                                           }}
+                                         >
+                                           {s.clase.estado === 'RECHAZADO' && s.clase.observaciones && (
+                                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-50 w-48 bg-slate-900 text-white text-xs rounded-xl p-3 shadow-2xl border border-slate-700 pointer-events-none">
+                                               <p className="font-bold text-rose-400 mb-1">Motivo de Rechazo:</p>
+                                               <p className="whitespace-pre-wrap leading-relaxed opacity-90">{s.clase.observaciones}</p>
+                                               <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-slate-900 rotate-45 border-r border-b border-slate-700"></div>
+                                             </div>
+                                           )}
+                                           <p className="text-xs font-bold truncate leading-tight">{s.clase.materia.nombre}</p>
+                                           <p className="text-[11px] truncate mt-0.5 opacity-90">{s.clase.docente}</p>
+                                           <p className="text-[10px] font-mono mt-1.5 inline-block px-1.5 py-0.5 rounded border border-white/20 bg-black/10">
+                                             {s.sesion.horaInicio.substring(0,5)} - {s.sesion.horaFin.substring(0,5)}
+                                           </p>
+                                         </div>
+                                       );
+                                    })}
                                  </div>
                                  <div className="p-3 border-t border-slate-100 bg-slate-50 rounded-b-xl">
                                    <button 

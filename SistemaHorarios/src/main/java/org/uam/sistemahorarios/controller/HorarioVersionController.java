@@ -50,8 +50,8 @@ public class HorarioVersionController {
     }
 
     @PostMapping("/{id}/duplicar")
-    public HorarioVersion duplicar(@PathVariable UUID id) {
-        return horarioVersionService.duplicar(id);
+    public HorarioVersion duplicar(@PathVariable UUID id, @RequestParam(required = false) String observaciones) {
+        return horarioVersionService.duplicar(id, observaciones);
     }
 
     @DeleteMapping("/{id}")

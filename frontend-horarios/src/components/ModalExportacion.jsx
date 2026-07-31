@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
-export default function ModalExportacion({ isOpen, onClose, versionId, carreras }) {
+export default function ModalExportacion({ isOpen, onClose, versionId, carreras, onExportSuccess }) {
   const [selectedCarreraId, setSelectedCarreraId] = useState('');
   const [errores, setErrores] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -20,16 +20,50 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras 
         const res = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`);
         if (res.ok) {
           const clases = await res.json();
+          let nuevosErrores = [];
+          
           const sinDocente = clases.filter(c => !c.docente);
           if (sinDocente.length > 0) {
-            setErrores(sinDocente.map(c => ({
-              id: c.id,
+            nuevosErrores.push(...sinDocente.map(c => ({
+              id: c.id + '_docente',
               materia: c.materia.nombre,
               detalle: `Grupo ${c.numeroGrupo} no tiene docente asignado.`
             })));
-          } else {
-            setErrores([]);
           }
+
+          const grupos = {};
+          clases.forEach(c => {
+            const key = `${c.materia.id}-${c.numeroGrupo}`;
+            if (!grupos[key]) {
+              grupos[key] = {
+                materiaNombre: c.materia.nombre,
+                numeroGrupo: c.numeroGrupo,
+                horasRequeridas: c.materia.horasSemanales,
+                minutosProgramados: 0
+              };
+            }
+            c.sesiones.forEach(s => {
+              const parseTime = (timeStr) => {
+                const [h, m] = timeStr.split(':').map(Number);
+                return h * 60 + m;
+              };
+              grupos[key].minutosProgramados += parseTime(s.horaFin) - parseTime(s.horaInicio);
+            });
+          });
+
+          for (const key in grupos) {
+            const g = grupos[key];
+            const horasProgramadas = g.minutosProgramados / 60;
+            if (horasProgramadas < g.horasRequeridas) {
+              nuevosErrores.push({
+                id: key + '_horas',
+                materia: g.materiaNombre,
+                detalle: `Grupo ${g.numeroGrupo} tiene faltante de horas (Requeridas: ${g.horasRequeridas}, Programadas: ${horasProgramadas}).`
+              });
+            }
+          }
+
+          setErrores(nuevosErrores);
         }
       } catch (e) {
         console.error("Error validando clases para exportación:", e);
@@ -45,6 +79,14 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras 
   const handleDownload = () => {
     if (versionId && selectedCarreraId) {
       window.location.href = `http://localhost:8080/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`;
+      
+      // Dar un par de segundos para que el backend procese la actualización de estados a ENVIADO
+      // y luego refrescamos la interfaz del frontend
+      if (onExportSuccess) {
+        setTimeout(() => {
+          onExportSuccess();
+        }, 1500);
+      }
     }
     onClose();
   };
@@ -94,7 +136,7 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras 
                 <div>
                   <h3 className="text-sm font-bold text-rose-800 mb-1">Exportación Bloqueada</h3>
                   <p className="text-sm text-rose-700/80 leading-relaxed">
-                    No se puede exportar el horario porque hay clases sin docente asignado:
+                    No se puede exportar el horario debido a las siguientes inconsistencias:
                   </p>
                 </div>
               </div>
@@ -108,7 +150,7 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras 
                 ))}
               </div>
               <p className="text-sm text-slate-600 font-medium mt-6 text-center">
-                Debes asignar un docente a todas las clases antes de exportar el horario.
+                Debes corregir todas las inconsistencias antes de exportar el horario.
               </p>
             </>
           ) : (

@@ -285,8 +285,10 @@ public class ExportacionService {
 
             sheetCF.addConditionalFormatting(regions, ruleAprobado, ruleRechazado);
 
-            for (ClaseProgramada clase : clases) { // estado enviado luego de export
-                clase.setEstado(EstadoClase.ENVIADO);
+            for (ClaseProgramada clase : clases) {
+                if (clase.getEstado() != EstadoClase.APROBADO) {
+                    clase.setEstado(EstadoClase.ENVIADO);
+                }
             }
             claseProgramadaRepository.saveAll(clases);
 
@@ -323,6 +325,20 @@ public class ExportacionService {
                         clase.setEstado(EstadoClase.APROBADO);
                     } else if ("RECHAZADO".equalsIgnoreCase(estadoRevision)) {
                         clase.setEstado(EstadoClase.RECHAZADO);
+                    }
+
+                    org.apache.poi.ss.usermodel.Cell obsCell = row.getCell(18);
+                    if (obsCell != null) {
+                        String observacion = "";
+                        try {
+                            observacion = obsCell.getStringCellValue();
+                        } catch (Exception ex) {
+                            // in case it's numeric or other type
+                            observacion = obsCell.toString();
+                        }
+                        if (observacion != null && !observacion.trim().isEmpty()) {
+                            clase.setObservaciones(observacion.trim());
+                        }
                     }
                 }
         } catch (Exception e) {

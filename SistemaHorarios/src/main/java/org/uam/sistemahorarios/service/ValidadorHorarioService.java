@@ -37,6 +37,9 @@ public class ValidadorHorarioService {
     }
 
     public void validarConflictoDocente(ClaseProgramada candidata, UUID claseExistenteId, List<ValidacionMensaje> mensajes) {
+        if (candidata.getDocente() == null) {
+            return;
+        }
         List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionIdAndDocenteId(
                 candidata.getHorarioVersion().getId(),
                 candidata.getDocente().getId()
