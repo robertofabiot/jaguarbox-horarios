@@ -16,11 +16,15 @@ import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Exportacion;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.SesionClase;
+import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.EstadoExportacion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.springframework.web.multipart.MultipartFile;
+import org.uam.sistemahorarios.enums.EstadoClase;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +58,7 @@ public class ExportacionService {
         return exportacionRepository.save(exportacion);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] generarArchivo(UUID horarioVersionId, UUID carreraId) {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
         List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())
@@ -237,7 +241,7 @@ public class ExportacionService {
                 cells[17].setCellValue(clase.getDocente() != null ? clase.getDocente().getCorreoInstitucional() : "");
                 
                 cells[18].setCellValue(clase.getObservaciones());
-                cells[19].setCellValue("PENDIENTE");
+                cells[19].setCellValue(clase.getEstado().name()); // Estado Real
                 
                 // ID Oculto para la importación
                 cells[20].setCellValue(clase.getId().toString());
@@ -281,6 +285,11 @@ public class ExportacionService {
 
             sheetCF.addConditionalFormatting(regions, ruleAprobado, ruleRechazado);
 
+            for (ClaseProgramada clase : clases) { // estado enviado luego de export
+                clase.setEstado(EstadoClase.ENVIADO);
+            }
+            claseProgramadaRepository.saveAll(clases);
+
             workbook.write(output);
             return output.toByteArray();
         } catch (Exception exception) {
@@ -293,5 +302,31 @@ public class ExportacionService {
             return "documentoParaSalaDocente.xlsx";
         }
         return solicitado.endsWith(".xlsx") ? solicitado : solicitado + ".xlsx";
+    }
+
+    @Transactional
+    public void importarRevision(MultipartFile archivo) {
+        try (Workbook workbook = WorkbookFactory.create(archivo.getInputStream())) {
+            Sheet sheet = workbook.getSheetAt(0);
+
+                for (int i = 3; i <= sheet.getLastRowNum(); i++) {
+                    Row row = sheet.getRow(i);
+                    if (row == null) continue;
+
+                    String estadoRevision = row.getCell(19).getStringCellValue();
+                    String claseId = row.getCell(20).getStringCellValue();
+
+                    ClaseProgramada clase = claseProgramadaRepository.findById(UUID.fromString(claseId))
+                            .orElseThrow(() -> new RecursoNoEncontradoException("Clase no encontrada: " + claseId));
+
+                    if ("APROBADO".equalsIgnoreCase(estadoRevision)) {
+                        clase.setEstado(EstadoClase.APROBADO);
+                    } else if ("RECHAZADO".equalsIgnoreCase(estadoRevision)) {
+                        clase.setEstado(EstadoClase.RECHAZADO);
+                    }
+                }
+        } catch (Exception e) {
+          throw new IllegalStateException("No se pudo importar la revisión del archivo.", e);
+        }
     }
 }
