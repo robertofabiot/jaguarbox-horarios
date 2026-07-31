@@ -168,9 +168,16 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                   <p className="text-[11px] truncate font-semibold flex items-center">
                                     {clase.docente}
                                   </p>
-                                  <p className="text-[10px] truncate opacity-90 font-medium">
-                                    {clase.grupo} • {clase.modalidad}
-                                  </p>
+                                  <div className="flex items-center justify-between mt-0.5">
+                                    <p className="text-[10px] truncate opacity-90 font-medium">
+                                      {clase.grupo} • {clase.modalidad}
+                                    </p>
+                                    {clase.aula && (
+                                      <span className="text-xs font-black px-2 py-0.5 rounded-md border-2 shrink-0 ml-2 tracking-wide uppercase" style={{borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(0,0,0,0.15)', boxShadow: '0 2px 4px rgba(0,0,0,0.1)'}}>
+                                        {clase.aula}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                            );
@@ -259,9 +266,16 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                            )}
                                            <p className="text-xs font-bold truncate leading-tight">{s.clase.materia.nombre}</p>
                                            <p className="text-[11px] truncate mt-0.5 opacity-90">{s.clase.docente}</p>
-                                           <p className="text-[10px] font-mono mt-1.5 inline-block px-1.5 py-0.5 rounded border border-white/20 bg-black/10">
-                                             {s.sesion.horaInicio.substring(0,5)} - {s.sesion.horaFin.substring(0,5)}
-                                           </p>
+                                           <div className="flex items-center gap-2 mt-1.5">
+                                             <p className="text-[10px] font-mono inline-block px-1.5 py-0.5 rounded border border-white/20 bg-black/10">
+                                               {s.sesion.horaInicio.substring(0,5)} - {s.sesion.horaFin.substring(0,5)}
+                                             </p>
+                                             {s.clase.aula && (
+                                               <span className="text-xs font-black inline-block px-2 py-0.5 rounded-md border-2 tracking-wide uppercase shadow-sm ml-auto" style={{borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(0,0,0,0.12)'}}>
+                                                 {s.clase.aula}
+                                               </span>
+                                             )}
+                                           </div>
                                          </div>
                                        );
                                     })}

@@ -124,6 +124,7 @@ function App() {
           fija: c.bloqueada,
           estado: c.estado,
           observaciones: c.observaciones,
+          aula: c.ambiente,
           sesiones: (c.sesiones || []).map(s => {
             const dayMap = {
               'LUNES': 'Lunes',

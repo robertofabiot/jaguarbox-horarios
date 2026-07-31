@@ -33,6 +33,7 @@ public class ExportacionService {
     private final HorarioVersionRepository horarioVersionRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final ReferenciaService referenciaService;
+    private final ConfiguracionService configuracionService;
 
     public List<Exportacion> listar(UUID horarioVersionId) {
         if (horarioVersionId == null) {
@@ -68,6 +69,7 @@ public class ExportacionService {
         
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Sala Docente");
+            org.uam.sistemahorarios.entity.Configuracion config = configuracionService.obtenerConfiguracion();
 
             // 1. FUENTES
             org.apache.poi.ss.usermodel.Font fontTitle = workbook.createFont();
@@ -123,6 +125,7 @@ public class ExportacionService {
             styleData.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
             styleData.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
             styleData.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+            styleData.setLocked(false);
 
             // Estilo para Horarios (Wrap text + bordes)
             org.apache.poi.ss.usermodel.CellStyle wrapStyle = workbook.createCellStyle();
@@ -132,6 +135,11 @@ public class ExportacionService {
             wrapStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
             wrapStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
             wrapStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            wrapStyle.setLocked(false);
+
+            // Estilo oculto y bloqueado para el ID
+            org.apache.poi.ss.usermodel.CellStyle styleLocked = workbook.createCellStyle();
+            styleLocked.setLocked(true);
 
             // 3. CONSTRUCCIÓN DE FILAS
             // Fila 0 (A1:S1)
@@ -164,13 +172,13 @@ public class ExportacionService {
             row1.getCell(0).setCellValue("CARRERA: " + carreraNombre);
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 5));
             
-            row1.getCell(6).setCellValue("PERÍODO: II SEM 2026");
+            row1.getCell(6).setCellValue("PERÍODO: " + config.getPeriodoAcademico());
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 6, 9));
             
-            row1.getCell(10).setCellValue("FECHA DE INICIO: 09/03/2026");
+            row1.getCell(10).setCellValue("FECHA DE INICIO: " + config.getFechaInicio());
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 10, 13));
             
-            row1.getCell(14).setCellValue("FECHA DE FINALIZACION: 12/07/2026");
+            row1.getCell(14).setCellValue("FECHA DE FINALIZACION: " + config.getFechaFin());
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 14, 18));
 
             // Fila 2 (A3:U3) - Encabezados
@@ -180,7 +188,7 @@ public class ExportacionService {
             String[] columnas = {
                 "No", "C", "Nombre del Docente", "Estado civil", "Domicilio", "No. Cédula", 
                 "Código Asignatura", "Asignaturas a Impartir", "N° de grupo", "Total Horas clase", 
-                "Valor hora clase", "Modalidad", "Horario de Clases de la asignatura", 
+                "Valor hora clase", "Modalidad", "Horario de Clases de la asignatura", "Aula Asignada", 
                 "Exp. Docente (años)", "Exp. Laboral (años)", "Último grado académico", 
                 "Teléfono Celular", "E-mail", "Observación", "Estado de Revisión", "ID de Clase"
             };
@@ -197,10 +205,14 @@ public class ExportacionService {
             for (ClaseProgramada clase : clases) {
                 Row row = sheet.createRow(rowIndex++);
                 
-                org.apache.poi.ss.usermodel.Cell[] cells = new org.apache.poi.ss.usermodel.Cell[21];
-                for (int i = 0; i < 21; i++) {
+                org.apache.poi.ss.usermodel.Cell[] cells = new org.apache.poi.ss.usermodel.Cell[22];
+                for (int i = 0; i < 22; i++) {
                     cells[i] = row.createCell(i);
-                    cells[i].setCellStyle(styleData);
+                    if (i == 21) {
+                        cells[i].setCellStyle(styleLocked);
+                    } else {
+                        cells[i].setCellStyle(styleData);
+                    }
                 }
                 
                 cells[0].setCellValue(contador++);
@@ -234,17 +246,19 @@ public class ExportacionService {
                 cells[12].setCellValue(horarioStr.toString());
                 cells[12].setCellStyle(wrapStyle);
                 
-                cells[13].setCellValue(clase.getDocente() != null && clase.getDocente().getExpDocente() != null ? clase.getDocente().getExpDocente() : 0);
-                cells[14].setCellValue(clase.getDocente() != null && clase.getDocente().getExpLaboral() != null ? clase.getDocente().getExpLaboral() : 0);
-                cells[15].setCellValue(clase.getDocente() != null && clase.getDocente().getUltimoGradoAcad() != null ? clase.getDocente().getUltimoGradoAcad().name() : "");
-                cells[16].setCellValue(clase.getDocente() != null ? clase.getDocente().getTelefono() : "");
-                cells[17].setCellValue(clase.getDocente() != null ? clase.getDocente().getCorreoInstitucional() : "");
+                cells[13].setCellValue(clase.getAmbiente() != null ? clase.getAmbiente() : "");
                 
-                cells[18].setCellValue(clase.getObservaciones());
-                cells[19].setCellValue(clase.getEstado().name()); // Estado Real
+                cells[14].setCellValue(clase.getDocente() != null && clase.getDocente().getExpDocente() != null ? clase.getDocente().getExpDocente() : 0);
+                cells[15].setCellValue(clase.getDocente() != null && clase.getDocente().getExpLaboral() != null ? clase.getDocente().getExpLaboral() : 0);
+                cells[16].setCellValue(clase.getDocente() != null && clase.getDocente().getUltimoGradoAcad() != null ? clase.getDocente().getUltimoGradoAcad().name() : "");
+                cells[17].setCellValue(clase.getDocente() != null ? clase.getDocente().getTelefono() : "");
+                cells[18].setCellValue(clase.getDocente() != null ? clase.getDocente().getCorreoInstitucional() : "");
+                
+                cells[19].setCellValue(clase.getObservaciones());
+                cells[20].setCellValue(clase.getEstado().name()); // Estado Real
                 
                 // ID Oculto para la importación
-                cells[20].setCellValue(clase.getId().toString());
+                cells[21].setCellValue(clase.getId().toString());
             }
             
             // Auto-size columns y agregar espacio extra
@@ -257,11 +271,11 @@ public class ExportacionService {
                     sheet.setColumnWidth(12, 35 * 256); // Ancho fijo para el horario
                 }
             }
-            sheet.setColumnHidden(20, true); // Ocultar ID
+            sheet.setColumnHidden(21, true); // Ocultar ID
 
             // 4. DATA VALIDATION (Lista desplegable para Estado de Revisión)
             org.apache.poi.ss.usermodel.DataValidationHelper validationHelper = sheet.getDataValidationHelper();
-            org.apache.poi.ss.util.CellRangeAddressList addressList = new org.apache.poi.ss.util.CellRangeAddressList(3, 1000, 19, 19);
+            org.apache.poi.ss.util.CellRangeAddressList addressList = new org.apache.poi.ss.util.CellRangeAddressList(3, 1000, 20, 20);
             org.apache.poi.ss.usermodel.DataValidationConstraint constraint = validationHelper.createExplicitListConstraint(new String[]{"PENDIENTE", "APROBADO", "RECHAZADO"});
             org.apache.poi.ss.usermodel.DataValidation dataValidation = validationHelper.createValidation(constraint, addressList);
             dataValidation.setShowErrorBox(true);
@@ -269,16 +283,16 @@ public class ExportacionService {
 
             // 5. CONDITIONAL FORMATTING (Colores de fila según Estado)
             org.apache.poi.ss.usermodel.SheetConditionalFormatting sheetCF = sheet.getSheetConditionalFormatting();
-            org.apache.poi.ss.util.CellRangeAddress[] regions = { org.apache.poi.ss.util.CellRangeAddress.valueOf("A4:U1001") }; // Aplica a toda la fila (A hasta U) desde fila 4 hasta 1001
+            org.apache.poi.ss.util.CellRangeAddress[] regions = { org.apache.poi.ss.util.CellRangeAddress.valueOf("A4:V1001") }; // Aplica a toda la fila (A hasta V)
 
             // Regla Verde para APROBADO
-            org.apache.poi.ss.usermodel.ConditionalFormattingRule ruleAprobado = sheetCF.createConditionalFormattingRule("=$T4=\"APROBADO\"");
+            org.apache.poi.ss.usermodel.ConditionalFormattingRule ruleAprobado = sheetCF.createConditionalFormattingRule("=$U4=\"APROBADO\"");
             org.apache.poi.ss.usermodel.PatternFormatting fillAprobado = ruleAprobado.createPatternFormatting();
             fillAprobado.setFillBackgroundColor(org.apache.poi.ss.usermodel.IndexedColors.LIGHT_GREEN.index);
             fillAprobado.setFillPattern(org.apache.poi.ss.usermodel.PatternFormatting.SOLID_FOREGROUND);
 
             // Regla Roja para RECHAZADO
-            org.apache.poi.ss.usermodel.ConditionalFormattingRule ruleRechazado = sheetCF.createConditionalFormattingRule("=$T4=\"RECHAZADO\"");
+            org.apache.poi.ss.usermodel.ConditionalFormattingRule ruleRechazado = sheetCF.createConditionalFormattingRule("=$U4=\"RECHAZADO\"");
             org.apache.poi.ss.usermodel.PatternFormatting fillRechazado = ruleRechazado.createPatternFormatting();
             fillRechazado.setFillBackgroundColor(org.apache.poi.ss.usermodel.IndexedColors.ROSE.index);
             fillRechazado.setFillPattern(org.apache.poi.ss.usermodel.PatternFormatting.SOLID_FOREGROUND);
@@ -291,6 +305,16 @@ public class ExportacionService {
                 }
             }
             claseProgramadaRepository.saveAll(clases);
+
+            // Proteger hoja
+            sheet.protectSheet("horarios-secret");
+            if (sheet instanceof org.apache.poi.xssf.usermodel.XSSFSheet) {
+                org.apache.poi.xssf.usermodel.XSSFSheet xssfSheet = (org.apache.poi.xssf.usermodel.XSSFSheet) sheet;
+                xssfSheet.lockFormatColumns(false);
+                xssfSheet.lockFormatRows(false);
+                xssfSheet.lockAutoFilter(false);
+                xssfSheet.lockSort(false);
+            }
 
             workbook.write(output);
             return output.toByteArray();
@@ -315,8 +339,8 @@ public class ExportacionService {
                     Row row = sheet.getRow(i);
                     if (row == null) continue;
 
-                    String estadoRevision = row.getCell(19).getStringCellValue();
-                    String claseId = row.getCell(20).getStringCellValue();
+                    String estadoRevision = row.getCell(20).getStringCellValue();
+                    String claseId = row.getCell(21).getStringCellValue();
 
                     ClaseProgramada clase = claseProgramadaRepository.findById(UUID.fromString(claseId))
                             .orElseThrow(() -> new RecursoNoEncontradoException("Clase no encontrada: " + claseId));
@@ -327,7 +351,22 @@ public class ExportacionService {
                         clase.setEstado(EstadoClase.RECHAZADO);
                     }
 
-                    org.apache.poi.ss.usermodel.Cell obsCell = row.getCell(18);
+                    // Leer Aula (columna 13)
+                    org.apache.poi.ss.usermodel.Cell aulaCell = row.getCell(13);
+                    if (aulaCell != null) {
+                        String aula = "";
+                        try {
+                            aula = aulaCell.getStringCellValue();
+                        } catch (Exception ex) {
+                            aula = aulaCell.toString();
+                        }
+                        if (aula != null) {
+                            clase.setAmbiente(aula.trim());
+                        }
+                    }
+
+                    // Leer Observacion (columna 19)
+                    org.apache.poi.ss.usermodel.Cell obsCell = row.getCell(19);
                     if (obsCell != null) {
                         String observacion = "";
                         try {

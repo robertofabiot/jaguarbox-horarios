@@ -17,10 +17,23 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
       if (!isOpen || !versionId || !selectedCarreraId) return;
       setLoading(true);
       try {
-        const res = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`);
-        if (res.ok) {
+        const [res, configRes] = await Promise.all([
+          fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`),
+          fetch('http://localhost:8080/api/configuracion')
+        ]);
+        
+        if (res.ok && configRes.ok) {
           const clases = await res.json();
+          const config = await configRes.json();
           let nuevosErrores = [];
+          
+          if (!config.periodoAcademico?.trim() || !config.fechaInicio?.trim() || !config.fechaFin?.trim()) {
+            nuevosErrores.push({
+              id: 'config_faltante',
+              materia: 'Ajustes del Sistema (Configuración)',
+              detalle: 'Faltan opciones de exportación. Ve al panel de Configuración (⚙️) y completa el Periodo Académico y las Fechas.'
+            });
+          }
           
           const sinDocente = clases.filter(c => !c.docente);
           if (sinDocente.length > 0) {
