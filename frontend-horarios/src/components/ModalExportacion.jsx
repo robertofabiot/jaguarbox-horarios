@@ -135,7 +135,7 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
               onChange={(e) => setSelectedCarreraId(e.target.value)}
             >
               {carreras && carreras.map(c => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
+                <option key={c.id} value={c.id}>{c.nombre} - {c.semestre} Semestre</option>
               ))}
             </select>
           </div>

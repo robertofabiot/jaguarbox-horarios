@@ -87,6 +87,7 @@ public class HorarioVersionService {
             copia.setBloqueada(clase.getBloqueada());
             copia.setObservaciones(clase.getObservaciones());
             copia.setEstado(clase.getEstado());
+            copia.setAmbiente(clase.getAmbiente());
             for (SesionClase sesion : clase.getSesiones()) {
                 SesionClase sesionCopia = new SesionClase();
                 sesionCopia.setDiaSemana(sesion.getDiaSemana());

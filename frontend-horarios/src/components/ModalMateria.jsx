@@ -12,6 +12,8 @@ export default function ModalMateria({ isOpen, onClose, initialData, onSave, onD
     modalidadTentativa: 'PRESENCIAL',
     esIntocable: false,
   });
+  const [initialFormData, setInitialFormData] = useState(null);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     if (initialData && isOpen) {
