@@ -14,50 +14,57 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.PlanMateriaRequest;
+import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Materia;
-import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
-import org.uam.sistemahorarios.repository.MateriaRepository;
+import org.uam.sistemahorarios.service.MateriaService;
 
 @RestController
 @RequestMapping("/api/materias")
 @RequiredArgsConstructor
 public class MateriaController {
-    private final MateriaRepository repository;
+    private final MateriaService materiaService;
 
+    /**
+     * Con carreraId devuelve las materias del plan de ese semestre de carrera.
+     */
     @GetMapping
-    public List<Materia> listar(@RequestParam(required = false) Integer nivelAcademico) {
-        if (nivelAcademico != null) {
-            return repository.findByNivelAcademicoOrderByNombreAsc(nivelAcademico);
-        }
-        return repository.findAll();
+    public List<Materia> listar(@RequestParam(required = false) Integer nivelAcademico,
+                                @RequestParam(required = false) UUID carreraId) {
+        return materiaService.listar(nivelAcademico, carreraId);
     }
 
     @GetMapping("/{id}")
     public Materia obtener(@PathVariable UUID id) {
-        return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Materia no encontrada: " + id));
+        return materiaService.obtener(id);
     }
 
     @PostMapping
     public Materia crear(@Valid @RequestBody Materia request) {
-        return repository.save(request);
+        return materiaService.crear(request);
     }
 
     @PutMapping("/{id}")
     public Materia actualizar(@PathVariable UUID id, @Valid @RequestBody Materia request) {
-        Materia entity = obtener(id);
-        entity.setCodigo(request.getCodigo());
-        entity.setNombre(request.getNombre());
-        entity.setHorasSemanales(request.getHorasSemanales());
-        entity.setHorasTotales(request.getHorasTotales());
-        entity.setModalidadTentativa(request.getModalidadTentativa());
-        entity.setEsIntocable(request.getEsIntocable());
-        entity.setNivelAcademico(request.getNivelAcademico());
-        return repository.save(entity);
+        return materiaService.actualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        repository.delete(obtener(id));
+        materiaService.eliminar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Semestres de carrera en cuyo plan va la materia.
+     */
+    @GetMapping("/{id}/carreras")
+    public List<Carrera> plan(@PathVariable UUID id) {
+        return materiaService.plan(id);
+    }
+
+    @PutMapping("/{id}/carreras")
+    public List<Carrera> asignarPlan(@PathVariable UUID id, @Valid @RequestBody PlanMateriaRequest request) {
+        return materiaService.asignarPlan(id, request.carreraIds());
     }
 }

@@ -155,6 +155,7 @@ public class DataSeeder implements CommandLineRunner {
             prog.setHorasTotales(64);
             prog.setModalidadTentativa(Modalidad.PRESENCIAL);
             prog.setNivelAcademico(1);
+            prog.getCarreras().addAll(Set.of(sis));
             prog = materiaRepository.save(prog);
 
             calc = new Materia();
@@ -164,6 +165,7 @@ public class DataSeeder implements CommandLineRunner {
             calc.setHorasTotales(64);
             calc.setModalidadTentativa(Modalidad.PRESENCIAL);
             calc.setNivelAcademico(1);
+            calc.getCarreras().addAll(Set.of(ind, sis));
             calc = materiaRepository.save(calc);
 
             dis = new Materia();
@@ -173,6 +175,7 @@ public class DataSeeder implements CommandLineRunner {
             dis.setHorasTotales(64);
             dis.setModalidadTentativa(Modalidad.PRESENCIAL);
             dis.setNivelAcademico(5);
+            dis.getCarreras().addAll(Set.of(ind));
             dis = materiaRepository.save(dis);
 
             fis = new Materia();
@@ -182,6 +185,7 @@ public class DataSeeder implements CommandLineRunner {
             fis.setHorasTotales(64);
             fis.setModalidadTentativa(Modalidad.PRESENCIAL);
             fis.setNivelAcademico(1);
+            fis.getCarreras().addAll(Set.of(ind, sis));
             fis = materiaRepository.save(fis);
         } else {
             prog = materiaRepository.findAll().get(0);

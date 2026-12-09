@@ -6,6 +6,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
+import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.enums.Rol;
 
@@ -94,6 +95,21 @@ public class AccesoService {
                 throw new AccessDeniedException(clase.getCreadoPor() != null
                         ? "Solo " + clase.getCreadoPor().getNombreCompleto() + ", que creó esta clase compartida, puede modificarla."
                         : "Esta clase no es de tu carrera.");
+            }
+        });
+    }
+
+    /**
+     * Un coordinador edita una materia que no está en el plan de ninguna carrera o que está en
+     * el plan de la suya. Requiere que las carreras de la materia estén cargadas.
+     */
+    public void exigirEditar(Materia materia) {
+        usuario().ifPresent(usuario -> {
+            if (usuario.getRol() == Rol.COORDINADOR
+                    && !materia.getCarreras().isEmpty()
+                    && materia.getCarreras().stream().noneMatch(carrera -> esDeSuCarrera(usuario, carrera))) {
+                throw new AccessDeniedException("La materia " + materia.getNombre()
+                        + " no está en el plan de tu carrera.");
             }
         });
     }
