@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -16,12 +17,19 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "carreras")
+@Table(
+        name = "carreras",
+        // Cada fila es un semestre de la carrera: el nombre y el código se repiten entre semestres.
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"codigo", "semestre"}),
+                @UniqueConstraint(columnNames = {"nombre", "semestre"})
+        }
+)
 public class Carrera extends EntidadBase {
 
     @NotBlank
     @Size(max = 100)
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String nombre;
 
     @Size(max = 255)
@@ -30,7 +38,7 @@ public class Carrera extends EntidadBase {
 
     @NotBlank
     @Size(max = 20)
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String codigo;
 
     @Column(nullable = false)
