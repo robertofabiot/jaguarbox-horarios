@@ -1,6 +1,7 @@
 package org.uam.sistemahorarios.service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class HorarioVersionService {
     private final UsuarioRepository usuarioRepository;
     private final PeriodoAcademicoRepository periodoAcademicoRepository;
     private final ReferenciaService referenciaService;
+    private final UsuarioActualService usuarioActualService;
 
     public List<HorarioVersion> listar(UUID periodoId) {
         if (periodoId == null) {
@@ -42,6 +44,10 @@ public class HorarioVersionService {
     @Transactional
     public HorarioVersion crear(HorarioVersionRequest request) {
         HorarioVersion version = new HorarioVersion();
+        Usuario creador = actor(request.usuarioId())
+                .orElseThrow(() -> new IllegalArgumentException("Indica usuarioId o inicia sesión para crear una versión."));
+        version.setUsuario(creador);
+        version.setModificadoPor(creador);
         aplicar(version, request);
         if (version.getNumeroVersion() == null) {
             int ultima = horarioVersionRepository.obtenerUltimoNumeroVersion(version.getPeriodoAcademico().getId());
@@ -54,6 +60,7 @@ public class HorarioVersionService {
     public HorarioVersion actualizar(UUID id, HorarioVersionRequest request) {
         HorarioVersion version = obtener(id);
         aplicar(version, request);
+        actor(request.usuarioId()).ifPresent(version::setModificadoPor);
         return horarioVersionRepository.save(version);
     }
 
@@ -61,6 +68,7 @@ public class HorarioVersionService {
     public HorarioVersion cerrar(UUID id) {
         HorarioVersion version = obtener(id);
         version.cerrarVersion();
+        actor(null).ifPresent(version::setModificadoPor);
         return horarioVersionRepository.save(version);
     }
 
@@ -70,6 +78,10 @@ public class HorarioVersionService {
         int ultima = horarioVersionRepository.obtenerUltimoNumeroVersion(origen.getPeriodoAcademico().getId());
         HorarioVersion nueva = origen.crearNuevaVersion();
         nueva.setNumeroVersion(ultima + 1);
+        // Sin sesión (seguridad apagada) la copia queda a nombre del creador del origen.
+        Usuario creador = actor(null).orElse(origen.getUsuario());
+        nueva.setUsuario(creador);
+        nueva.setModificadoPor(creador);
         if (observaciones != null && !observaciones.isBlank()) {
             nueva.setObservaciones(observaciones);
         }
@@ -105,10 +117,22 @@ public class HorarioVersionService {
         horarioVersionRepository.delete(obtener(id));
     }
 
+    /**
+     * Quien hace el cambio: el usuario de la sesión. Sin sesión (seguridad apagada), el usuarioId
+     * que mande el cliente, si lo manda.
+     */
+    private Optional<Usuario> actor(String usuarioIdSinSesion) {
+        Optional<Usuario> sesion = usuarioActualService.obtener()
+                .flatMap(usuario -> usuarioRepository.findById(usuario.getId()));
+        if (sesion.isPresent() || usuarioIdSinSesion == null || usuarioIdSinSesion.isBlank()) {
+            return sesion;
+        }
+        return Optional.of(referenciaService.obtener(usuarioRepository, usuarioIdSinSesion, "Usuario"));
+    }
+
+    /** Aplica los datos de la versión. El creador no cambia: se fija solo al crearla. */
     private void aplicar(HorarioVersion version, HorarioVersionRequest request) {
-        Usuario usuario = referenciaService.obtener(usuarioRepository, request.usuarioId(), "Usuario");
         PeriodoAcademico periodo = referenciaService.obtener(periodoAcademicoRepository, request.periodoAcademicoId(), "PeriodoAcademico");
-        version.setUsuario(usuario);
         version.setPeriodoAcademico(periodo);
         version.setNumeroVersion(request.numeroVersion());
         version.setEstado(request.estado() == null ? EstadoVersion.BORRADOR : request.estado());

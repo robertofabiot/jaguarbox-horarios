@@ -74,6 +74,7 @@ public class DataSeeder implements CommandLineRunner {
 
             version = new HorarioVersion();
             version.setUsuario(usuario);
+            version.setModificadoPor(usuario);
             version.setPeriodoAcademico(periodo);
             version.setNumeroVersion(1);
             version.setEstado(EstadoVersion.BORRADOR);
