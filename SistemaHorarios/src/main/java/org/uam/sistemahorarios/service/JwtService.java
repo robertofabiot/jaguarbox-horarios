@@ -3,6 +3,7 @@ package org.uam.sistemahorarios.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -45,7 +46,8 @@ public class JwtService {
                 throw new IllegalArgumentException("Token invalido");
             }
             String unsigned = partes[0] + "." + partes[1];
-            if (!firmar(unsigned).equals(partes[2])) {
+            byte[] firmaEsperada = firmar(unsigned).getBytes(StandardCharsets.UTF_8);
+            if (!MessageDigest.isEqual(firmaEsperada, partes[2].getBytes(StandardCharsets.UTF_8))) {
                 throw new IllegalArgumentException("Firma JWT invalida");
             }
             byte[] payloadBytes = Base64.getUrlDecoder().decode(partes[1]);

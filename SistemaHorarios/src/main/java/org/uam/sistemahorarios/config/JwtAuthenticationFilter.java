@@ -7,18 +7,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.uam.sistemahorarios.entity.Usuario;
+import org.uam.sistemahorarios.repository.UsuarioRepository;
 import org.uam.sistemahorarios.service.JwtService;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -27,14 +32,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             try {
                 Map<String, Object> payload = jwtService.validar(header.substring(7));
-                String correo = String.valueOf(payload.get("correo"));
-                String rol = String.valueOf(payload.get("rol"));
-                var authentication = new UsernamePasswordAuthenticationToken(
-                        correo,
-                        null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + rol))
-                );
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                UUID usuarioId = UUID.fromString(String.valueOf(payload.get("sub")));
+                // El usuario y su rol se leen de la base: un usuario borrado o con otro rol
+                // no conserva los permisos que decía su token.
+                Optional<Usuario> usuario = usuarioRepository.findById(usuarioId);
+                if (usuario.isPresent()) {
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                            usuario.get().getCorreo(),
+                            null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + usuario.get().getRol().name()))
+                    );
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    SecurityContextHolder.clearContext();
+                }
             } catch (IllegalArgumentException ignored) {
                 SecurityContextHolder.clearContext();
             }

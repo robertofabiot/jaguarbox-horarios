@@ -6,7 +6,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.uam.sistemahorarios.dto.AuthRequest;
 import org.uam.sistemahorarios.dto.AuthResponse;
-import org.uam.sistemahorarios.dto.UsuarioRequest;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.repository.UsuarioRepository;
 
@@ -14,14 +13,8 @@ import org.uam.sistemahorarios.repository.UsuarioRepository;
 @RequiredArgsConstructor
 public class AuthService {
     private final UsuarioRepository usuarioRepository;
-    private final UsuarioService usuarioService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-
-    public AuthResponse registrar(UsuarioRequest request) {
-        Usuario usuario = usuarioService.crear(request);
-        return respuesta(usuario);
-    }
 
     public AuthResponse login(AuthRequest request) {
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(request.correo())
