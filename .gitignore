@@ -1,0 +1,19 @@
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Aider
+.aider*
+
+# Archivos de bloqueo de LibreOffice / Office
+.~lock.*#
+~$*
+
+# Variables de entorno locales
+.env
+.env.local
+
+# SO
+.DS_Store
+Thumbs.db
