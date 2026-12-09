@@ -38,6 +38,17 @@ class AutenticacionIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void elRegistroPublicoYaNoExiste() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombreCompleto\":\"Intruso\",\"correo\":\"intruso@uam.edu.ni\","
+                                + "\"password\":\"123456\",\"rol\":\"ADMINISTRADOR\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(login("intruso@uam.edu.ni", "123456"))
+                .andExpect(status().isUnauthorized());
+    }
+
     private org.springframework.test.web.servlet.RequestBuilder login(String correo, String password) {
         return post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
