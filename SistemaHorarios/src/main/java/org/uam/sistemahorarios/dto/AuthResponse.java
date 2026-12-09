@@ -8,6 +8,8 @@ public record AuthResponse(
         String usuarioId,
         String nombreCompleto,
         String correo,
-        Rol rol
+        Rol rol,
+        String facultadId,
+        String codigoCarrera
 ) {
 }

@@ -11,6 +11,8 @@ public record UsuarioRequest(
         @Email @NotBlank @Size(max = 100) String correo,
         @NotBlank @Size(min = 6, max = 100) String password,
         Boolean activo,
-        @NotNull Rol rol
+        @NotNull Rol rol,
+        String facultadId,
+        @Size(max = 20) String codigoCarrera
 ) {
 }

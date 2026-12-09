@@ -81,7 +81,7 @@ class AutenticacionIntegrationTest {
                         .header("Authorization", "Bearer " + tokenAdmin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombreCompleto\":\"Coordinadora\",\"correo\":\"borrada@uam.edu.ni\","
-                                + "\"password\":\"clave-123\",\"rol\":\"COORDINADOR\"}"))
+                                + "\"password\":\"clave-123\",\"rol\":\"COORDINADOR\",\"codigoCarrera\":\"SIS\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(creado, "$.id");

@@ -32,7 +32,9 @@ public class AuthService {
                 usuario.getId().toString(),
                 usuario.getNombreCompleto(),
                 usuario.getCorreo(),
-                usuario.getRol()
+                usuario.getRol(),
+                usuario.getFacultad() == null ? null : usuario.getFacultad().getId().toString(),
+                usuario.getCodigoCarrera()
         );
     }
 }
