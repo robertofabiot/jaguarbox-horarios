@@ -30,12 +30,14 @@ public class DataSeeder implements CommandLineRunner {
     private final CarreraRepository carreraRepository;
     private final MateriaRepository materiaRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
+    private final FacultadRepository facultadRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminCorreo;
     private final String passwordConfigurada;
     private String passwordSembrada;
 
     public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository,
+                      FacultadRepository facultadRepository,
                       PasswordEncoder passwordEncoder,
                       @Value("${app.seed.admin-correo}") String adminCorreo,
                       @Value("${app.seed.password:}") String passwordConfigurada) {
@@ -46,6 +48,7 @@ public class DataSeeder implements CommandLineRunner {
         this.carreraRepository = carreraRepository;
         this.materiaRepository = materiaRepository;
         this.claseProgramadaRepository = claseProgramadaRepository;
+        this.facultadRepository = facultadRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminCorreo = adminCorreo;
         this.passwordConfigurada = passwordConfigurada;
@@ -113,18 +116,30 @@ public class DataSeeder implements CommandLineRunner {
             docente2 = docenteRepository.findAll().get(1);
         }
 
+        Facultad fia;
+        if (facultadRepository.count() == 0) {
+            fia = new Facultad();
+            fia.setNombre("Facultad de Ingeniería y Arquitectura");
+            fia.setCodigo("FIA");
+            fia = facultadRepository.save(fia);
+        } else {
+            fia = facultadRepository.findAll().get(0);
+        }
+
         Carrera ind = null, sis = null;
         if (carreraRepository.count() == 0) {
             ind = new Carrera();
             ind.setNombre("Ingeniería Industrial");
             ind.setCodigo("IND");
             ind.setSemestre(1);
+            ind.setFacultad(fia);
             ind = carreraRepository.save(ind);
 
             sis = new Carrera();
             sis.setNombre("Ingeniería en Sistemas");
             sis.setCodigo("SIS");
             sis.setSemestre(1);
+            sis.setFacultad(fia);
             sis = carreraRepository.save(sis);
         } else {
             ind = carreraRepository.findAll().get(0);

@@ -2,6 +2,9 @@ package org.uam.sistemahorarios.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -32,4 +35,9 @@ public class Carrera extends EntidadBase {
 
     @Column(nullable = false)
     private Integer semestre;
+
+    /** Facultad a la que pertenece la carrera. Opcional mientras el frontend no la envíe. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "facultad_id")
+    private Facultad facultad;
 }

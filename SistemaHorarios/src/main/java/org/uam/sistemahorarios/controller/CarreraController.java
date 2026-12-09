@@ -14,14 +14,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.uam.sistemahorarios.entity.Carrera;
+import org.uam.sistemahorarios.entity.Facultad;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
+import org.uam.sistemahorarios.repository.FacultadRepository;
 
 @RestController
 @RequestMapping("/api/carreras")
 @RequiredArgsConstructor
 public class CarreraController {
     private final CarreraRepository repository;
+    private final FacultadRepository facultadRepository;
 
     @GetMapping
     public List<Carrera> listar() {
@@ -35,6 +38,7 @@ public class CarreraController {
 
     @PostMapping
     public Carrera crear(@Valid @RequestBody Carrera request) {
+        request.setFacultad(facultad(request));
         return repository.save(request);
     }
 
@@ -45,6 +49,9 @@ public class CarreraController {
         entity.setDescripcion(request.getDescripcion());
         entity.setCodigo(request.getCodigo());
         entity.setSemestre(request.getSemestre());
+        if (request.getFacultad() != null) {
+            entity.setFacultad(facultad(request));
+        }
         return repository.save(entity);
     }
 
@@ -52,5 +59,14 @@ public class CarreraController {
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
         repository.delete(obtener(id));
         return ResponseEntity.noContent().build();
+    }
+
+    private Facultad facultad(Carrera request) {
+        if (request.getFacultad() == null || request.getFacultad().getId() == null) {
+            return null;
+        }
+        UUID facultadId = request.getFacultad().getId();
+        return facultadRepository.findById(facultadId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Facultad no encontrada: " + facultadId));
     }
 }
