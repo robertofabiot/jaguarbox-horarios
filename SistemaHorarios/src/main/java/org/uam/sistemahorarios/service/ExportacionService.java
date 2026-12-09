@@ -12,6 +12,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.ExportacionRequest;
+import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Exportacion;
 import org.uam.sistemahorarios.entity.HorarioVersion;
@@ -19,6 +20,7 @@ import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.EstadoExportacion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
+import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
@@ -34,6 +36,7 @@ public class ExportacionService {
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final ReferenciaService referenciaService;
     private final ConfiguracionService configuracionService;
+    private final ValidadorExportacionService validadorExportacionService;
 
     public List<Exportacion> listar(UUID horarioVersionId) {
         if (horarioVersionId == null) {
@@ -59,14 +62,21 @@ public class ExportacionService {
         return exportacionRepository.save(exportacion);
     }
 
+    public ValidacionResultado validar(UUID horarioVersionId, UUID carreraId) {
+        return validadorExportacionService.validar(
+                clasesDeCarrera(horarioVersionId, carreraId),
+                configuracionService.obtenerConfiguracion()
+        );
+    }
+
     @Transactional
     public byte[] generarArchivo(UUID horarioVersionId, UUID carreraId) {
-        HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
-        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())
-                .stream()
-                .filter(c -> c.getCarreras().stream().anyMatch(carrera -> carrera.getId().equals(carreraId)))
-                .collect(java.util.stream.Collectors.toList());
-        
+        List<ClaseProgramada> clases = clasesDeCarrera(horarioVersionId, carreraId);
+        ValidacionResultado validacion = validadorExportacionService.validar(clases, configuracionService.obtenerConfiguracion());
+        if (!validacion.valido()) {
+            throw new ReglaHorarioException(validacion.mensajes());
+        }
+
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Sala Docente");
             org.uam.sistemahorarios.entity.Configuracion config = configuracionService.obtenerConfiguracion();
@@ -321,6 +331,14 @@ public class ExportacionService {
         } catch (Exception exception) {
             throw new IllegalStateException("No se pudo generar el archivo de horario.", exception);
         }
+    }
+
+    private List<ClaseProgramada> clasesDeCarrera(UUID horarioVersionId, UUID carreraId) {
+        HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
+        return claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())
+                .stream()
+                .filter(c -> c.getCarreras().stream().anyMatch(carrera -> carrera.getId().equals(carreraId)))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     private String nombreArchivo(String solicitado) {

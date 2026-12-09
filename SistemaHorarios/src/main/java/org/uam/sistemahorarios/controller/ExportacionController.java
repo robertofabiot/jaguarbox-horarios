@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.uam.sistemahorarios.dto.ExportacionRequest;
+import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.Exportacion;
 import org.uam.sistemahorarios.service.ExportacionService;
 
@@ -38,6 +39,13 @@ public class ExportacionController {
     @PostMapping
     public Exportacion registrar(@Valid @RequestBody ExportacionRequest request) {
         return service.registrar(request);
+    }
+
+    @GetMapping("/{horarioVersionId}/validacion")
+    public ValidacionResultado validar(
+            @PathVariable UUID horarioVersionId,
+            @RequestParam UUID carreraId) {
+        return service.validar(horarioVersionId, carreraId);
     }
 
     @GetMapping("/{horarioVersionId}/archivo")
