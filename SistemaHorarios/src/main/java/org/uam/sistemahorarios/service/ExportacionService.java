@@ -9,6 +9,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.ExportacionRequest;
@@ -21,6 +22,7 @@ import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.EstadoExportacion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
+import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
@@ -37,6 +39,8 @@ public class ExportacionService {
     private final ReferenciaService referenciaService;
     private final ConfiguracionService configuracionService;
     private final ValidadorExportacionService validadorExportacionService;
+    private final CarreraRepository carreraRepository;
+    private final AccesoService accesoService;
 
     public List<Exportacion> listar(UUID horarioVersionId) {
         if (horarioVersionId == null) {
@@ -63,6 +67,7 @@ public class ExportacionService {
     }
 
     public ValidacionResultado validar(UUID horarioVersionId, UUID carreraId) {
+        carreraRepository.findById(carreraId).ifPresent(accesoService::exigirVer);
         return validadorExportacionService.validar(
                 clasesDeCarrera(horarioVersionId, carreraId),
                 configuracionService.obtenerConfiguracion()
@@ -71,6 +76,7 @@ public class ExportacionService {
 
     @Transactional
     public byte[] generarArchivo(UUID horarioVersionId, UUID carreraId) {
+        carreraRepository.findById(carreraId).ifPresent(accesoService::exigirEditar);
         List<ClaseProgramada> clases = clasesDeCarrera(horarioVersionId, carreraId);
         ValidacionResultado validacion = validadorExportacionService.validar(clases, configuracionService.obtenerConfiguracion());
         if (!validacion.valido()) {
@@ -362,6 +368,9 @@ public class ExportacionService {
 
                     ClaseProgramada clase = claseProgramadaRepository.findById(UUID.fromString(claseId))
                             .orElseThrow(() -> new RecursoNoEncontradoException("Clase no encontrada: " + claseId));
+                    if (clase.getCarreras().stream().noneMatch(accesoService::puedeEditar)) {
+                        throw new AccessDeniedException("La revisión incluye clases de una carrera que no coordinas.");
+                    }
 
                     if ("APROBADO".equalsIgnoreCase(estadoRevision)) {
                         clase.setEstado(EstadoClase.APROBADO);
@@ -398,6 +407,8 @@ public class ExportacionService {
                         }
                     }
                 }
+        } catch (AccessDeniedException | RecursoNoEncontradoException e) {
+            throw e;
         } catch (Exception e) {
           throw new IllegalStateException("No se pudo importar la revisión del archivo.", e);
         }

@@ -39,15 +39,28 @@ public class ClaseProgramadaService {
 
     private final ReferenciaService referenciaService;
     private final ValidadorHorarioService validadorHorarioService;
+    private final AccesoService accesoService;
 
     public List<ClaseProgramada> listar(UUID horarioVersionId, UUID carreraId) {
+        if (carreraId != null) {
+            carreraRepository.findById(carreraId).ifPresent(accesoService::exigirVer);
+        }
+        List<ClaseProgramada> clases;
         if (horarioVersionId != null && carreraId != null) {
-            return claseProgramadaRepository.findDistinctByHorarioVersionIdAndCarrerasId(horarioVersionId, carreraId);
+            clases = claseProgramadaRepository.findDistinctByHorarioVersionIdAndCarrerasId(horarioVersionId, carreraId);
+        } else if (horarioVersionId != null) {
+            clases = claseProgramadaRepository.findDistinctByHorarioVersionId(horarioVersionId);
+        } else {
+            clases = claseProgramadaRepository.findAll();
         }
-        if (horarioVersionId != null) {
-            return claseProgramadaRepository.findDistinctByHorarioVersionId(horarioVersionId);
-        }
-        return claseProgramadaRepository.findAll();
+        return clases.stream().filter(accesoService::puedeVer).toList();
+    }
+
+    /** Obtiene una clase para mostrarla: solo si el usuario puede ver alguna de sus carreras. */
+    public ClaseProgramada consultar(UUID id) {
+        ClaseProgramada clase = obtener(id);
+        accesoService.exigirVer(clase);
+        return clase;
     }
 
     public ClaseProgramada obtener(UUID id) {

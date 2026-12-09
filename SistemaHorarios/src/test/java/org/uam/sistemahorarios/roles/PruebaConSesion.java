@@ -70,6 +70,21 @@ abstract class PruebaConSesion {
         return ids.get(0);
     }
 
+    protected String idVersionInicial() throws Exception {
+        String versiones = mockMvc.perform(get("/api/horario-versiones").header("Authorization", "Bearer " + tokenAdmin()))
+                .andReturn().getResponse().getContentAsString();
+        java.util.List<String> ids = JsonPath.read(versiones, "$[?(@.numeroVersion == 1)].id");
+        return ids.get(0);
+    }
+
+    protected String idCarrera(String codigo, int semestre) throws Exception {
+        String carreras = mockMvc.perform(get("/api/carreras").header("Authorization", "Bearer " + tokenAdmin()))
+                .andReturn().getResponse().getContentAsString();
+        java.util.List<String> ids = JsonPath.read(carreras,
+                "$[?(@.codigo == '" + codigo + "' && @.semestre == " + semestre + ")].id");
+        return ids.get(0);
+    }
+
     protected static MockHttpServletRequestBuilder con(MockHttpServletRequestBuilder peticion, String token) {
         return peticion.header("Authorization", "Bearer " + token);
     }
