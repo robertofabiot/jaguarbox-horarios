@@ -1,9 +1,11 @@
 package org.uam.sistemahorarios;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,6 +49,28 @@ class AutenticacionIntegrationTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(login("intruso@uam.edu.ni", "123456"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sinTokenLaApiResponde401() throws Exception {
+        mockMvc.perform(get("/api/carreras"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void conUnTokenInvalidoLaApiResponde401() throws Exception {
+        mockMvc.perform(get("/api/carreras").header("Authorization", "Bearer token.invalido.123"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void conUnTokenValidoLaApiResponde() throws Exception {
+        String respuesta = mockMvc.perform(login("admin@uam.edu.ni", "clave-de-prueba"))
+                .andReturn().getResponse().getContentAsString();
+        String token = JsonPath.read(respuesta, "$.token");
+
+        mockMvc.perform(get("/api/carreras").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 
     private org.springframework.test.web.servlet.RequestBuilder login(String correo, String password) {
