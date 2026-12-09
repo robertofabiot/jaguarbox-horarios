@@ -1,6 +1,12 @@
 package org.uam.sistemahorarios.config;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.entity.*;
@@ -15,6 +21,8 @@ import java.util.Set;
 @Component
 public class DataSeeder implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+
     private final UsuarioRepository usuarioRepository;
     private final PeriodoAcademicoRepository periodoAcademicoRepository;
     private final HorarioVersionRepository horarioVersionRepository;
@@ -22,8 +30,15 @@ public class DataSeeder implements CommandLineRunner {
     private final CarreraRepository carreraRepository;
     private final MateriaRepository materiaRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final String adminCorreo;
+    private final String passwordConfigurada;
+    private String passwordSembrada;
 
-    public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository) {
+    public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository,
+                      PasswordEncoder passwordEncoder,
+                      @Value("${app.seed.admin-correo}") String adminCorreo,
+                      @Value("${app.seed.password:}") String passwordConfigurada) {
         this.usuarioRepository = usuarioRepository;
         this.periodoAcademicoRepository = periodoAcademicoRepository;
         this.horarioVersionRepository = horarioVersionRepository;
@@ -31,6 +46,9 @@ public class DataSeeder implements CommandLineRunner {
         this.carreraRepository = carreraRepository;
         this.materiaRepository = materiaRepository;
         this.claseProgramadaRepository = claseProgramadaRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.adminCorreo = adminCorreo;
+        this.passwordConfigurada = passwordConfigurada;
     }
 
     @Override
@@ -40,8 +58,9 @@ public class DataSeeder implements CommandLineRunner {
         if (usuarioRepository.count() == 0) {
             Usuario usuario = new Usuario();
             usuario.setNombreCompleto("Admin Sistema");
-            usuario.setCorreo("admin@uam.edu.ni");
-            usuario.setPasswordHash("dummy");
+            usuario.setCorreo(adminCorreo);
+            usuario.setRol(Rol.ADMINISTRADOR);
+            usuario.setPasswordHash(passwordEncoder.encode(passwordSembrada()));
             usuarioRepository.save(usuario);
 
             PeriodoAcademico periodo = new PeriodoAcademico();
@@ -261,5 +280,23 @@ public class DataSeeder implements CommandLineRunner {
             
             System.out.println("=== CLASES PROGRAMADAS DE PRUEBA CREADAS ===");
         }
+    }
+
+    /**
+     * Contraseña de los usuarios sembrados: la de SEED_PASSWORD o, si no se definió,
+     * una aleatoria que se muestra una sola vez en el log.
+     */
+    private String passwordSembrada() {
+        if (passwordSembrada == null) {
+            if (passwordConfigurada != null && !passwordConfigurada.isBlank()) {
+                passwordSembrada = passwordConfigurada;
+            } else {
+                byte[] bytes = new byte[12];
+                new SecureRandom().nextBytes(bytes);
+                passwordSembrada = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+                log.warn("No se definió SEED_PASSWORD. Contraseña generada para los usuarios de ejemplo: {}", passwordSembrada);
+            }
+        }
+        return passwordSembrada;
     }
 }

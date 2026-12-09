@@ -36,6 +36,8 @@ cp .env.example .env   # y pon tu contraseña de PostgreSQL en DB_PASSWORD
 
 La documentación de la API queda en http://localhost:8080/swagger-ui.html.
 
+Al arrancar se crea el usuario administrador `admin@uam.edu.ni` con la contraseña de `SEED_PASSWORD`. Si la dejas vacía, se genera una aleatoria y aparece en el log. Por ahora la seguridad viene apagada (`SECURITY_ENABLED=false`) porque el frontend todavía no tiene login.
+
 ### 3. Frontend (puerto 5173)
 
 ```bash
