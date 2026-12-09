@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.stream.Collectors;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.MateriaRepository;
+import org.uam.sistemahorarios.repository.UsuarioRepository;
 import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.entity.Carrera;
 
@@ -40,6 +41,7 @@ public class ClaseProgramadaService {
     private final ReferenciaService referenciaService;
     private final ValidadorHorarioService validadorHorarioService;
     private final AccesoService accesoService;
+    private final UsuarioRepository usuarioRepository;
 
     public List<ClaseProgramada> listar(UUID horarioVersionId, UUID carreraId) {
         if (carreraId != null) {
@@ -76,22 +78,26 @@ public class ClaseProgramadaService {
     @Transactional
     public ClaseProgramada crear(ClaseProgramadaRequest request) {
         ClaseProgramada clase = construir(request);
+        accesoService.exigirIncluirSuCarrera(clase);
         ValidacionResultado resultado = validadorHorarioService.validarAsignacion(clase, null);
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
         }
         clase.setEstado(EstadoClase.REGISTRADO);
+        accesoService.usuario().ifPresent(usuario -> usuarioRepository.findById(usuario.getId()).ifPresent(clase::setCreadoPor));
         return claseProgramadaRepository.save(clase);
     }
 
     @Transactional
     public ClaseProgramada actualizar(UUID id, ClaseProgramadaRequest request) {
         ClaseProgramada existente = obtener(id);
+        accesoService.exigirEditar(existente);
         if (Boolean.TRUE.equals(existente.getBloqueada()) && !Boolean.TRUE.equals(request.bloqueada())) {
             throw new IllegalArgumentException("No se puede desbloquear una clase bloqueada desde este endpoint.");
         }
         ClaseProgramada actualizada = construir(request);
         actualizada.setId(existente.getId());
+        accesoService.exigirIncluirSuCarrera(actualizada);
         ValidacionResultado resultado = validadorHorarioService.validarAsignacion(actualizada, id);
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
@@ -116,6 +122,7 @@ public class ClaseProgramadaService {
 
     public void eliminar(UUID id) {
         ClaseProgramada clase = obtener(id);
+        accesoService.exigirEditar(clase);
         if (Boolean.TRUE.equals(clase.getBloqueada())) {
             throw new IllegalArgumentException("No se puede eliminar una clase bloqueada.");
         }
