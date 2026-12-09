@@ -146,6 +146,13 @@ public class DataSeeder implements CommandLineRunner {
             sis = carreraRepository.findAll().get(1);
         }
 
+        // Un usuario de cada rol para desarrollo, con la misma contraseña que el administrador.
+        usuarioDeEjemplo("Decano FIA", "decano@uam.edu.ni", Rol.DECANO, fia, null);
+        Usuario coordinadorSis = usuarioDeEjemplo("Coordinador de Sistemas", "coordinador.sis@uam.edu.ni",
+                Rol.COORDINADOR, fia, "SIS");
+        Usuario coordinadorInd = usuarioDeEjemplo("Coordinador de Industrial", "coordinador.ind@uam.edu.ni",
+                Rol.COORDINADOR, fia, "IND");
+
         Materia prog = null, calc = null, dis = null, fis = null;
         if (materiaRepository.count() == 0) {
             prog = new Materia();
@@ -207,6 +214,7 @@ public class DataSeeder implements CommandLineRunner {
             clase1.setNumeroGrupo(1);
             clase1.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase1.setBloqueada(false);
+            clase1.setCreadoPor(coordinadorSis);
             clase1.getCarreras().add(ind);
             clase1.getCarreras().add(sis);
             
@@ -232,6 +240,7 @@ public class DataSeeder implements CommandLineRunner {
             clase2.setNumeroGrupo(1);
             clase2.setModalidadAsignada(Modalidad.VIRTUAL);
             clase2.setBloqueada(false);
+            clase2.setCreadoPor(coordinadorSis);
             clase2.getCarreras().add(sis);
 
             SesionClase s3 = new SesionClase();
@@ -256,6 +265,7 @@ public class DataSeeder implements CommandLineRunner {
             clase3.setNumeroGrupo(1);
             clase3.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase3.setBloqueada(false);
+            clase3.setCreadoPor(coordinadorInd);
             clase3.getCarreras().add(ind);
 
             SesionClase s4 = new SesionClase();
@@ -280,6 +290,7 @@ public class DataSeeder implements CommandLineRunner {
             clase4.setNumeroGrupo(1);
             clase4.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase4.setBloqueada(false);
+            clase4.setCreadoPor(coordinadorInd);
             clase4.getCarreras().add(ind);
             clase4.getCarreras().add(sis);
 
@@ -305,6 +316,19 @@ public class DataSeeder implements CommandLineRunner {
      * Contraseña de los usuarios sembrados: la de SEED_PASSWORD o, si no se definió,
      * una aleatoria que se muestra una sola vez en el log.
      */
+    private Usuario usuarioDeEjemplo(String nombre, String correo, Rol rol, Facultad facultad, String codigoCarrera) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo).orElseGet(() -> {
+            Usuario usuario = new Usuario();
+            usuario.setNombreCompleto(nombre);
+            usuario.setCorreo(correo);
+            usuario.setRol(rol);
+            usuario.setFacultad(facultad);
+            usuario.setCodigoCarrera(codigoCarrera);
+            usuario.setPasswordHash(passwordEncoder.encode(passwordSembrada()));
+            return usuarioRepository.save(usuario);
+        });
+    }
+
     private String passwordSembrada() {
         if (passwordSembrada == null) {
             if (passwordConfigurada != null && !passwordConfigurada.isBlank()) {
