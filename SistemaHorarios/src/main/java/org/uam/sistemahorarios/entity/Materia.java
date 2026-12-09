@@ -1,14 +1,21 @@
 package org.uam.sistemahorarios.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -54,4 +61,18 @@ public class Materia extends EntidadBase {
     @Min(1)
     @Column(name = "nivel_academico", nullable = false)
     private Integer nivelAcademico;
+
+    /**
+     * Semestres de carrera en cuyo plan está la materia. Cada fila de {@link Carrera} es un
+     * semestre, así que el vínculo también dice en qué semestre va. Se consulta y se cambia en
+     * /api/materias/{id}/carreras.
+     */
+    @JsonIgnore
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "materia_carreras",
+            joinColumns = @JoinColumn(name = "materia_id"),
+            inverseJoinColumns = @JoinColumn(name = "carrera_id")
+    )
+    private Set<Carrera> carreras = new HashSet<>();
 }

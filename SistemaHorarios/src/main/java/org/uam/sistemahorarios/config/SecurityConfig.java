@@ -23,12 +23,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.repository.UsuarioRepository;
 
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
+    private static final String ADMINISTRADOR = Rol.ADMINISTRADOR.name();
+    private static final String COORDINADOR = Rol.COORDINADOR.name();
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Value("${app.cors.allowed-origins}")
@@ -58,7 +62,24 @@ public class SecurityConfig {
                         "/swagger-ui/**",
                         "/swagger-ui.html"
                 ).permitAll()
-                .anyRequest().authenticated()
+                // Cuentas y facultades: solo el administrador.
+                .requestMatchers("/api/usuarios/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.GET, "/api/facultades/**").authenticated()
+                .requestMatchers("/api/facultades/**").hasRole(ADMINISTRADOR)
+                // Descargar el Excel cambia el estado de las clases a ENVIADO: cuenta como edición.
+                .requestMatchers(HttpMethod.GET, "/api/exportaciones/*/archivo").hasRole(COORDINADOR)
+                // Cualquiera con sesión puede marcar sus notificaciones como leídas.
+                .requestMatchers(HttpMethod.PUT, "/api/notificaciones/*/leer").authenticated()
+                // Leer: cualquiera con sesión. Lo que ve cada uno se filtra en los servicios.
+                .requestMatchers(HttpMethod.GET, "/**").authenticated()
+                // El horario lo arma solo el coordinador.
+                .requestMatchers(
+                        "/api/clases-programadas/**",
+                        "/api/horario-versiones/**",
+                        "/api/exportaciones/**"
+                ).hasRole(COORDINADOR)
+                // El resto (catálogos y configuración): administrador o coordinador. El decano solo lee.
+                .anyRequest().hasAnyRole(ADMINISTRADOR, COORDINADOR)
         );
         http.exceptionHandling(errores -> errores
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));

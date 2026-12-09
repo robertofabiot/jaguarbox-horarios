@@ -1,0 +1,8 @@
+package org.uam.sistemahorarios.repository;
+
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.uam.sistemahorarios.entity.Facultad;
+
+public interface FacultadRepository extends JpaRepository<Facultad, UUID> {
+}

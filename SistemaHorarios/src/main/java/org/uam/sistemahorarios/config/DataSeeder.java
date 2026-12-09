@@ -30,12 +30,14 @@ public class DataSeeder implements CommandLineRunner {
     private final CarreraRepository carreraRepository;
     private final MateriaRepository materiaRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
+    private final FacultadRepository facultadRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminCorreo;
     private final String passwordConfigurada;
     private String passwordSembrada;
 
     public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository,
+                      FacultadRepository facultadRepository,
                       PasswordEncoder passwordEncoder,
                       @Value("${app.seed.admin-correo}") String adminCorreo,
                       @Value("${app.seed.password:}") String passwordConfigurada) {
@@ -46,6 +48,7 @@ public class DataSeeder implements CommandLineRunner {
         this.carreraRepository = carreraRepository;
         this.materiaRepository = materiaRepository;
         this.claseProgramadaRepository = claseProgramadaRepository;
+        this.facultadRepository = facultadRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminCorreo = adminCorreo;
         this.passwordConfigurada = passwordConfigurada;
@@ -113,23 +116,42 @@ public class DataSeeder implements CommandLineRunner {
             docente2 = docenteRepository.findAll().get(1);
         }
 
+        Facultad fia;
+        if (facultadRepository.count() == 0) {
+            fia = new Facultad();
+            fia.setNombre("Facultad de Ingeniería y Arquitectura");
+            fia.setCodigo("FIA");
+            fia = facultadRepository.save(fia);
+        } else {
+            fia = facultadRepository.findAll().get(0);
+        }
+
         Carrera ind = null, sis = null;
         if (carreraRepository.count() == 0) {
             ind = new Carrera();
             ind.setNombre("Ingeniería Industrial");
             ind.setCodigo("IND");
             ind.setSemestre(1);
+            ind.setFacultad(fia);
             ind = carreraRepository.save(ind);
 
             sis = new Carrera();
             sis.setNombre("Ingeniería en Sistemas");
             sis.setCodigo("SIS");
             sis.setSemestre(1);
+            sis.setFacultad(fia);
             sis = carreraRepository.save(sis);
         } else {
             ind = carreraRepository.findAll().get(0);
             sis = carreraRepository.findAll().get(1);
         }
+
+        // Un usuario de cada rol para desarrollo, con la misma contraseña que el administrador.
+        usuarioDeEjemplo("Decano FIA", "decano@uam.edu.ni", Rol.DECANO, fia, null);
+        Usuario coordinadorSis = usuarioDeEjemplo("Coordinador de Sistemas", "coordinador.sis@uam.edu.ni",
+                Rol.COORDINADOR, fia, "SIS");
+        Usuario coordinadorInd = usuarioDeEjemplo("Coordinador de Industrial", "coordinador.ind@uam.edu.ni",
+                Rol.COORDINADOR, fia, "IND");
 
         Materia prog = null, calc = null, dis = null, fis = null;
         if (materiaRepository.count() == 0) {
@@ -140,6 +162,7 @@ public class DataSeeder implements CommandLineRunner {
             prog.setHorasTotales(64);
             prog.setModalidadTentativa(Modalidad.PRESENCIAL);
             prog.setNivelAcademico(1);
+            prog.getCarreras().addAll(Set.of(sis));
             prog = materiaRepository.save(prog);
 
             calc = new Materia();
@@ -149,6 +172,7 @@ public class DataSeeder implements CommandLineRunner {
             calc.setHorasTotales(64);
             calc.setModalidadTentativa(Modalidad.PRESENCIAL);
             calc.setNivelAcademico(1);
+            calc.getCarreras().addAll(Set.of(ind, sis));
             calc = materiaRepository.save(calc);
 
             dis = new Materia();
@@ -158,6 +182,7 @@ public class DataSeeder implements CommandLineRunner {
             dis.setHorasTotales(64);
             dis.setModalidadTentativa(Modalidad.PRESENCIAL);
             dis.setNivelAcademico(5);
+            dis.getCarreras().addAll(Set.of(ind));
             dis = materiaRepository.save(dis);
 
             fis = new Materia();
@@ -167,6 +192,7 @@ public class DataSeeder implements CommandLineRunner {
             fis.setHorasTotales(64);
             fis.setModalidadTentativa(Modalidad.PRESENCIAL);
             fis.setNivelAcademico(1);
+            fis.getCarreras().addAll(Set.of(ind, sis));
             fis = materiaRepository.save(fis);
         } else {
             prog = materiaRepository.findAll().get(0);
@@ -188,6 +214,7 @@ public class DataSeeder implements CommandLineRunner {
             clase1.setNumeroGrupo(1);
             clase1.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase1.setBloqueada(false);
+            clase1.setCreadoPor(coordinadorSis);
             clase1.getCarreras().add(ind);
             clase1.getCarreras().add(sis);
             
@@ -213,6 +240,7 @@ public class DataSeeder implements CommandLineRunner {
             clase2.setNumeroGrupo(1);
             clase2.setModalidadAsignada(Modalidad.VIRTUAL);
             clase2.setBloqueada(false);
+            clase2.setCreadoPor(coordinadorSis);
             clase2.getCarreras().add(sis);
 
             SesionClase s3 = new SesionClase();
@@ -237,6 +265,7 @@ public class DataSeeder implements CommandLineRunner {
             clase3.setNumeroGrupo(1);
             clase3.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase3.setBloqueada(false);
+            clase3.setCreadoPor(coordinadorInd);
             clase3.getCarreras().add(ind);
 
             SesionClase s4 = new SesionClase();
@@ -261,6 +290,7 @@ public class DataSeeder implements CommandLineRunner {
             clase4.setNumeroGrupo(1);
             clase4.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase4.setBloqueada(false);
+            clase4.setCreadoPor(coordinadorInd);
             clase4.getCarreras().add(ind);
             clase4.getCarreras().add(sis);
 
@@ -286,6 +316,19 @@ public class DataSeeder implements CommandLineRunner {
      * Contraseña de los usuarios sembrados: la de SEED_PASSWORD o, si no se definió,
      * una aleatoria que se muestra una sola vez en el log.
      */
+    private Usuario usuarioDeEjemplo(String nombre, String correo, Rol rol, Facultad facultad, String codigoCarrera) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo).orElseGet(() -> {
+            Usuario usuario = new Usuario();
+            usuario.setNombreCompleto(nombre);
+            usuario.setCorreo(correo);
+            usuario.setRol(rol);
+            usuario.setFacultad(facultad);
+            usuario.setCodigoCarrera(codigoCarrera);
+            usuario.setPasswordHash(passwordEncoder.encode(passwordSembrada()));
+            return usuarioRepository.save(usuario);
+        });
+    }
+
     private String passwordSembrada() {
         if (passwordSembrada == null) {
             if (passwordConfigurada != null && !passwordConfigurada.isBlank()) {

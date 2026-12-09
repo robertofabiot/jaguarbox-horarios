@@ -35,7 +35,7 @@ public class ClaseProgramadaController {
 
     @GetMapping("/{id}")
     public ClaseProgramada obtener(@PathVariable UUID id) {
-        return claseProgramadaService.obtener(id);
+        return claseProgramadaService.consultar(id);
     }
 
     @PostMapping("/validar")

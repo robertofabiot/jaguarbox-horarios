@@ -84,6 +84,14 @@ public class ClaseProgramada extends EntidadBase {
 
     private String ambiente = "";
 
+    /**
+     * Coordinador que creó la clase. En una clase compartida entre carreras solo él puede
+     * modificarla. Es nulo en las clases creadas sin sesión (seguridad apagada).
+     */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "creado_por_id")
+    private Usuario creadoPor;
+
     public int calcularHorasAsignadas() {
         int minutos = sesiones.stream()
                 .mapToInt(SesionClase::calcularDuracionMinutos)

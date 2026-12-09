@@ -14,14 +14,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.uam.sistemahorarios.entity.Carrera;
+import org.uam.sistemahorarios.entity.Facultad;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
+import org.uam.sistemahorarios.repository.FacultadRepository;
+import org.uam.sistemahorarios.service.AccesoService;
 
 @RestController
 @RequestMapping("/api/carreras")
 @RequiredArgsConstructor
 public class CarreraController {
     private final CarreraRepository repository;
+    private final FacultadRepository facultadRepository;
+    private final AccesoService accesoService;
 
     @GetMapping
     public List<Carrera> listar() {
@@ -35,22 +40,49 @@ public class CarreraController {
 
     @PostMapping
     public Carrera crear(@Valid @RequestBody Carrera request) {
+        accesoService.exigirEditarSemestresDe(request.getCodigo());
+        Facultad facultad = facultad(request);
+        if (facultad == null) {
+            // Un semestre nuevo hereda la facultad de los demás semestres de la carrera.
+            facultad = repository.findByCodigoIgnoreCase(request.getCodigo()).stream()
+                    .map(Carrera::getFacultad)
+                    .filter(java.util.Objects::nonNull)
+                    .findFirst()
+                    .orElse(null);
+        }
+        request.setFacultad(facultad);
         return repository.save(request);
     }
 
     @PutMapping("/{id}")
     public Carrera actualizar(@PathVariable UUID id, @Valid @RequestBody Carrera request) {
         Carrera entity = obtener(id);
+        accesoService.exigirEditarSemestresDe(entity.getCodigo());
+        accesoService.exigirEditarSemestresDe(request.getCodigo());
         entity.setNombre(request.getNombre());
         entity.setDescripcion(request.getDescripcion());
         entity.setCodigo(request.getCodigo());
         entity.setSemestre(request.getSemestre());
+        if (request.getFacultad() != null) {
+            entity.setFacultad(facultad(request));
+        }
         return repository.save(entity);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        repository.delete(obtener(id));
+        Carrera entity = obtener(id);
+        accesoService.exigirEditarSemestresDe(entity.getCodigo());
+        repository.delete(entity);
         return ResponseEntity.noContent().build();
+    }
+
+    private Facultad facultad(Carrera request) {
+        if (request.getFacultad() == null || request.getFacultad().getId() == null) {
+            return null;
+        }
+        UUID facultadId = request.getFacultad().getId();
+        return facultadRepository.findById(facultadId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Facultad no encontrada: " + facultadId));
     }
 }

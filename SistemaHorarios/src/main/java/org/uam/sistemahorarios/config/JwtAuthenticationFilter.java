@@ -38,7 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Optional<Usuario> usuario = usuarioRepository.findById(usuarioId);
                 if (usuario.isPresent()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
-                            usuario.get().getCorreo(),
+                            usuario.get(),
                             null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + usuario.get().getRol().name()))
                     );

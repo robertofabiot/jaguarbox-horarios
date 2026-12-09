@@ -26,6 +26,7 @@ import org.uam.sistemahorarios.enums.DiaSemana;
 import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.Modalidad;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
+import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
@@ -42,7 +43,9 @@ class ExportacionServiceTest {
             claseProgramadaRepository,
             referenciaService,
             configuracionService,
-            new ValidadorExportacionService()
+            new ValidadorExportacionService(),
+            mock(CarreraRepository.class),
+            new AccesoService(new UsuarioActualService())
     );
 
     private final HorarioVersion version = new HorarioVersion();

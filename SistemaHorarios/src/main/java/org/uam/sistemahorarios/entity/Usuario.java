@@ -4,6 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -43,4 +46,14 @@ public class Usuario extends EntidadBase {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Rol rol = Rol.COORDINADOR;
+
+    /** Facultad del decano. En el coordinador es la de su carrera. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "facultad_id")
+    private Facultad facultad;
+
+    /** Código de la carrera del coordinador: abarca todos sus semestres. */
+    @Size(max = 20)
+    @Column(name = "codigo_carrera", length = 20)
+    private String codigoCarrera;
 }
