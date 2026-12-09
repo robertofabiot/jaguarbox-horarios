@@ -18,6 +18,7 @@ import org.uam.sistemahorarios.entity.Facultad;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.FacultadRepository;
+import org.uam.sistemahorarios.service.AccesoService;
 
 @RestController
 @RequestMapping("/api/carreras")
@@ -25,6 +26,7 @@ import org.uam.sistemahorarios.repository.FacultadRepository;
 public class CarreraController {
     private final CarreraRepository repository;
     private final FacultadRepository facultadRepository;
+    private final AccesoService accesoService;
 
     @GetMapping
     public List<Carrera> listar() {
@@ -38,13 +40,25 @@ public class CarreraController {
 
     @PostMapping
     public Carrera crear(@Valid @RequestBody Carrera request) {
-        request.setFacultad(facultad(request));
+        accesoService.exigirEditarSemestresDe(request.getCodigo());
+        Facultad facultad = facultad(request);
+        if (facultad == null) {
+            // Un semestre nuevo hereda la facultad de los demás semestres de la carrera.
+            facultad = repository.findByCodigoIgnoreCase(request.getCodigo()).stream()
+                    .map(Carrera::getFacultad)
+                    .filter(java.util.Objects::nonNull)
+                    .findFirst()
+                    .orElse(null);
+        }
+        request.setFacultad(facultad);
         return repository.save(request);
     }
 
     @PutMapping("/{id}")
     public Carrera actualizar(@PathVariable UUID id, @Valid @RequestBody Carrera request) {
         Carrera entity = obtener(id);
+        accesoService.exigirEditarSemestresDe(entity.getCodigo());
+        accesoService.exigirEditarSemestresDe(request.getCodigo());
         entity.setNombre(request.getNombre());
         entity.setDescripcion(request.getDescripcion());
         entity.setCodigo(request.getCodigo());
@@ -57,7 +71,9 @@ public class CarreraController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        repository.delete(obtener(id));
+        Carrera entity = obtener(id);
+        accesoService.exigirEditarSemestresDe(entity.getCodigo());
+        repository.delete(entity);
         return ResponseEntity.noContent().build();
     }
 

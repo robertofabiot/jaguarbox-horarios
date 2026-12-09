@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Usuario;
+import org.uam.sistemahorarios.enums.Rol;
 
 /**
  * Reglas de qué carreras puede ver o editar el usuario de la sesión.
@@ -93,6 +94,19 @@ public class AccesoService {
                 throw new AccessDeniedException(clase.getCreadoPor() != null
                         ? "Solo " + clase.getCreadoPor().getNombreCompleto() + ", que creó esta clase compartida, puede modificarla."
                         : "Esta clase no es de tu carrera.");
+            }
+        });
+    }
+
+    /**
+     * Un coordinador solo crea, edita o borra los semestres de su carrera. El administrador, todos.
+     */
+    public void exigirEditarSemestresDe(String codigoCarrera) {
+        usuario().ifPresent(usuario -> {
+            if (usuario.getRol() == Rol.COORDINADOR
+                    && (codigoCarrera == null || !codigoCarrera.equalsIgnoreCase(usuario.getCodigoCarrera()))) {
+                throw new AccessDeniedException("Solo puedes modificar los semestres de tu carrera ("
+                        + usuario.getCodigoCarrera() + ").");
             }
         });
     }
