@@ -5,8 +5,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.uam.sistemahorarios.enums.EstadoVersion;
 
+/**
+ * @param usuarioId solo se usa con la seguridad apagada, para saber quién crea la versión. Con
+ *                  sesión, el usuario es siempre el de la sesión y este campo se ignora.
+ */
 public record HorarioVersionRequest(
-        @NotBlank String usuarioId,
+        String usuarioId,
         @NotBlank String periodoAcademicoId,
         @Min(1) Integer numeroVersion,
         EstadoVersion estado,

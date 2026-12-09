@@ -27,10 +27,16 @@ import org.uam.sistemahorarios.enums.EstadoVersion;
 )
 public class HorarioVersion extends EntidadBase {
 
+    /** Quien creó la versión. No cambia al editarla. */
     @NotNull
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
+
+    /** Quien la modificó por última vez (al crearla, el mismo creador). */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "modificado_por_id")
+    private Usuario modificadoPor;
 
     @NotNull
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
