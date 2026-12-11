@@ -1,5 +1,6 @@
 package org.uam.sistemahorarios.config;
 
+import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,9 @@ public class SecurityConfig {
         }
 
         http.authorizeHttpRequests(auth -> auth
+                // Al reenviar un error a /error ya no corre el filtro JWT: si se exigiera sesión,
+                // cualquier 403 o 500 llegaría al cliente como 401 y el frontend cerraría la sesión.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                         "/api/auth/**",
