@@ -13,7 +13,7 @@ const TABS = [
 
 export default function Sidebar({
   materias, docentes, carreras, onAddDocente, onEditDocente, onAddMateria,
-  onEditMateria, onAddCarrera, onEditCarrera, colors, onTeacherColor, canEdit = true, canSchedule = true,
+  onEditMateria, onAddCarrera, onEditCarrera, onTeacherColor, canEdit = true, canSchedule = true,
 }) {
   const { etiqueta } = useEnums();
   const [activeTab, setActiveTab] = useState('materias');
@@ -56,8 +56,10 @@ export default function Sidebar({
               <p className="text-xs font-semibold">{docente.nombres} {docente.apellidos}</p>
               <p className="mt-0.5 text-[10px] text-gray-500">{etiqueta('gradosAcademicos', docente.ultimoGradoAcad)}</p>
             </button>
-            <TeacherColor label={`Color de ${docente.nombres} ${docente.apellidos}`}
-              color={teacherColor(docente.id, colors)} onChange={color => onTeacherColor(docente.id, color)} />
+            {canEdit
+              ? <TeacherColor label={`Color de ${docente.nombres} ${docente.apellidos}`}
+                color={teacherColor(docente)} onChange={color => onTeacherColor(docente, color)} />
+              : <span aria-hidden className="schedule-dot absolute right-4 top-1/2 -translate-y-1/2" style={{ backgroundColor: teacherColor(docente) }} />}
           </div>
         ))}
         {activeTab === 'carreras' && filteredCarreras.map(carrera => (

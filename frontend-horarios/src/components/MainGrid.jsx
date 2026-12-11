@@ -33,7 +33,7 @@ function textColor(hex) {
   return (red * 299 + green * 587 + blue * 114) / 1000 >= 152 ? '#1a2b33' : '#fff';
 }
 
-export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteClass, version, docenteId, colors, canSchedule = true }) {
+export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteClass, version, docenteId, canSchedule = true }) {
   const [activePopover, setActivePopover] = useState(null);
   const [preview, setPreview] = useState(null);
   const { opciones, etiqueta } = useEnums();
@@ -164,7 +164,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                            const s = group.sessions[0];
                            const clase = s.clase;
                            const fixed = clase.fija || clase.materia.esIntocable;
-                           const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj?.id, colors);
+                           const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj);
 
                            return (
                              <div key={groupId} className="group absolute left-1 right-1 z-10 transition-opacity pointer-events-auto"

@@ -11,10 +11,11 @@ export const VERSION_COLORS = {
 
 const TEACHER_COLORS = [BRAND, '#F0A500', '#52B788', '#6C63FF', '#E63946', '#457B9D'];
 
-export function teacherColor(id, colors) {
-  if (!id) return BRAND;
-  const index = Array.from(id).reduce((sum, character) => sum + character.charCodeAt(0), 0);
-  return colors[id] || TEACHER_COLORS[index % TEACHER_COLORS.length];
+// El color que se guardó para el docente o, si no tiene, uno calculado a partir de su id.
+export function teacherColor(docente) {
+  if (!docente?.id) return BRAND;
+  const index = Array.from(docente.id).reduce((sum, character) => sum + character.charCodeAt(0), 0);
+  return docente.color || TEACHER_COLORS[index % TEACHER_COLORS.length];
 }
 
 export function searchText(value) {
