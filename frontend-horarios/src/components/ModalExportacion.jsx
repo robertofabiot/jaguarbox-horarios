@@ -8,15 +8,13 @@ function soloErrores(mensajes) {
   return (mensajes ?? []).filter(mensaje => mensaje.severidad === 'ERROR');
 }
 
-export default function ModalExportacion({ isOpen, onClose, version, carreras, initialCarreraId, onExportSuccess, onCloseVersion }) {
+export default function ModalExportacion({ isOpen, onClose, version, onExportSuccess, onCloseVersion }) {
   const versionId = version?.id;
-  const [carreraId, setSelectedCarreraId] = useState(initialCarreraId ?? '');
-  const selectedCarreraId = carreras.some(carrera => carrera.id === carreraId) ? carreraId : carreras[0]?.id ?? '';
   const [validation, setValidation] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [closing, setClosing] = useState(false);
   // El estado entra en la clave: al cerrar la versión desde aquí, se vuelve a validar.
-  const validationKey = isOpen && versionId && selectedCarreraId ? `${versionId}/${version.estado}/${selectedCarreraId}` : null;
+  const validationKey = isOpen && versionId ? `${versionId}/${version.estado}` : null;
   const loading = Boolean(validationKey && validation?.key !== validationKey);
   const errores = loading ? [] : validation?.errors ?? [];
 
@@ -24,7 +22,7 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
   useEffect(() => {
     if (!validationKey) return;
     const controller = new AbortController();
-    apiRequest(`/api/exportaciones/${versionId}/validacion?carreraId=${selectedCarreraId}`, { signal: controller.signal })
+    apiRequest(`/api/exportaciones/${versionId}/validacion`, { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error();
         return response.json();
@@ -36,7 +34,7 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
         if (!controller.signal.aborted) setValidation({ key: validationKey, errors: [ERROR_DE_CONSULTA] });
       });
     return () => controller.abort();
-  }, [validationKey, versionId, selectedCarreraId]);
+  }, [validationKey, versionId]);
 
   if (!isOpen) return null;
 
@@ -53,10 +51,10 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
   };
 
   const handleDownload = async () => {
-    if (!versionId || !selectedCarreraId || downloading) return;
+    if (!versionId || downloading) return;
     setDownloading(true);
     try {
-      const response = await apiRequest(`/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`);
+      const response = await apiRequest(`/api/exportaciones/${versionId}/archivo`);
       if (response.status === 409) {
         // Algo cambió desde la validación: mostrar los problemas que encontró el backend.
         const errors = soloErrores(await response.json().catch(() => []));
@@ -101,6 +99,9 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
             <h2 className="text-xl font-bold text-slate-800 flex items-center">
               Exportar Horario a Excel (Sala Docente)
             </h2>
+            {version?.carrera && (
+              <p className="mt-1 text-sm font-medium text-slate-500">{version.carrera.nombre} · semestre {version.carrera.semestre}</p>
+            )}
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 p-2 rounded-full transition-colors focus:outline-none">
             <X className="w-5 h-5" />
@@ -109,19 +110,6 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
 
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1">
-          <div className="mb-6">
-            <label className="block text-sm font-bold text-slate-700 mb-2">Selecciona la Carrera a Exportar:</label>
-            <select 
-              className="w-full bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-colors cursor-pointer"
-              value={selectedCarreraId}
-              onChange={(e) => setSelectedCarreraId(e.target.value)}
-            >
-              {carreras && carreras.map(c => (
-                <option key={c.id} value={c.id}>{c.nombre} - {c.semestre} Semestre</option>
-              ))}
-            </select>
-          </div>
-
           {loading ? (
             <div className="text-center py-4 text-slate-500">Comprobando asignaciones...</div>
           ) : errores.length > 0 ? (
@@ -167,7 +155,7 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
             </>
           ) : (
             <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 flex flex-col items-center justify-center text-center text-teal-800">
-              <span className="font-bold">Todo listo. No se encontraron inconsistencias en la carrera seleccionada.</span>
+              <span className="font-bold">Todo listo. No se encontraron inconsistencias en este horario.</span>
               {version?.estado === 'EN_REVISION' && (
                 <span className="text-sm mt-1">Al descargar, la versión {version.numeroVersion} pasará a Exportada.</span>
               )}
@@ -186,11 +174,11 @@ export default function ModalExportacion({ isOpen, onClose, version, carreras, i
           <button 
             onClick={handleDownload}
             className={`px-6 py-2.5 text-sm font-bold text-white shadow-md rounded-xl transition-all flex items-center ${
-              (!selectedCarreraId || errores.length > 0 || loading || downloading)
+              (!versionId || errores.length > 0 || loading || downloading)
               ? 'bg-slate-300 cursor-not-allowed shadow-none' 
               : 'bg-teal-600 hover:bg-teal-700 hover:shadow-lg transform hover:-translate-y-px'
             }`}
-            disabled={!selectedCarreraId || errores.length > 0 || loading || downloading}
+            disabled={!versionId || errores.length > 0 || loading || downloading}
           >
             <Download className="w-4 h-4 mr-2" />
             {downloading ? 'Descargando…' : 'Confirmar y Descargar'}

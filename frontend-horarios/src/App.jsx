@@ -120,6 +120,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   const [versiones, setVersiones] = useState([]);
   const [periodoActivoId, setPeriodoActivoId] = useState(null);
   const periodoActivoRef = useRef(null);
+  const [periodoActivoCargado, setPeriodoActivoCargado] = useState(false);
+  const carreraRef = useRef(null);
   const [filterDocente, setFilterDocente] = useState('');
   const activeRequest = useRef(null);
   const undoTimer = useRef(null);
@@ -229,21 +231,29 @@ function ScheduleWorkspace({ identity, onLogout }) {
     } catch (error) {
       if (error.name !== 'AbortError') console.error('Error al obtener el período activo.');
       return null;
+    } finally {
+      if (!signal?.aborted) setPeriodoActivoCargado(true);
     }
   }, []);
 
-  // Las versiones más recientes primero: por año y semestre del período y luego por número.
+  // Las versiones de la carrera-semestre elegida, las más recientes primero: por año y semestre
+  // del período y luego por número.
   // irAlActivo: mostrar la versión más reciente del período activo aunque la elegida siga existiendo.
   const fetchVersiones = useCallback(async (signal, { irAlActivo = false } = {}) => {
+    if (!selectedCarreraId) {
+      setVersiones([]);
+      return;
+    }
     try {
-      const response = await apiRequest('/api/horario-versiones', { signal });
+      const response = await apiRequest(`/api/horario-versiones?carreraId=${selectedCarreraId}`, { signal });
       if (response.ok) {
         const data = await response.json();
         const sorted = data.map(version => ({ ...version, term: academicTerm(version.periodoAcademico) }))
           .sort((a, b) => b.periodoAcademico.anio - a.periodoAcademico.anio
             || b.periodoAcademico.semestre - a.periodoAcademico.semestre
             || b.numeroVersion - a.numeroVersion);
-        if (signal?.aborted) return;
+        // Si mientras tanto se eligió otra carrera, estas versiones ya no sirven.
+        if (signal?.aborted || carreraRef.current !== selectedCarreraId) return;
         setVersiones(sorted);
         setSelectedVersionId(previous => !irAlActivo && sorted.some(version => version.id === previous)
           ? previous
@@ -252,7 +262,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
     } catch (error) {
       if (error.name !== 'AbortError') console.error('Error al obtener versiones.');
     }
-  }, []);
+  }, [selectedCarreraId]);
 
   const fetchClases = useCallback(async (versionId, carreraId) => {
     if (!versionId || !carreraId) return;
@@ -292,12 +302,23 @@ function ScheduleWorkspace({ identity, onLogout }) {
     const controller = new AbortController();
     // The catalog callbacks update state after their HTTP responses.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchPeriodoActivo(controller.signal).then(() => fetchVersiones(controller.signal));
+    fetchPeriodoActivo(controller.signal);
     fetchMaterias(controller.signal);
     fetchDocentes(controller.signal);
     fetchCarreras(controller.signal);
     return () => controller.abort();
-  }, [fetchPeriodoActivo, fetchVersiones, fetchMaterias, fetchDocentes, fetchCarreras]);
+  }, [fetchPeriodoActivo, fetchMaterias, fetchDocentes, fetchCarreras]);
+
+  // Al elegir otra carrera-semestre se muestra su versión más reciente del período activo.
+  useEffect(() => {
+    carreraRef.current = selectedCarreraId;
+    if (!selectedCarreraId || !periodoActivoCargado) return;
+    const controller = new AbortController();
+    // The version loader updates state after the HTTP response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchVersiones(controller.signal, { irAlActivo: true });
+    return () => controller.abort();
+  }, [selectedCarreraId, periodoActivoCargado, fetchVersiones]);
 
   const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
   const currentVersionId = currentVersion?.id;
@@ -321,6 +342,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   function selectCarrera(id) {
     if (id === selectedCarreraId) return;
     setClasesProgramadas([]);
+    setVersiones([]);
+    setSelectedVersionId(null);
     setSelectedCarreraId(id);
   }
 
@@ -876,8 +899,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
           version={currentVersion}
-          carreras={visibleCareers}
-          initialCarreraId={selectedCarreraId}
           onCloseVersion={() => handleChangeVersionState(currentVersion, 'EN_REVISION')}
           onExportSuccess={() => {
             fetchVersiones();
