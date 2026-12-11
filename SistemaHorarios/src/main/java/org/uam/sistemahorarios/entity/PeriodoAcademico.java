@@ -3,7 +3,6 @@ package org.uam.sistemahorarios.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -19,15 +18,14 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(
-        name = "periodos_academicos",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"anio", "semestre"})
-)
+// Sin restricción única en la base: un período borrado (borrado lógico) sigue en la tabla y se debe
+// poder volver a crear. Los duplicados los impide PeriodoAcademicoService.
+@Table(name = "periodos_academicos")
 public class PeriodoAcademico extends EntidadBase {
 
     @NotBlank
     @Size(max = 100)
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String nombre;
 
     @NotNull

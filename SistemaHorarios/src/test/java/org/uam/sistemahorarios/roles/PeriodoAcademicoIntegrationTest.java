@@ -127,9 +127,67 @@ class PeriodoAcademicoIntegrationTest extends PruebaConSesion {
                 .andExpect(jsonPath("$[0].codigo").value("PERIODO_ACTIVO"));
 
         String id = JsonPath.read(crear(admin, 2097, 1).andReturn().getResponse().getContentAsString(), "$.id");
+        // Con una versión 2 el período ya tiene trabajo.
+        mockMvc.perform(con(post("/api/horario-versiones/" + versionUno(id, "SIS") + "/duplicar"),
+                        sesionCoordinador("SIS")))
+                .andExpect(status().isOk());
         mockMvc.perform(con(delete("/api/periodos-academicos/" + id), admin))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$[0].codigo").value("PERIODO_CON_VERSIONES"));
+                .andExpect(jsonPath("$[0].codigo").value("PERIODO_CON_VERSIONES"))
+                .andExpect(jsonPath("$[0].mensaje").value("Semestre I - 2097 ya tiene trabajo en los horarios de "
+                        + "Ingeniería en Sistemas (semestre 1). Solo se borra un período cuyas versiones 1 están vacías."));
+    }
+
+    @Test
+    void unPeriodoVacioSeBorraConSusVersionesYSePuedeVolverACrear() throws Exception {
+        String admin = tokenAdmin();
+        String id = JsonPath.read(crear(admin, 2098, 1).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(con(delete("/api/periodos-academicos/" + id), sesionCoordinador("SIS")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(con(delete("/api/periodos-academicos/" + id), admin))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", id), admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        String otraVez = JsonPath.read(crear(admin, 2098, 1).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(con(delete("/api/periodos-academicos/" + otraVez), admin))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void unPeriodoConClasesOExportacionesNoSeBorraYDiceEnQueCarreras() throws Exception {
+        String admin = tokenAdmin();
+        String id = JsonPath.read(crear(admin, 2099, 1).andReturn().getResponse().getContentAsString(), "$.id");
+        String coordinadorSis = sesionCoordinador("SIS");
+        String sufijo = java.util.UUID.randomUUID().toString().substring(0, 8);
+        String materia = JsonPath.read(mockMvc.perform(con(post("/api/materias"), coordinadorSis)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"P" + sufijo + "\",\"nombre\":\"Materia del período\",\"horasSemanales\":2,"
+                                + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,"
+                                + "\"nivelAcademico\":1}"))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(con(post("/api/clases-programadas"), coordinadorSis)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"horarioVersionId\":\"" + versionUno(id, "SIS") + "\",\"materiaId\":\"" + materia + "\","
+                                + "\"carreraIds\":[\"" + idCarrera("SIS", 1) + "\"],\"numeroGrupo\":1,"
+                                + "\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\"LUNES\","
+                                + "\"horaInicio\":\"08:00\",\"horaFin\":\"10:00\"}]}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(con(post("/api/exportaciones"), sesionCoordinador("IND"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"horarioVersionId\":\"" + versionUno(id, "IND") + "\",\"nombreArchivo\":\"ind.xlsx\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(con(delete("/api/periodos-academicos/" + id), admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$[0].codigo").value("PERIODO_CON_VERSIONES"))
+                .andExpect(jsonPath("$[0].mensaje").value("Semestre I - 2099 ya tiene trabajo en los horarios de "
+                        + "Ingeniería Industrial (semestre 1) y Ingeniería en Sistemas (semestre 1). "
+                        + "Solo se borra un período cuyas versiones 1 están vacías."));
     }
 
     @Test
@@ -148,6 +206,13 @@ class PeriodoAcademicoIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"diasAlertaEnviado\":3}"))
                 .andExpect(status().isOk());
+    }
+
+    private String versionUno(String periodoId, String codigo) throws Exception {
+        String versiones = mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", periodoId)
+                        .param("carreraId", idCarrera(codigo, 1)), tokenAdmin()))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(versiones, "$[0].id");
     }
 
     private ResultActions crear(String token, int anio, int semestre) throws Exception {

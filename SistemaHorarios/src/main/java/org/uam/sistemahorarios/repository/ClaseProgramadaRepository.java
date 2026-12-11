@@ -65,6 +65,8 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
     List<ClaseProgramada> delDocenteEnPeriodo(@Param("docenteId") UUID docenteId, @Param("periodoId") UUID periodoId);
 
     // Cuentan solo clases activas: las borradas quedan fuera por el borrado lógico.
+    long countByHorarioVersionId(UUID horarioVersionId);
+
     long countByMateriaId(UUID materiaId);
 
     long countByDocenteId(UUID docenteId);
