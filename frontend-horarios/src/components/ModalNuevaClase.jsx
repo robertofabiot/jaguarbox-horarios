@@ -33,12 +33,13 @@ export default function ModalNuevaClase({ isOpen, ...props }) {
 }
 
 function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave, onDelete, onVersionLocked }) {
-  const { opciones } = useEnums();
+  const { opciones, etiqueta } = useEnums();
   const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId, opciones));
   const [formData, setFormData] = useState(initialState.form);
   const [esCompartida, setEsCompartida] = useState(initialState.compartida);
   const [carrerasAdicionales, setCarrerasAdicionales] = useState(initialState.adicionales);
   const [docentes, setDocentes] = useState([]);
+  const [bloqueos, setBloqueos] = useState({ docenteId: '', lista: [] });
   const [loadingCatalogos, setLoadingCatalogos] = useState(true);
   const [errores, setErrores] = useState([]);
   const [advertencias, setAdvertencias] = useState([]);
@@ -54,6 +55,18 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       .finally(() => { if (!controller.signal.aborted) setLoadingCatalogos(false); });
     return () => controller.abort();
   }, []);
+
+  // Los bloqueos del docente elegido, para armar la clase fuera de ellos.
+  useEffect(() => {
+    if (!formData.docenteId) return;
+    const controller = new AbortController();
+    apiRequest(`/api/bloqueos-docente-externo?docenteId=${formData.docenteId}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(lista => { if (!controller.signal.aborted) setBloqueos({ docenteId: formData.docenteId, lista }); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [formData.docenteId]);
+  const bloqueosDelDocente = bloqueos.docenteId === formData.docenteId ? bloqueos.lista : [];
 
   const handleAddSession = () => {
     setFormData({
@@ -254,6 +267,13 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
                   <option key={d.id} value={d.id}>{d.nombres} {d.apellidos}</option>
                 ))}
               </select>
+              {formData.docenteId && bloqueosDelDocente.length > 0 && (
+                <p className="mt-1.5 text-xs text-slate-500">
+                  No disponible: {bloqueosDelDocente
+                    .map(b => `${etiqueta('diasSemana', b.diaSemana)} ${b.horaInicio.slice(0, 5)}–${b.horaFin.slice(0, 5)}`)
+                    .join(' · ')}
+                </p>
+              )}
               </div>
 
               <div className="col-span-2 sm:col-span-1">
