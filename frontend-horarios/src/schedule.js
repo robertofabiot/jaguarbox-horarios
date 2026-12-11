@@ -29,6 +29,18 @@ export function academicTerm(period) {
   };
 }
 
+const FECHA_EDICION = new Intl.DateTimeFormat('es-NI', { dateStyle: 'medium', timeStyle: 'short' });
+
+// "Última edición: Ana López · 11 dic 2026, 14:30". Vacío si no se sabe quién la cambió.
+export function textoUltimaEdicion(clase) {
+  const edicion = clase?.ultimaEdicion;
+  if (!edicion?.nombre) return '';
+  // El backend manda la fecha sin zona horaria: es la hora local del servidor.
+  const fecha = edicion.fecha ? new Date(edicion.fecha) : null;
+  const cuando = fecha && !Number.isNaN(fecha.getTime()) ? ` · ${FECHA_EDICION.format(fecha)}` : '';
+  return `Última edición: ${edicion.nombre}${cuando}`;
+}
+
 // Con quién se comparte una clase y quién la creó. Vacío si la ve una sola carrera.
 export function textoCompartida(clase) {
   if (clase.compartidaCon.length === 0) return '';

@@ -18,6 +18,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -85,12 +86,30 @@ public class ClaseProgramada extends EntidadBase {
     private String ambiente = "";
 
     /**
-     * Coordinador que creó la clase. En una clase compartida entre carreras solo él puede
-     * modificarla. Es nulo en las clases creadas sin sesión (seguridad apagada).
+     * Coordinador que creó la clase. Es informativo: la editan todos los coordinadores de su
+     * carrera dueña. Es nulo en las clases creadas sin sesión (seguridad apagada).
      */
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "creado_por_id")
     private Usuario creadoPor;
+
+    /**
+     * Último que creó o cambió la clase, y cuándo. Solo se guarda el último cambio: las versiones
+     * del horario ya sirven de historial. No cuenta los cambios de estado de la exportación ni de
+     * la revisión de la sala docente. Nulo sin sesión (seguridad apagada).
+     */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "modificado_por_id")
+    private Usuario modificadoPor;
+
+    @Column(name = "fecha_modificacion")
+    private LocalDateTime fechaModificacion;
+
+    /** Registra quién hizo el último cambio de contenido de la clase. */
+    public void registrarEdicion(Usuario autor) {
+        modificadoPor = autor;
+        fechaModificacion = LocalDateTime.now();
+    }
 
     public int calcularHorasAsignadas() {
         int minutos = sesiones.stream()

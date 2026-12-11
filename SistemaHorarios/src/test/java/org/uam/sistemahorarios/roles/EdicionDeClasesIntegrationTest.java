@@ -60,19 +60,34 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
     }
 
     @Test
-    void unaClaseCompartidaSoloLaEditaQuienLaCreo() throws Exception {
+    void unaClaseCompartidaLaEditanLosCoordinadoresDeSuCarreraDuena() throws Exception {
         int grupo = GRUPO.incrementAndGet();
         String id = idDe(crearClase(coordinadorSis, grupo, sis, ind));
 
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorInd)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(clase(grupo, "MARTES", sis, ind)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detalles[0]").value(
+                        "Esta clase es del horario de Ingeniería en Sistemas (semestre 1): solo su coordinador puede modificarla."));
+        // Otro coordinador de Sistemas, que no la creó, también la edita y la borra.
+        String asistente = sesionCoordinador("SIS");
+        String editada = mockMvc.perform(con(put("/api/clases-programadas/" + id), asistente)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clase(grupo, "MIERCOLES", sis, ind)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fechaModificacion").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        // Se guarda el último que la editó, sin perder quién la creó.
+        String creador = JsonPath.read(editada, "$.creadoPor.id");
+        String editor = JsonPath.read(editada, "$.modificadoPor.id");
+        org.junit.jupiter.api.Assertions.assertNotEquals(creador, editor);
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorSis)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(clase(grupo, "MARTES", sis, ind)))
-                .andExpect(status().isOk());
-        mockMvc.perform(con(delete("/api/clases-programadas/" + id), coordinadorSis))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modificadoPor.id").value(creador));
+        mockMvc.perform(con(delete("/api/clases-programadas/" + id), asistente))
                 .andExpect(status().isNoContent());
     }
 

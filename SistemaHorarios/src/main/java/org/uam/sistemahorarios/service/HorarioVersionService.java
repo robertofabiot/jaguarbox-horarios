@@ -177,6 +177,9 @@ public class HorarioVersionService {
             copia.setEstado(clase.getEstado());
             copia.setAmbiente(clase.getAmbiente());
             copia.setCreadoPor(clase.getCreadoPor());
+            // La copia no es un cambio: conserva quién editó la clase por última vez y cuándo.
+            copia.setModificadoPor(clase.getModificadoPor());
+            copia.setFechaModificacion(clase.getFechaModificacion());
             for (SesionClase sesion : clase.getSesiones()) {
                 SesionClase sesionCopia = new SesionClase();
                 sesionCopia.setDiaSemana(sesion.getDiaSemana());
@@ -191,8 +194,8 @@ public class HorarioVersionService {
 
     /**
      * Borra un borrador junto con sus clases y sesiones. Las demás versiones quedan como historial.
-     * Tampoco se borra la única versión de la carrera-semestre en el período, ni una que tenga clases
-     * que el usuario no puede editar, como las compartidas que creó otro coordinador.
+     * Tampoco se borra la única versión de la carrera-semestre en el período. Todas sus clases son de
+     * su carrera, así que quien puede borrar la versión puede borrar también sus clases.
      */
     @Transactional
     public void eliminar(UUID id) {
@@ -212,13 +215,6 @@ public class HorarioVersionService {
             throw regla("VERSION_CON_EXPORTACIONES", laVersion + " ya tiene exportaciones registradas y no se puede borrar.");
         }
         List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(id);
-        long ajenas = clases.stream().filter(clase -> !accesoService.puedeEditar(clase)).count();
-        if (ajenas > 0) {
-            throw regla("VERSION_CON_CLASES_AJENAS", laVersion + " tiene " + (ajenas == 1
-                    ? "1 clase que no puedes editar"
-                    : ajenas + " clases que no puedes editar")
-                    + ", de otras carreras. Solo la puede borrar quien pueda editar todas sus clases.");
-        }
         claseProgramadaRepository.deleteAll(clases);
         horarioVersionRepository.delete(version);
     }

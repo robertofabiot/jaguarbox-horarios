@@ -1,6 +1,7 @@
 import { apiRequest } from '../api';
 import { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
+import { textoUltimaEdicion } from '../schedule';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 import { useEnums } from '../enums';
 
@@ -224,7 +225,9 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
             <h2 className="text-xl font-bold text-slate-800">
               {claseSeleccionada ? 'Editar Clase' : 'Nueva Clase'}
             </h2>
-            <p className="text-xs text-slate-500 mt-1">Configura los detalles de la asignación académica</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {textoUltimaEdicion(claseSeleccionada) || 'Configura los detalles de la asignación académica'}
+            </p>
           </div>
           <button onClick={handleClose} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
             <X className="w-5 h-5" />

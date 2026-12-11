@@ -25,8 +25,9 @@ public class NotificacionScheduler {
     private final NotificacionRepository notificacionRepository;
     private final ConfiguracionService configuracionService;
 
-    // Ejecutar cada hora
-    @Scheduled(fixedRate = 3600000)
+    // Cada hora. La primera revisión espera un minuto: si corre al arrancar, compite con
+    // DataSeeder por crear la fila de configuración y uno de los dos falla por llave duplicada.
+    @Scheduled(fixedRate = 3600000, initialDelay = 60000)
     @Transactional
     public void revisarClasesEnviadas() {
         Configuracion config = configuracionService.obtenerConfiguracion();

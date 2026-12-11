@@ -306,7 +306,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
           propia: c.horarioVersion.id === versionId,
           carreraDuena: c.horarioVersion.carrera,
           compartidaCon: (c.carreras || []).filter(k => k.id !== c.horarioVersion.carrera.id),
-          creadoPorNombre: c.creadoPor?.nombreCompleto ?? null
+          creadoPorNombre: c.creadoPor?.nombreCompleto ?? null,
+          ultimaEdicion: c.modificadoPor ? { nombre: c.modificadoPor.nombreCompleto, fecha: c.fechaModificacion } : null
         }));
         if (!controller.signal.aborted) setClasesProgramadas(mappedData);
       }

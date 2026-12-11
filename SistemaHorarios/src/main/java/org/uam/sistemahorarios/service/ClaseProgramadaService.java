@@ -14,6 +14,7 @@ import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
 
 import org.uam.sistemahorarios.entity.HorarioVersion;
+import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.EstadoClase;
@@ -96,7 +97,9 @@ public class ClaseProgramadaService {
             throw new ReglaHorarioException(resultado.mensajes());
         }
         clase.setEstado(EstadoClase.REGISTRADO);
-        accesoService.usuario().ifPresent(usuario -> usuarioRepository.findById(usuario.getId()).ifPresent(clase::setCreadoPor));
+        Usuario autor = autor();
+        clase.setCreadoPor(autor);
+        clase.registrarEdicion(autor);
         return claseProgramadaRepository.save(clase);
     }
 
@@ -127,6 +130,7 @@ public class ClaseProgramadaService {
         existente.setBloqueada(actualizada.getBloqueada());
         existente.setObservaciones(actualizada.getObservaciones());
         existente.reemplazarSesiones(actualizada.getSesiones());
+        existente.registrarEdicion(autor());
         if (existente.getEstado() == EstadoClase.REGISTRADO || existente.getEstado() == EstadoClase.RECHAZADO) {
             existente.setEstado(EstadoClase.REGISTRADO);
         } else {
@@ -163,6 +167,13 @@ public class ClaseProgramadaService {
         bloqueoDeVersion(version).ifPresent(mensaje -> {
             throw new ReglaHorarioException(List.of(mensaje));
         });
+    }
+
+    /** El usuario de la sesión, o nulo sin sesión (seguridad apagada). */
+    private Usuario autor() {
+        return accesoService.usuario()
+                .flatMap(usuario -> usuarioRepository.findById(usuario.getId()))
+                .orElse(null);
     }
 
     /** La carrera de la versión es la dueña de la clase: tiene que estar entre las que la toman. */

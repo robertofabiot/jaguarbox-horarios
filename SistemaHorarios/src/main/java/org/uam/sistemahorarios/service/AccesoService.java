@@ -65,29 +65,20 @@ public class AccesoService {
     }
 
     /**
-     * Una clase solo de la carrera del coordinador la edita él. Una clase compartida con otras
-     * carreras la edita solo quien la creó; si no se sabe quién (clases anteriores), cualquier
-     * coordinador de una de sus carreras.
+     * Una clase, compartida o no, la editan los coordinadores de su carrera dueña: la de su versión.
+     * Puede haber varios (el coordinador y sus asistentes), y da igual cuál de ellos la creó. Las
+     * demás carreras que la toman solo la ven.
      */
     public void exigirEditar(ClaseProgramada clase) {
         if (!puedeEditar(clase)) {
-            throw new AccessDeniedException(clase.getCreadoPor() != null
-                    ? "Solo " + clase.getCreadoPor().getNombreCompleto() + ", que creó esta clase compartida, puede modificarla."
-                    : "Esta clase no es de tu carrera.");
+            Carrera duena = clase.getHorarioVersion().getCarrera();
+            throw new AccessDeniedException("Esta clase es del horario de " + duena.descripcionCorta()
+                    + ": solo su coordinador puede modificarla.");
         }
     }
 
     public boolean puedeEditar(ClaseProgramada clase) {
-        return usuario().map(usuario -> {
-            boolean soloDeSuCarrera = clase.getCarreras().stream().allMatch(carrera -> esDeSuCarrera(usuario, carrera));
-            if (soloDeSuCarrera) {
-                return true;
-            }
-            if (clase.getCreadoPor() != null) {
-                return clase.getCreadoPor().getId().equals(usuario.getId());
-            }
-            return clase.getCarreras().stream().anyMatch(carrera -> esDeSuCarrera(usuario, carrera));
-        }).orElse(true);
+        return puedeEditar(clase.getHorarioVersion().getCarrera());
     }
 
     /**
