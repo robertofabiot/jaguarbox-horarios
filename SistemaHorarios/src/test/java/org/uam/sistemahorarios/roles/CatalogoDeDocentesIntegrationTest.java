@@ -38,7 +38,7 @@ class CatalogoDeDocentesIntegrationTest extends PruebaConSesion {
                 .andReturn().getResponse().getContentAsString(), "$.id");
         mockMvc.perform(con(post("/api/clases-programadas"), coordinadorInd)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"horarioVersionId\":\"" + idVersionInicial() + "\",\"materiaId\":\"" + materia + "\","
+                        .content("{\"horarioVersionId\":\"" + idVersionInicial("IND", 1) + "\",\"materiaId\":\"" + materia + "\","
                                 + "\"docenteId\":\"" + deIndustrial + "\",\"carreraIds\":[\"" + idCarrera("IND", 1) + "\"],"
                                 + "\"numeroGrupo\":1,\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\"SABADO\","
                                 + "\"horaInicio\":\"13:00\",\"horaFin\":\"15:00\"}]}"))

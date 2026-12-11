@@ -26,11 +26,8 @@ public class ClaseProgramadaController {
     private final ClaseProgramadaService claseProgramadaService;
 
     @GetMapping
-    public List<ClaseProgramada> listar(
-            @RequestParam(required = false) UUID horarioVersionId,
-            @RequestParam(required = false) UUID carreraId
-    ) {
-        return claseProgramadaService.listar(horarioVersionId, carreraId);
+    public List<ClaseProgramada> listar(@RequestParam UUID horarioVersionId) {
+        return claseProgramadaService.listar(horarioVersionId);
     }
 
     @GetMapping("/{id}")

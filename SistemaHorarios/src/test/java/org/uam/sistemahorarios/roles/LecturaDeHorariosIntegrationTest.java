@@ -31,16 +31,14 @@ class LecturaDeHorariosIntegrationTest extends PruebaConSesion {
     @Test
     void elCoordinadorNoPuedePedirElHorarioDeOtraCarrera() throws Exception {
         mockMvc.perform(con(get("/api/clases-programadas"), sesionCoordinador("SIS"))
-                        .param("horarioVersionId", idVersionInicial())
-                        .param("carreraId", idCarrera("IND", 1)))
+                        .param("horarioVersionId", idVersionInicial("IND", 1)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void elDecanoVeLasCarrerasDeSuFacultad() throws Exception {
         mockMvc.perform(con(get("/api/clases-programadas"), sesionDecano(idFia()))
-                        .param("horarioVersionId", idVersionInicial("IND", 1))
-                        .param("carreraId", idCarrera("IND", 1)))
+                        .param("horarioVersionId", idVersionInicial("IND", 1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].materia.nombre", hasItem("Diseño de Planta")));
     }
@@ -57,11 +55,12 @@ class LecturaDeHorariosIntegrationTest extends PruebaConSesion {
 
         mockMvc.perform(con(get("/api/clases-programadas"), decano)
                         .param("horarioVersionId", idVersionInicial()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(con(get("/api/exportaciones/" + idVersionInicial() + "/validacion"), decano))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(con(get("/api/horario-versiones"), decano))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
-        mockMvc.perform(con(get("/api/exportaciones/" + idVersionInicial() + "/validacion"), decano)
-                        .param("carreraId", idCarrera("SIS", 1)))
-                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -39,8 +39,7 @@ class PermisosPorRolIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(con(get("/api/exportaciones/" + UUID.randomUUID() + "/archivo"), decano)
-                        .param("carreraId", UUID.randomUUID().toString()))
+        mockMvc.perform(con(get("/api/exportaciones/" + UUID.randomUUID() + "/archivo"), decano))
                 .andExpect(status().isForbidden());
     }
 

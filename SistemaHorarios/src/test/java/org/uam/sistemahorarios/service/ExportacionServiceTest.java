@@ -10,10 +10,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
@@ -28,7 +31,6 @@ import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.enums.Modalidad;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
-import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
@@ -45,7 +47,6 @@ class ExportacionServiceTest {
             claseProgramadaRepository,
             referenciaService,
             new ValidadorExportacionService(),
-            mock(CarreraRepository.class),
             new AccesoService(new UsuarioActualService()),
             horarioVersionService
     );
@@ -67,6 +68,8 @@ class ExportacionServiceTest {
         version.setEstado(EstadoVersion.EN_REVISION);
         carrera.setId(UUID.randomUUID());
         carrera.setNombre("Ingeniería en Sistemas");
+        carrera.setSemestre(1);
+        version.setCarrera(carrera);
         when(referenciaService.obtener(eq(horarioVersionRepository), anyString(), anyString())).thenReturn(version);
     }
 
@@ -75,7 +78,7 @@ class ExportacionServiceTest {
         ClaseProgramada sinDocente = clase(null);
         when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of(sinDocente));
 
-        assertThatThrownBy(() -> service.generarArchivo(version.getId(), carrera.getId()))
+        assertThatThrownBy(() -> service.generarArchivo(version.getId()))
                 .isInstanceOfSatisfying(ReglaHorarioException.class, exception ->
                         assertThat(exception.getMensajes()).extracting(ValidacionMensaje::codigo).contains("SIN_DOCENTE"));
         verify(claseProgramadaRepository, never()).saveAll(any());
@@ -87,7 +90,7 @@ class ExportacionServiceTest {
         version.setEstado(EstadoVersion.BORRADOR);
         when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of());
 
-        assertThatThrownBy(() -> service.generarArchivo(version.getId(), carrera.getId()))
+        assertThatThrownBy(() -> service.generarArchivo(version.getId()))
                 .isInstanceOfSatisfying(ReglaHorarioException.class, exception ->
                         assertThat(exception.getMensajes()).extracting(ValidacionMensaje::codigo)
                                 .containsExactly("VERSION_EN_BORRADOR"));
@@ -99,7 +102,7 @@ class ExportacionServiceTest {
         version.setEstado(EstadoVersion.APROBADA);
         when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of());
 
-        var resultado = service.validar(version.getId(), carrera.getId());
+        var resultado = service.validar(version.getId());
 
         assertThat(resultado.valido()).isFalse();
         assertThat(resultado.mensajes()).extracting(ValidacionMensaje::codigo).containsExactly("VERSION_FINALIZADA");
@@ -109,24 +112,22 @@ class ExportacionServiceTest {
     void validarDevuelveLasInconsistenciasDeLaCarrera() {
         when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of(clase(null)));
 
-        var resultado = service.validar(version.getId(), carrera.getId());
+        var resultado = service.validar(version.getId());
 
         assertThat(resultado.valido()).isFalse();
         assertThat(resultado.mensajes()).extracting(ValidacionMensaje::codigo).contains("SIN_DOCENTE");
     }
 
     @Test
-    void ignoraLasClasesDeOtrasCarreras() {
-        ClaseProgramada deOtraCarrera = clase(null);
-        Carrera otra = new Carrera();
-        otra.setId(UUID.randomUUID());
-        deOtraCarrera.getCarreras().clear();
-        deOtraCarrera.getCarreras().add(otra);
-        when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of(deOtraCarrera));
+    void elEncabezadoDelExcelDiceLaCarreraDeLaVersion() throws Exception {
+        when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of());
 
-        var resultado = service.validar(version.getId(), carrera.getId());
+        byte[] archivo = service.generarArchivo(version.getId());
 
-        assertThat(resultado.mensajes()).extracting(ValidacionMensaje::codigo).doesNotContain("SIN_DOCENTE");
+        try (Workbook libro = WorkbookFactory.create(new ByteArrayInputStream(archivo))) {
+            assertThat(libro.getSheetAt(0).getRow(1).getCell(0).getStringCellValue())
+                    .isEqualTo("CARRERA: Ingeniería en Sistemas");
+        }
     }
 
     private ClaseProgramada clase(org.uam.sistemahorarios.entity.Docente docente) {

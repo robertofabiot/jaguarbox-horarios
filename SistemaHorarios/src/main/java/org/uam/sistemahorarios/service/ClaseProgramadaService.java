@@ -45,20 +45,18 @@ public class ClaseProgramadaService {
     private final ValidadorHorarioService validadorHorarioService;
     private final AccesoService accesoService;
     private final UsuarioRepository usuarioRepository;
+    private final VersionesVigentes versionesVigentes;
 
-    public List<ClaseProgramada> listar(UUID horarioVersionId, UUID carreraId) {
-        if (carreraId != null) {
-            carreraRepository.findById(carreraId).ifPresent(accesoService::exigirVer);
+    /** El horario de una versión: sus clases y, después, las compartidas que su carrera toma de otras. */
+    public List<ClaseProgramada> listar(UUID horarioVersionId) {
+        if (horarioVersionId == null) {
+            throw new IllegalArgumentException("Indica la versión del horario.");
         }
-        List<ClaseProgramada> clases;
-        if (horarioVersionId != null && carreraId != null) {
-            clases = claseProgramadaRepository.findDistinctByHorarioVersionIdAndCarrerasId(horarioVersionId, carreraId);
-        } else if (horarioVersionId != null) {
-            clases = claseProgramadaRepository.findDistinctByHorarioVersionId(horarioVersionId);
-        } else {
-            clases = claseProgramadaRepository.findAll();
-        }
-        return clases.stream().filter(accesoService::puedeVer).toList();
+        HorarioVersion version = referenciaService.obtener(
+                horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
+        accesoService.exigirVer(version.getCarrera());
+        return versionesVigentes.clasesQueVe(
+                version.getPeriodoAcademico().getId(), version.getCarrera().getId(), version);
     }
 
     /** Obtiene una clase para mostrarla: solo si el usuario puede ver alguna de sus carreras. */
@@ -90,7 +88,8 @@ public class ClaseProgramadaService {
     @Transactional
     public ClaseProgramada crear(ClaseProgramadaRequest request) {
         ClaseProgramada clase = construir(request);
-        accesoService.exigirIncluirSuCarrera(clase);
+        accesoService.exigirEditar(clase.getHorarioVersion().getCarrera());
+        exigirCarreraDeSuVersion(clase);
         exigirEditable(clase.getHorarioVersion());
         ValidacionResultado resultado = validadorHorarioService.validarAsignacion(clase, null);
         if (!resultado.valido()) {
@@ -110,15 +109,16 @@ public class ClaseProgramadaService {
             throw new IllegalArgumentException("No se puede desbloquear una clase bloqueada desde este endpoint.");
         }
         ClaseProgramada actualizada = construir(request);
+        if (!actualizada.getHorarioVersion().getId().equals(existente.getHorarioVersion().getId())) {
+            throw new IllegalArgumentException("Una clase no cambia de versión.");
+        }
         actualizada.setId(existente.getId());
-        accesoService.exigirIncluirSuCarrera(actualizada);
-        exigirEditable(actualizada.getHorarioVersion());
+        exigirCarreraDeSuVersion(actualizada);
         ValidacionResultado resultado = validadorHorarioService.validarAsignacion(actualizada, id);
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
         }
 
-        existente.setHorarioVersion(actualizada.getHorarioVersion());
         existente.setDocente(actualizada.getDocente());
         existente.setMateria(actualizada.getMateria());
         existente.setCarreras(actualizada.getCarreras());
@@ -163,6 +163,15 @@ public class ClaseProgramadaService {
         bloqueoDeVersion(version).ifPresent(mensaje -> {
             throw new ReglaHorarioException(List.of(mensaje));
         });
+    }
+
+    /** La carrera de la versión es la dueña de la clase: tiene que estar entre las que la toman. */
+    private static void exigirCarreraDeSuVersion(ClaseProgramada clase) {
+        Carrera duena = clase.getHorarioVersion().getCarrera();
+        if (clase.getCarreras().stream().noneMatch(carrera -> carrera.getId().equals(duena.getId()))) {
+            throw new IllegalArgumentException(
+                    "La clase debe incluir " + duena.descripcionCorta() + ", que es la carrera de su versión.");
+        }
     }
 
     private ClaseProgramada construir(ClaseProgramadaRequest request) {

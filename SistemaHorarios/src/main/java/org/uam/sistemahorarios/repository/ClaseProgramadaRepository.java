@@ -31,18 +31,6 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             "horarioVersion.periodoAcademico",
             "horarioVersion.carrera"
     })
-    List<ClaseProgramada> findDistinctByHorarioVersionIdAndCarrerasId(UUID horarioVersionId, UUID carreraId);
-
-    @EntityGraph(attributePaths = {
-            "sesiones",
-            "docente",
-            "materia",
-            "carreras",
-            "horarioVersion",
-            "horarioVersion.usuario",
-            "horarioVersion.periodoAcademico",
-            "horarioVersion.carrera"
-    })
     List<ClaseProgramada> findDistinctByHorarioVersionIdAndDocenteId(UUID horarioVersionId, UUID docenteId);
 
     /** Clases de otras carreras dueñas que la carrera también toma, en cualquier versión del período. */

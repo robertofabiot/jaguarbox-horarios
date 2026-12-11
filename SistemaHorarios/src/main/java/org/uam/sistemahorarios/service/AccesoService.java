@@ -65,17 +65,6 @@ public class AccesoService {
     }
 
     /**
-     * La clase debe incluir al menos un semestre de la carrera del coordinador.
-     */
-    public void exigirIncluirSuCarrera(ClaseProgramada clase) {
-        usuario().ifPresent(usuario -> {
-            if (clase.getCarreras().stream().noneMatch(carrera -> esDeSuCarrera(usuario, carrera))) {
-                throw new AccessDeniedException("La clase debe incluir al menos un semestre de tu carrera.");
-            }
-        });
-    }
-
-    /**
      * Una clase solo de la carrera del coordinador la edita él. Una clase compartida con otras
      * carreras la edita solo quien la creó; si no se sabe quién (clases anteriores), cualquier
      * coordinador de una de sus carreras.
