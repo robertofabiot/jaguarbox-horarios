@@ -89,6 +89,32 @@ class CuentasIntegrationTest extends PruebaConSesion {
     }
 
     @Test
+    void alEditarSinContrasenaSeConservaLaAnterior() throws Exception {
+        String admin = tokenAdmin();
+        String correo = correoUnico("editable");
+        String id = crearCuenta(admin, correo, "COORDINADOR", ",\"codigoCarrera\":\"SIS\"");
+
+        mockMvc.perform(con(put("/api/usuarios/" + id), admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombreCompleto\":\"Nombre nuevo\",\"correo\":\"" + correo
+                                + "\",\"rol\":\"COORDINADOR\",\"codigoCarrera\":\"IND\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombreCompleto").value("Nombre nuevo"))
+                .andExpect(jsonPath("$.codigoCarrera").value("IND"));
+        login(correo, CLAVE).andExpect(status().isOk());
+    }
+
+    @Test
+    void alCrearUnaCuentaLaContrasenaEsObligatoria() throws Exception {
+        mockMvc.perform(con(post("/api/usuarios"), tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombreCompleto\":\"Sin clave\",\"correo\":\"" + correoUnico("sin-clave")
+                                + "\",\"rol\":\"COORDINADOR\",\"codigoCarrera\":\"SIS\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalles[0]").value("La contraseña inicial es obligatoria."));
+    }
+
+    @Test
     void soloElAdministradorAdministraCuentas() throws Exception {
         String id = crearCuenta(tokenAdmin(), correoUnico("ajena"), "COORDINADOR", ",\"codigoCarrera\":\"IND\"");
 

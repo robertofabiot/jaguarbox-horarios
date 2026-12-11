@@ -41,6 +41,9 @@ public class UsuarioService {
         if (usuarioRepository.existsByCorreoIgnoreCase(request.correo())) {
             throw new IllegalArgumentException("Ya existe un usuario con ese correo.");
         }
+        if (request.password() == null || request.password().isBlank()) {
+            throw new IllegalArgumentException("La contraseña inicial es obligatoria.");
+        }
         Usuario usuario = new Usuario();
         aplicar(usuario, request, true);
         return usuarioRepository.save(usuario);
