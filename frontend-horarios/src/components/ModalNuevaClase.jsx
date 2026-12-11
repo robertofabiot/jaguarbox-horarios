@@ -22,6 +22,7 @@ function initialClassForm(initialData, clase, carreraId, opciones) {
       grupo: clase?.grupo ?? 1,
       modalidad: clase?.modalidad ?? opciones('modalidades')[0]?.valor,
       fija: clase?.fija ?? false,
+      justificacionBloqueo: clase?.justificacionBloqueo ?? '',
       sesiones,
     },
     compartida: adicionales.length > 0,
@@ -68,6 +69,11 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
     return () => controller.abort();
   }, [formData.docenteId]);
   const bloqueosDelDocente = bloqueos.docenteId === formData.docenteId ? bloqueos.lista : [];
+  // Una sesión en un horario bloqueado del docente es una excepción: se permite con justificación.
+  const chocaConBloqueo = formData.sesiones.some(sesion => bloqueosDelDocente.some(bloqueo =>
+    bloqueo.diaSemana === sesion.dia
+      && sesion.horaInicio < bloqueo.horaFin.slice(0, 5)
+      && sesion.horaFin > bloqueo.horaInicio.slice(0, 5)));
 
   const handleAddSession = () => {
     setFormData({
@@ -109,6 +115,7 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       numeroGrupo: Number(formData.grupo) || 1,
       modalidadAsignada: formData.modalidad,
       bloqueada: formData.fija,
+      justificacionBloqueo: formData.justificacionBloqueo.trim() || null,
       sesiones: formData.sesiones.map(s => ({
         diaSemana: s.dia,
         horaInicio: s.horaInicio,
@@ -386,6 +393,25 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
               Añadir otra sesión / repetición
             </button>
           </div>
+
+          {chocaConBloqueo && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <label htmlFor="justificacion-bloqueo" className="block text-sm font-semibold text-amber-900">
+                Justificación de la excepción
+              </label>
+              <p className="mt-1 text-xs text-amber-800">
+                El docente tiene bloqueado este horario. Para asignarlo igual, explica por qué; por ejemplo, que el docente lo aceptó.
+              </p>
+              <textarea
+                id="justificacion-bloqueo"
+                rows={2}
+                maxLength={255}
+                value={formData.justificacionBloqueo}
+                onChange={e => setFormData({ ...formData, justificacionBloqueo: e.target.value })}
+                className="mt-2 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              />
+            </div>
+          )}
 
           <div className="pt-4 pb-2">
              <label className="flex items-start space-x-3 cursor-pointer group bg-slate-50/50 p-4 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors">
