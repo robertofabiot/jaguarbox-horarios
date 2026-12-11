@@ -2,6 +2,12 @@ import { apiRequest } from '../api';
 import { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
+const ERROR_DE_CONSULTA = { codigo: 'CONSULTA', mensaje: 'No se pudo validar el horario. Intenta de nuevo.' };
+
+function soloErrores(mensajes) {
+  return (mensajes ?? []).filter(mensaje => mensaje.severidad === 'ERROR');
+}
+
 export default function ModalExportacion({ isOpen, onClose, versionId, carreras, initialCarreraId, onExportSuccess }) {
   const [carreraId, setSelectedCarreraId] = useState(initialCarreraId ?? '');
   const selectedCarreraId = carreras.some(carrera => carrera.id === carreraId) ? carreraId : carreras[0]?.id ?? '';
@@ -11,81 +17,21 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
   const loading = Boolean(validationKey && validation?.key !== validationKey);
   const errores = loading ? [] : validation?.errors ?? [];
 
+  // Las reglas las aplica el backend: el mismo validador bloquea la descarga con un 409.
   useEffect(() => {
     if (!validationKey) return;
     const controller = new AbortController();
-    const options = { signal: controller.signal };
-    const checkInconsistencias = async () => {
-      try {
-        const [res, configRes] = await Promise.all([
-          apiRequest(`/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`, options),
-          apiRequest('/api/configuracion', options)
-        ]);
-        
-        if (!res.ok || !configRes.ok) throw new Error();
-        {
-          const clases = await res.json();
-          const config = await configRes.json();
-          let nuevosErrores = [];
-          
-          if (!config.periodoAcademico?.trim() || !config.fechaInicio?.trim() || !config.fechaFin?.trim()) {
-            nuevosErrores.push({
-              id: 'config_faltante',
-              materia: 'Ajustes del Sistema (Configuración)',
-              detalle: 'Faltan opciones de exportación. Ve al panel de Configuración (⚙️) y completa el Periodo Académico y las Fechas.'
-            });
-          }
-          
-          const sinDocente = clases.filter(c => !c.docente);
-          if (sinDocente.length > 0) {
-            nuevosErrores.push(...sinDocente.map(c => ({
-              id: c.id + '_docente',
-              materia: c.materia.nombre,
-              detalle: `Grupo ${c.numeroGrupo} no tiene docente asignado.`
-            })));
-          }
-
-          const grupos = {};
-          clases.forEach(c => {
-            const key = `${c.materia.id}-${c.numeroGrupo}`;
-            if (!grupos[key]) {
-              grupos[key] = {
-                materiaNombre: c.materia.nombre,
-                numeroGrupo: c.numeroGrupo,
-                horasRequeridas: c.materia.horasSemanales,
-                minutosProgramados: 0
-              };
-            }
-            c.sesiones.forEach(s => {
-              const parseTime = (timeStr) => {
-                const [h, m] = timeStr.split(':').map(Number);
-                return h * 60 + m;
-              };
-              grupos[key].minutosProgramados += parseTime(s.horaFin) - parseTime(s.horaInicio);
-            });
-          });
-
-          for (const key in grupos) {
-            const g = grupos[key];
-            const horasProgramadas = g.minutosProgramados / 60;
-            if (horasProgramadas < g.horasRequeridas) {
-              nuevosErrores.push({
-                id: key + '_horas',
-                materia: g.materiaNombre,
-                detalle: `Grupo ${g.numeroGrupo} tiene faltante de horas (Requeridas: ${g.horasRequeridas}, Programadas: ${horasProgramadas}).`
-              });
-            }
-          }
-
-          if (!controller.signal.aborted) setValidation({ key: validationKey, errors: nuevosErrores });
-        }
-      } catch {
-        if (!controller.signal.aborted) {
-          setValidation({ key: validationKey, errors: [{ id: 'consulta', materia: 'Exportación', detalle: 'No se pudo validar el horario.' }] });
-        }
-      }
-    };
-    checkInconsistencias();
+    apiRequest(`/api/exportaciones/${versionId}/validacion?carreraId=${selectedCarreraId}`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then(resultado => {
+        if (!controller.signal.aborted) setValidation({ key: validationKey, errors: soloErrores(resultado.mensajes) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setValidation({ key: validationKey, errors: [ERROR_DE_CONSULTA] });
+      });
     return () => controller.abort();
   }, [validationKey, versionId, selectedCarreraId]);
 
@@ -96,8 +42,14 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
     setDownloading(true);
     try {
       const response = await apiRequest(`/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`);
+      if (response.status === 409) {
+        // Algo cambió desde la validación: mostrar los problemas que encontró el backend.
+        const errors = soloErrores(await response.json().catch(() => []));
+        setValidation({ key: validationKey, errors: errors.length ? errors : [ERROR_DE_CONSULTA] });
+        return;
+      }
       if (!response.ok) {
-        if (response.status !== 401) alert('No se pudo descargar el horario.');
+        if (response.status !== 401) alert(response.status === 403 ? 'No tienes permiso para exportar este horario.' : 'No se pudo descargar el horario.');
         return;
       }
 
@@ -170,10 +122,9 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
               </div>
 
               <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50 p-2 space-y-2">
-                {errores.map(error => (
-                  <div key={error.id} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm flex flex-col">
-                    <span className="font-bold text-slate-700 text-sm">{error.materia}</span>
-                    <span className="text-xs text-rose-600 font-medium mt-1">{error.detalle}</span>
+                {errores.map((error, index) => (
+                  <div key={`${error.codigo}-${index}`} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
+                    <span className="text-sm text-rose-700 font-medium">{error.mensaje}</span>
                   </div>
                 ))}
               </div>

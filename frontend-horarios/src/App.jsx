@@ -1,4 +1,4 @@
-import { apiRequest, endSession, startSession } from './api';
+import { apiRequest, endSession, savedToken, startSession } from './api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
@@ -15,14 +15,63 @@ import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Calendar, X } from 'lucide-react';
 
+// Borra y falla si el backend no lo hizo (un 404 cuenta como ya borrado).
+async function deleteOrThrow(path) {
+  const response = await apiRequest(path, { method: 'DELETE' });
+  if (!response.ok && response.status !== 404) {
+    throw Object.assign(new Error('No se pudo eliminar.'), { status: response.status });
+  }
+}
+
+// Devuelve false si no hay que hacer nada más: la petición se canceló o la sesión venció.
+function reportDeleteFailure(error, what) {
+  if (error.name === 'AbortError' || error.status === 401) return false;
+  alert(error.status === 403 ? `No tienes permiso para eliminar ${what}.`
+    : error.status ? `No se pudo eliminar ${what}.` : `Error de red al eliminar ${what}.`);
+  return true;
+}
+
+function identityFrom(usuario) {
+  return { rol: usuario.rol, facultadId: usuario.facultad?.id ?? null, codigoCarrera: usuario.codigoCarrera ?? null };
+}
+
 function App() {
   const [identity, setIdentity] = useState(null);
   const [expired, setExpired] = useState(false);
+  const [restoring, setRestoring] = useState(() => Boolean(savedToken()));
 
-  function signOut(sessionExpired = false) {
+  const signOut = useCallback((sessionExpired = false) => {
     endSession();
     setIdentity(null);
     setExpired(sessionExpired);
+  }, []);
+
+  // Al recargar, retoma la sesión guardada. El rol y el ámbito se piden al backend
+  // en lugar de guardarlos, y un token vencido termina en el login.
+  useEffect(() => {
+    if (!restoring) return;
+    const controller = new AbortController();
+    startSession(savedToken(), () => signOut(true));
+    apiRequest('/api/auth/me', { signal: controller.signal })
+      .then(async response => {
+        if (response.ok) {
+          const usuario = await response.json();
+          if (!controller.signal.aborted) setIdentity(identityFrom(usuario));
+        } else if (response.status !== 401) {
+          signOut();
+        }
+      })
+      .catch(error => { if (error.name !== 'AbortError') signOut(); })
+      .finally(() => { if (!controller.signal.aborted) setRestoring(false); });
+    return () => controller.abort();
+  }, [restoring, signOut]);
+
+  if (restoring) {
+    return (
+      <main className="jaguar-login flex min-h-[100dvh] items-center justify-center bg-white">
+        <p role="status" className="text-sm text-gray-500">Cargando…</p>
+      </main>
+    );
   }
 
   if (!identity) {
@@ -327,6 +376,13 @@ function ScheduleWorkspace({ identity, onLogout }) {
     });
   };
 
+  // Tras un borrado a medias, volver a lo que de verdad quedó en el backend.
+  function reloadAfterFailedDelete() {
+    fetchMaterias();
+    fetchCarreras();
+    fetchClases(currentVersionId, selectedCarreraId);
+  }
+
   const handleDeleteDocente = async (id) => {
     try {
       const resClases = await apiRequest(`/api/clases-programadas`);
@@ -355,8 +411,10 @@ function ScheduleWorkspace({ identity, onLogout }) {
       },
       async () => {
         try {
-          await apiRequest(`/api/docentes/${id}`, { method: 'DELETE' });
-        } catch (e) { console.error(e); }
+          await deleteOrThrow(`/api/docentes/${id}`);
+        } catch (error) {
+          if (reportDeleteFailure(error, 'el docente')) fetchDocentes();
+        }
       }
     );
   };
@@ -395,10 +453,12 @@ function ScheduleWorkspace({ identity, onLogout }) {
         async () => {
           try {
             for (const clase of materiaClases) {
-              await apiRequest(`/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+              await deleteOrThrow(`/api/clases-programadas/${clase.id}`);
             }
-            await apiRequest(`/api/materias/${id}`, { method: 'DELETE' });
-          } catch (e) { console.error(e); }
+            await deleteOrThrow(`/api/materias/${id}`);
+          } catch (error) {
+            if (reportDeleteFailure(error, 'la materia y sus clases')) reloadAfterFailedDelete();
+          }
         }
       );
     } catch (e) { console.error(e); }
@@ -439,10 +499,12 @@ function ScheduleWorkspace({ identity, onLogout }) {
         async () => {
           try {
             for (const clase of carreraClases) {
-              await apiRequest(`/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+              await deleteOrThrow(`/api/clases-programadas/${clase.id}`);
             }
-            await apiRequest(`/api/carreras/${id}`, { method: 'DELETE' });
-          } catch (e) { console.error(e); }
+            await deleteOrThrow(`/api/carreras/${id}`);
+          } catch (error) {
+            if (reportDeleteFailure(error, 'la carrera y sus clases')) reloadAfterFailedDelete();
+          }
         }
       );
     } catch (e) { console.error(e); }
