@@ -214,6 +214,8 @@ function ScheduleWorkspace({ role, onLogout }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    // The catalog callbacks update state after their HTTP responses.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchVersiones(controller.signal);
     fetchMaterias(controller.signal);
     fetchDocentes(controller.signal);
@@ -225,6 +227,8 @@ function ScheduleWorkspace({ role, onLogout }) {
   const currentVersionId = currentVersion?.id;
 
   useEffect(() => {
+    // The class loader updates state after the HTTP response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchClases(currentVersionId, selectedCarreraId);
     return () => activeRequest.current?.abort();
   }, [currentVersionId, selectedCarreraId, fetchClases]);

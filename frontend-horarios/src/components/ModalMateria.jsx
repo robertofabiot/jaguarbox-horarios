@@ -1,63 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, Check, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
-export default function ModalMateria({ isOpen, onClose, initialData, onSave, onDelete }) {
-  const [formData, setFormData] = useState({
-    codigo: '',
-    nombre: '',
-    horasSemanales: 1,
-    horasTotales: 64,
-    nivelAcademico: 1,
-    modalidadTentativa: 'PRESENCIAL',
-    esIntocable: false,
-  });
-  const [initialFormData, setInitialFormData] = useState(null);
+export default function ModalMateria({ isOpen, ...props }) {
+  return isOpen ? <FormularioMateria {...props} /> : null;
+}
+
+function FormularioMateria({ onClose, initialData, onSave, onDelete }) {
+  const [initialFormData] = useState(() => ({
+    codigo: initialData?.codigo || '',
+    nombre: initialData?.nombre || '',
+    horasSemanales: initialData?.horasSemanales || 1,
+    horasTotales: initialData?.horasTotales || 64,
+    nivelAcademico: initialData?.nivelAcademico || 1,
+    modalidadTentativa: initialData?.modalidadTentativa || 'PRESENCIAL',
+    esIntocable: initialData?.esIntocable || false,
+  }));
+  const [formData, setFormData] = useState(initialFormData);
   const [showConfirm, setShowConfirm] = useState(false);
-
-  useEffect(() => {
-    if (initialData && isOpen) {
-      setFormData({
-        codigo: initialData.codigo || '',
-        nombre: initialData.nombre || '',
-        horasSemanales: initialData.horasSemanales || 1,
-        horasTotales: initialData.horasTotales || 64,
-        nivelAcademico: initialData.nivelAcademico || 1,
-        modalidadTentativa: initialData.modalidadTentativa || 'PRESENCIAL',
-        esIntocable: initialData.esIntocable || false,
-      });
-      setInitialFormData({
-        codigo: initialData.codigo || '',
-        nombre: initialData.nombre || '',
-        horasSemanales: initialData.horasSemanales || 1,
-        horasTotales: initialData.horasTotales || 64,
-        nivelAcademico: initialData.nivelAcademico || 1,
-        modalidadTentativa: initialData.modalidadTentativa || 'PRESENCIAL',
-        esIntocable: initialData.esIntocable || false,
-      });
-    } else if (isOpen) {
-      setFormData({
-        codigo: '',
-        nombre: '',
-        horasSemanales: 1,
-        horasTotales: 64,
-        nivelAcademico: 1,
-        modalidadTentativa: 'PRESENCIAL',
-        esIntocable: false,
-      });
-      setInitialFormData({
-        codigo: '',
-        nombre: '',
-        horasSemanales: 1,
-        horasTotales: 64,
-        nivelAcademico: 1,
-        modalidadTentativa: 'PRESENCIAL',
-        esIntocable: false,
-      });
-    }
-  }, [initialData, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleSave = () => {
     if (onSave) {
