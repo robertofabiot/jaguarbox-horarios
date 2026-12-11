@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.HorarioVersionRequest;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
+import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
@@ -16,6 +17,7 @@ import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
+import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
@@ -29,16 +31,29 @@ public class HorarioVersionService {
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final UsuarioRepository usuarioRepository;
     private final PeriodoAcademicoRepository periodoAcademicoRepository;
+    private final CarreraRepository carreraRepository;
     private final ExportacionRepository exportacionRepository;
     private final ReferenciaService referenciaService;
     private final UsuarioActualService usuarioActualService;
     private final AccesoService accesoService;
 
-    public List<HorarioVersion> listar(UUID periodoId) {
-        if (periodoId == null) {
-            return horarioVersionRepository.findAll();
+    /** Las versiones de las carreras que el usuario puede ver, filtradas por período y carrera-semestre. */
+    public List<HorarioVersion> listar(UUID periodoId, UUID carreraId) {
+        if (carreraId != null) {
+            accesoService.exigirVer(carrera(carreraId.toString()));
         }
-        return horarioVersionRepository.findByPeriodoAcademicoIdOrderByNumeroVersionDesc(periodoId);
+        List<HorarioVersion> versiones;
+        if (periodoId != null) {
+            versiones = horarioVersionRepository.findByPeriodoAcademicoIdOrderByNumeroVersionDesc(periodoId);
+        } else if (carreraId != null) {
+            versiones = horarioVersionRepository.findByCarreraId(carreraId);
+        } else {
+            versiones = horarioVersionRepository.findAll();
+        }
+        return versiones.stream()
+                .filter(version -> carreraId == null || version.getCarrera().getId().equals(carreraId))
+                .filter(version -> accesoService.puedeVer(version.getCarrera()))
+                .toList();
     }
 
     public HorarioVersion obtener(UUID id) {
@@ -49,6 +64,11 @@ public class HorarioVersionService {
     /** Una versión nueva empieza siempre en borrador. */
     @Transactional
     public HorarioVersion crear(HorarioVersionRequest request) {
+        if (request.carreraId() == null || request.carreraId().isBlank()) {
+            throw new IllegalArgumentException("Indica la carrera-semestre de la versión.");
+        }
+        Carrera carrera = carrera(request.carreraId());
+        accesoService.exigirEditar(carrera);
         if (request.estado() != null && request.estado() != EstadoVersion.BORRADOR) {
             throw regla("TRANSICION_INVALIDA", "Una versión nueva empieza en borrador.");
         }
@@ -58,9 +78,11 @@ public class HorarioVersionService {
         version.setUsuario(creador);
         version.setModificadoPor(creador);
         version.setPeriodoAcademico(periodo(request.periodoAcademicoId()));
+        version.setCarrera(carrera);
         version.setNumeroVersion(request.numeroVersion() != null
                 ? request.numeroVersion()
-                : horarioVersionRepository.obtenerUltimoNumeroVersion(version.getPeriodoAcademico().getId()) + 1);
+                : horarioVersionRepository.obtenerUltimoNumeroVersion(
+                        version.getPeriodoAcademico().getId(), carrera.getId()) + 1);
         version.setEstado(EstadoVersion.BORRADOR);
         version.setObservaciones(request.observaciones());
         return horarioVersionRepository.save(version);
@@ -68,11 +90,16 @@ public class HorarioVersionService {
 
     /**
      * Cambia las observaciones y, si el estado es otro, lo avanza con las mismas reglas que
-     * {@link #cambiarEstado}. El período y el número de una versión no cambian.
+     * {@link #cambiarEstado}. El período, la carrera y el número de una versión no cambian.
      */
     @Transactional
     public HorarioVersion actualizar(UUID id, HorarioVersionRequest request) {
         HorarioVersion version = obtener(id);
+        accesoService.exigirEditar(version.getCarrera());
+        if (request.carreraId() != null && !request.carreraId().isBlank()
+                && !referenciaService.uuid(request.carreraId()).equals(version.getCarrera().getId())) {
+            throw new IllegalArgumentException("Una versión no cambia de carrera.");
+        }
         if (!periodo(request.periodoAcademicoId()).getId().equals(version.getPeriodoAcademico().getId())) {
             throw new IllegalArgumentException("Una versión no cambia de período.");
         }
@@ -91,6 +118,7 @@ public class HorarioVersionService {
     @Transactional
     public HorarioVersion cambiarEstado(UUID id, EstadoVersion destino) {
         HorarioVersion version = obtener(id);
+        accesoService.exigirEditar(version.getCarrera());
         if (destino == version.getEstado()) {
             return version;
         }
@@ -121,7 +149,9 @@ public class HorarioVersionService {
     @Transactional
     public HorarioVersion duplicar(UUID id, String observaciones) {
         HorarioVersion origen = obtener(id);
-        int ultima = horarioVersionRepository.obtenerUltimoNumeroVersion(origen.getPeriodoAcademico().getId());
+        accesoService.exigirEditar(origen.getCarrera());
+        int ultima = horarioVersionRepository.obtenerUltimoNumeroVersion(
+                origen.getPeriodoAcademico().getId(), origen.getCarrera().getId());
         HorarioVersion nueva = origen.crearNuevaVersion();
         nueva.setNumeroVersion(ultima + 1);
         // Sin sesión (seguridad apagada) la copia queda a nombre del creador del origen.
@@ -161,20 +191,22 @@ public class HorarioVersionService {
 
     /**
      * Borra un borrador junto con sus clases y sesiones. Las demás versiones quedan como historial.
-     * Tampoco se borra la única versión del período, ni una que tenga clases que el usuario no puede
-     * editar: con las versiones compartidas por todas las carreras, serían clases de otro coordinador.
+     * Tampoco se borra la única versión de la carrera-semestre en el período, ni una que tenga clases
+     * que el usuario no puede editar, como las compartidas que creó otro coordinador.
      */
     @Transactional
     public void eliminar(UUID id) {
         HorarioVersion version = obtener(id);
+        accesoService.exigirEditar(version.getCarrera());
         String laVersion = "La versión " + version.getNumeroVersion();
         if (version.getEstado() != EstadoVersion.BORRADOR) {
             throw regla("VERSION_NO_BORRABLE", laVersion + " está " + version.getEstado().getFrase()
                     + ". Solo se borran las versiones en borrador.");
         }
-        if (horarioVersionRepository.countByPeriodoAcademicoId(version.getPeriodoAcademico().getId()) <= 1) {
-            throw regla("UNICA_VERSION", laVersion + " es la única de " + version.getPeriodoAcademico().getNombre()
-                    + " y no se puede borrar.");
+        if (horarioVersionRepository.countByPeriodoAcademicoIdAndCarreraId(
+                version.getPeriodoAcademico().getId(), version.getCarrera().getId()) <= 1) {
+            throw regla("UNICA_VERSION", laVersion + " es la única de " + version.getCarrera().descripcionCorta()
+                    + " en " + version.getPeriodoAcademico().getNombre() + " y no se puede borrar.");
         }
         if (exportacionRepository.existsByHorarioVersionId(id)) {
             throw regla("VERSION_CON_EXPORTACIONES", laVersion + " ya tiene exportaciones registradas y no se puede borrar.");
@@ -192,6 +224,26 @@ public class HorarioVersionService {
     }
 
     /**
+     * Crea la versión 1 en borrador de una carrera-semestre en un período, si todavía no tiene
+     * ninguna. No revisa permisos: la crea el sistema al nacer el período o la carrera.
+     */
+    @Transactional
+    public void crearVersionInicial(PeriodoAcademico periodo, Carrera carrera, Usuario creador) {
+        if (horarioVersionRepository.countByPeriodoAcademicoIdAndCarreraId(periodo.getId(), carrera.getId()) > 0) {
+            return;
+        }
+        HorarioVersion version = new HorarioVersion();
+        version.setUsuario(creador);
+        version.setModificadoPor(creador);
+        version.setPeriodoAcademico(periodo);
+        version.setCarrera(carrera);
+        version.setNumeroVersion(1);
+        version.setEstado(EstadoVersion.BORRADOR);
+        version.setObservaciones("Versión inicial");
+        horarioVersionRepository.save(version);
+    }
+
+    /**
      * Quien hace el cambio: el usuario de la sesión. Sin sesión (seguridad apagada), el usuarioId
      * que mande el cliente, si lo manda.
      */
@@ -202,6 +254,10 @@ public class HorarioVersionService {
             return sesion;
         }
         return Optional.of(referenciaService.obtener(usuarioRepository, usuarioIdSinSesion, "Usuario"));
+    }
+
+    private Carrera carrera(String carreraId) {
+        return referenciaService.obtener(carreraRepository, carreraId, "Carrera");
     }
 
     private PeriodoAcademico periodo(String periodoAcademicoId) {

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -18,9 +19,13 @@ import org.springframework.http.MediaType;
  */
 class BorradoConClasesIntegrationTest extends PruebaConSesion {
 
+    /** Un semestre distinto por prueba: al azar a veces chocaba con uno ya creado. */
+    private static final AtomicInteger SEMESTRE = new AtomicInteger(10);
+
     private String admin;
     private String coordinadorInd;
     private String carrera;
+    private int semestre;
     private String materia;
     private String docente;
     private String clase;
@@ -31,8 +36,9 @@ class BorradoConClasesIntegrationTest extends PruebaConSesion {
         coordinadorInd = sesionCoordinador("IND");
         String sufijo = String.valueOf(System.nanoTime() % 1_000_000_000L);
 
+        semestre = SEMESTRE.incrementAndGet();
         carrera = crear(coordinadorInd, "/api/carreras",
-                "{\"nombre\":\"Ingeniería Industrial\",\"codigo\":\"IND\",\"semestre\":" + (10 + System.nanoTime() % 80) + "}");
+                "{\"nombre\":\"Ingeniería Industrial\",\"codigo\":\"IND\",\"semestre\":" + semestre + "}");
         materia = crear(coordinadorInd, "/api/materias",
                 "{\"codigo\":\"B" + sufijo + "\",\"nombre\":\"Ergonomía\",\"horasSemanales\":2,\"horasTotales\":32,"
                         + "\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,\"nivelAcademico\":1}");
@@ -41,7 +47,7 @@ class BorradoConClasesIntegrationTest extends PruebaConSesion {
                         + "@uam.edu.ni\",\"telefono\":\"5555-5555\",\"ultimoGradoAcad\":\"MAESTRIA\","
                         + "\"estadoCivil\":\"SOLTERO\",\"domicilio\":\"Managua\",\"sexo\":\"FEMENINO\"}");
         clase = crear(coordinadorInd, "/api/clases-programadas",
-                "{\"horarioVersionId\":\"" + idVersionInicial() + "\",\"materiaId\":\"" + materia + "\","
+                "{\"horarioVersionId\":\"" + idVersionInicial("IND", semestre) + "\",\"materiaId\":\"" + materia + "\","
                         + "\"docenteId\":\"" + docente + "\",\"carreraIds\":[\"" + carrera + "\"],"
                         + "\"numeroGrupo\":1,\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\"SABADO\","
                         + "\"horaInicio\":\"07:00\",\"horaFin\":\"09:00\"}]}");
@@ -85,7 +91,8 @@ class BorradoConClasesIntegrationTest extends PruebaConSesion {
     }
 
     private void elListadoDeClasesSigueFuncionando() throws Exception {
-        mockMvc.perform(con(get("/api/clases-programadas"), admin)).andExpect(status().isOk());
+        mockMvc.perform(con(get("/api/clases-programadas").param("horarioVersionId", idVersionInicial("IND", 1)), admin))
+                .andExpect(status().isOk());
     }
 
     private String crear(String token, String ruta, String json) throws Exception {

@@ -112,7 +112,8 @@ class FichaDelDocenteIntegrationTest extends PruebaConSesion {
                 .andExpect(status().isOk());
         String version = JsonPath.read(mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"periodoAcademicoId\":\"" + idPeriodoActivo() + "\"}"))
+                        .content("{\"periodoAcademicoId\":\"" + idPeriodoActivo() + "\",\"carreraId\":\""
+                                + idCarrera("SIS", 1) + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.id");
 

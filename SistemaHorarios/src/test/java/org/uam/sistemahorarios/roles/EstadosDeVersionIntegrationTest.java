@@ -108,7 +108,8 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     void unaVersionNuevaEmpiezaEnBorrador() throws Exception {
         mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"estado\":\"APROBADA\"}"))
+                        .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"carreraId\":\"" + sis
+                                + "\",\"estado\":\"APROBADA\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$[0].codigo").value("TRANSICION_INVALIDA"));
     }
@@ -208,7 +209,8 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
         mockMvc.perform(con(get("/api/horario-versiones/" + version), coordinador)).andExpect(status().isNotFound());
         mockMvc.perform(con(get("/api/clases-programadas/" + clase), coordinador)).andExpect(status().isNotFound());
         assertThat(sesionClaseRepository.findByClaseProgramadaId(claseId)).isEmpty();
-        mockMvc.perform(con(get("/api/clases-programadas"), tokenAdmin())).andExpect(status().isOk());
+        mockMvc.perform(con(get("/api/clases-programadas").param("horarioVersionId", idVersionInicial()), tokenAdmin()))
+                .andExpect(status().isOk());
         mockMvc.perform(con(get("/api/horario-versiones"), tokenAdmin())).andExpect(status().isOk());
         // El número de la versión borrada no se reutiliza (la restricción única lo sigue incluyendo).
         mockMvc.perform(con(get("/api/horario-versiones/" + nuevaVersion()), coordinador))
@@ -230,8 +232,9 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"anio\":2001,\"semestre\":1,"
                         + "\"fechaInicio\":\"2001-01-08\",\"fechaFin\":\"2001-06-30\"}")));
-        // El período crea solo su versión 1.
-        String versiones = mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", periodo), coordinador))
+        // El período crea solo la versión 1 de cada carrera-semestre.
+        String versiones = mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", periodo)
+                        .param("carreraId", sis), coordinador))
                 .andReturn().getResponse().getContentAsString();
         String unica = JsonPath.read(versiones, "$[0].id");
 
@@ -241,9 +244,14 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     }
 
     @Test
-    void noSeBorraUnaVersionConClasesDeOtraCarrera() throws Exception {
-        String coordinadorInd = sesionCoordinador("IND");
-        crearClase(coordinadorInd, version, idCarrera("IND", 1), "VIERNES").andExpect(status().isOk());
+    void noSeBorraUnaVersionConClasesQueNoPuedeEditar() throws Exception {
+        // Una clase compartida solo la edita quien la creó: aquí, otro coordinador de Sistemas.
+        String otro = sesionCoordinador("SIS");
+        mockMvc.perform(con(post("/api/clases-programadas"), otro)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clase(version, sis, "VIERNES")
+                                .replace("\"" + sis + "\"]", "\"" + sis + "\",\"" + idCarrera("IND", 1) + "\"]")))
+                .andExpect(status().isOk());
 
         mockMvc.perform(con(delete("/api/horario-versiones/" + version), coordinador))
                 .andExpect(status().isConflict())
@@ -253,7 +261,8 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     private String nuevaVersion() throws Exception {
         return idDe(mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"observaciones\":\"Prueba de estados\"}")));
+                .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"carreraId\":\"" + sis
+                        + "\",\"observaciones\":\"Prueba de estados\"}")));
     }
 
     private ResultActions cambiarEstado(String id, String estado) throws Exception {
@@ -263,7 +272,7 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     }
 
     private ResultActions exportar() throws Exception {
-        return mockMvc.perform(con(get("/api/exportaciones/" + version + "/archivo").param("carreraId", sis), coordinador));
+        return mockMvc.perform(con(get("/api/exportaciones/" + version + "/archivo"), coordinador));
     }
 
     /** Un Excel como el que devuelve Sala Docente: desde la cuarta fila, la columna U trae la revisión y la V la clase. */

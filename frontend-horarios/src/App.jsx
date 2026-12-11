@@ -35,6 +35,18 @@ async function reasonsFrom(response) {
   return reasons.filter(Boolean);
 }
 
+// El backend lista las clases de una versión. Para buscar en todos los horarios se piden
+// versión por versión y se juntan: una clase compartida sale en varias y se cuenta una vez.
+async function fetchTodasLasClases() {
+  const response = await apiRequest('/api/horario-versiones');
+  if (!response.ok) return [];
+  const listas = await Promise.all((await response.json()).map(async version => {
+    const clases = await apiRequest(`/api/clases-programadas?horarioVersionId=${version.id}`);
+    return clases.ok ? clases.json() : [];
+  }));
+  return [...new Map(listas.flat().map(clase => [clase.id, clase])).values()];
+}
+
 // Devuelve false si no hay que hacer nada más: la petición se canceló o la sesión venció.
 function reportDeleteFailure(error, what) {
   if (error.name === 'AbortError' || error.status === 401) return false;
@@ -120,6 +132,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   const [versiones, setVersiones] = useState([]);
   const [periodoActivoId, setPeriodoActivoId] = useState(null);
   const periodoActivoRef = useRef(null);
+  const [periodoActivoCargado, setPeriodoActivoCargado] = useState(false);
+  const carreraRef = useRef(null);
   const [filterDocente, setFilterDocente] = useState('');
   const activeRequest = useRef(null);
   const undoTimer = useRef(null);
@@ -229,21 +243,29 @@ function ScheduleWorkspace({ identity, onLogout }) {
     } catch (error) {
       if (error.name !== 'AbortError') console.error('Error al obtener el período activo.');
       return null;
+    } finally {
+      if (!signal?.aborted) setPeriodoActivoCargado(true);
     }
   }, []);
 
-  // Las versiones más recientes primero: por año y semestre del período y luego por número.
+  // Las versiones de la carrera-semestre elegida, las más recientes primero: por año y semestre
+  // del período y luego por número.
   // irAlActivo: mostrar la versión más reciente del período activo aunque la elegida siga existiendo.
   const fetchVersiones = useCallback(async (signal, { irAlActivo = false } = {}) => {
+    if (!selectedCarreraId) {
+      setVersiones([]);
+      return;
+    }
     try {
-      const response = await apiRequest('/api/horario-versiones', { signal });
+      const response = await apiRequest(`/api/horario-versiones?carreraId=${selectedCarreraId}`, { signal });
       if (response.ok) {
         const data = await response.json();
         const sorted = data.map(version => ({ ...version, term: academicTerm(version.periodoAcademico) }))
           .sort((a, b) => b.periodoAcademico.anio - a.periodoAcademico.anio
             || b.periodoAcademico.semestre - a.periodoAcademico.semestre
             || b.numeroVersion - a.numeroVersion);
-        if (signal?.aborted) return;
+        // Si mientras tanto se eligió otra carrera, estas versiones ya no sirven.
+        if (signal?.aborted || carreraRef.current !== selectedCarreraId) return;
         setVersiones(sorted);
         setSelectedVersionId(previous => !irAlActivo && sorted.some(version => version.id === previous)
           ? previous
@@ -252,15 +274,15 @@ function ScheduleWorkspace({ identity, onLogout }) {
     } catch (error) {
       if (error.name !== 'AbortError') console.error('Error al obtener versiones.');
     }
-  }, []);
+  }, [selectedCarreraId]);
 
-  const fetchClases = useCallback(async (versionId, carreraId) => {
-    if (!versionId || !carreraId) return;
+  const fetchClases = useCallback(async versionId => {
+    if (!versionId) return;
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
     try {
-      const response = await apiRequest(`/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`, { signal: controller.signal });
+      const response = await apiRequest(`/api/clases-programadas?horarioVersionId=${versionId}`, { signal: controller.signal });
       if (response.ok) {
         const data = await response.json();
         const mappedData = data.map(c => ({
@@ -279,7 +301,12 @@ function ScheduleWorkspace({ identity, onLogout }) {
             horaFin: s.horaFin.substring(0, 5)
           })),
           docenteObj: c.docente,
-          carrerasIds: c.carreras ? c.carreras.map(cr => cr.id) : []
+          carrerasIds: c.carreras ? c.carreras.map(cr => cr.id) : [],
+          // Una clase compartida vive en la versión de su carrera dueña: en las demás es de solo lectura.
+          propia: c.horarioVersion.id === versionId,
+          carreraDuena: c.horarioVersion.carrera,
+          compartidaCon: (c.carreras || []).filter(k => k.id !== c.horarioVersion.carrera.id),
+          creadoPorNombre: c.creadoPor?.nombreCompleto ?? null
         }));
         if (!controller.signal.aborted) setClasesProgramadas(mappedData);
       }
@@ -292,12 +319,23 @@ function ScheduleWorkspace({ identity, onLogout }) {
     const controller = new AbortController();
     // The catalog callbacks update state after their HTTP responses.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchPeriodoActivo(controller.signal).then(() => fetchVersiones(controller.signal));
+    fetchPeriodoActivo(controller.signal);
     fetchMaterias(controller.signal);
     fetchDocentes(controller.signal);
     fetchCarreras(controller.signal);
     return () => controller.abort();
-  }, [fetchPeriodoActivo, fetchVersiones, fetchMaterias, fetchDocentes, fetchCarreras]);
+  }, [fetchPeriodoActivo, fetchMaterias, fetchDocentes, fetchCarreras]);
+
+  // Al elegir otra carrera-semestre se muestra su versión más reciente del período activo.
+  useEffect(() => {
+    carreraRef.current = selectedCarreraId;
+    if (!selectedCarreraId || !periodoActivoCargado) return;
+    const controller = new AbortController();
+    // The version loader updates state after the HTTP response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchVersiones(controller.signal, { irAlActivo: true });
+    return () => controller.abort();
+  }, [selectedCarreraId, periodoActivoCargado, fetchVersiones]);
 
   const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
   const currentVersionId = currentVersion?.id;
@@ -308,9 +346,9 @@ function ScheduleWorkspace({ identity, onLogout }) {
   useEffect(() => {
     // The class loader updates state after the HTTP response.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchClases(currentVersionId, selectedCarreraId);
+    fetchClases(currentVersionId);
     return () => activeRequest.current?.abort();
-  }, [currentVersionId, selectedCarreraId, fetchClases]);
+  }, [currentVersionId, fetchClases]);
 
   function selectVersion(id) {
     if (id === currentVersionId) return;
@@ -321,6 +359,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   function selectCarrera(id) {
     if (id === selectedCarreraId) return;
     setClasesProgramadas([]);
+    setVersiones([]);
+    setSelectedVersionId(null);
     setSelectedCarreraId(id);
   }
 
@@ -411,9 +451,10 @@ function ScheduleWorkspace({ identity, onLogout }) {
   };
 
   const handleDeleteClase = id => {
-    if (!window.confirm('¿Está seguro de eliminar esta clase?')) return;
     const clase = clasesProgramadas.find(current => current.id === id);
-    if (!clase) return;
+    // Una clase compartida solo la borra su carrera dueña.
+    if (!clase?.propia) return;
+    if (!window.confirm('¿Está seguro de eliminar esta clase?')) return;
 
     const request = activeRequest.current;
     const restore = () => {
@@ -452,19 +493,15 @@ function ScheduleWorkspace({ identity, onLogout }) {
   function reloadAfterFailedDelete() {
     fetchMaterias();
     fetchCarreras();
-    fetchClases(currentVersionId, selectedCarreraId);
+    fetchClases(currentVersionId);
   }
 
   const handleDeleteDocente = async (id) => {
     try {
-      const resClases = await apiRequest(`/api/clases-programadas`);
-      if (resClases.ok) {
-        const clases = await resClases.json();
-        const docenteClases = clases.filter(c => c.docente && c.docente.id === id);
-        if (docenteClases.length > 0) {
-          alert(`No se puede borrar el docente porque tiene ${docenteClases.length} clase(s) asignada(s).`);
-          return;
-        }
+      const docenteClases = (await fetchTodasLasClases()).filter(c => c.docente && c.docente.id === id);
+      if (docenteClases.length > 0) {
+        alert(`No se puede borrar el docente porque tiene ${docenteClases.length} clase(s) asignada(s).`);
+        return;
       }
     } catch (e) { console.error(e); }
 
@@ -493,12 +530,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
 
   const handleDeleteMateria = async (id) => {
     try {
-      const resClases = await apiRequest(`/api/clases-programadas`);
-      let materiaClases = [];
-      if (resClases.ok) {
-        const clases = await resClases.json();
-        materiaClases = clases.filter(c => c.materia && c.materia.id === id);
-      }
+      const materiaClases = (await fetchTodasLasClases()).filter(c => c.materia && c.materia.id === id);
 
       let confirmMsg = "¿Está seguro de eliminar esta materia?";
       if (materiaClases.length > 0) {
@@ -538,12 +570,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
 
   const handleDeleteCarrera = async (id) => {
     try {
-      const resClases = await apiRequest(`/api/clases-programadas`);
-      let carreraClases = [];
-      if (resClases.ok) {
-        const clases = await resClases.json();
-        carreraClases = clases.filter(c => c.carreras && c.carreras.some(car => car.id === id));
-      }
+      const carreraClases = (await fetchTodasLasClases()).filter(c => c.carreras && c.carreras.some(car => car.id === id));
       
       let confirmMsg = "¿Está seguro de eliminar esta carrera?";
       if (carreraClases.length > 0) {
@@ -593,7 +620,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
       if (response.ok) {
         const actualizado = await response.json();
         setDocentes(current => current.map(item => item.id === actualizado.id ? actualizado : item));
-        fetchClases(currentVersion?.id, selectedCarreraId);
+        fetchClases(currentVersion?.id);
       } else if (response.status !== 401) {
         const reasons = await reasonsFrom(response);
         alert(reasons.length ? reasons.join('\n') : 'No se pudo guardar el color.');
@@ -636,6 +663,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
   };
 
   const handleClassClick = (clase) => {
+    if (!clase.propia) return;
     setClaseSeleccionada(clase);
     setIsModalOpen(true);
   };
@@ -658,7 +686,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           carreras={visibleCareers}
           selectedCarreraId={selectedCarreraId}
           onCarreraChange={selectCarrera}
-          onImportSuccess={() => fetchClases(currentVersionId, selectedCarreraId)}
+          onImportSuccess={() => fetchClases(currentVersionId)}
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           <Sidebar 
@@ -755,7 +783,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           carreras={carreras}
           onVersionLocked={() => fetchVersiones()}
           onSave={async () => {
-            await fetchClases(currentVersion?.id, selectedCarreraId);
+            await fetchClases(currentVersion?.id);
             setIsModalOpen(false);
             setModalData(null);
             setClaseSeleccionada(null);
@@ -876,12 +904,10 @@ function ScheduleWorkspace({ identity, onLogout }) {
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
           version={currentVersion}
-          carreras={visibleCareers}
-          initialCarreraId={selectedCarreraId}
           onCloseVersion={() => handleChangeVersionState(currentVersion, 'EN_REVISION')}
           onExportSuccess={() => {
             fetchVersiones();
-            fetchClases(currentVersion?.id, selectedCarreraId);
+            fetchClases(currentVersion?.id);
           }}
         />}
 

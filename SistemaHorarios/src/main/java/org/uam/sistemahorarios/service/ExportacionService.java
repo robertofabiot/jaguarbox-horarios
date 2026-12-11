@@ -26,7 +26,6 @@ import org.uam.sistemahorarios.enums.EstadoExportacion;
 import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
-import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
@@ -41,7 +40,6 @@ public class ExportacionService {
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final ReferenciaService referenciaService;
     private final ValidadorExportacionService validadorExportacionService;
-    private final CarreraRepository carreraRepository;
     private final AccesoService accesoService;
     private final HorarioVersionService horarioVersionService;
 
@@ -60,6 +58,7 @@ public class ExportacionService {
     @Transactional
     public Exportacion registrar(ExportacionRequest request) {
         HorarioVersion version = referenciaService.obtener(horarioVersionRepository, request.horarioVersionId(), "HorarioVersion");
+        accesoService.exigirEditar(version.getCarrera());
         Exportacion exportacion = new Exportacion();
         exportacion.setHorarioVersion(version);
         exportacion.setNombreArchivo(nombreArchivo(request.nombreArchivo()));
@@ -69,21 +68,22 @@ public class ExportacionService {
         return exportacionRepository.save(exportacion);
     }
 
-    public ValidacionResultado validar(UUID horarioVersionId, UUID carreraId) {
-        carreraRepository.findById(carreraId).ifPresent(accesoService::exigirVer);
+    public ValidacionResultado validar(UUID horarioVersionId) {
         HorarioVersion version = version(horarioVersionId);
-        return validarExportacion(version, clasesDeCarrera(version, carreraId));
+        accesoService.exigirVer(version.getCarrera());
+        return validarExportacion(version, claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId()));
     }
 
     /**
-     * Genera el Excel de una carrera. Solo se exporta una versión cerrada: la primera descarga de
+     * Genera el Excel de una versión, con las clases de su carrera: las compartidas que toma de
+     * otras las exporta la dueña. Solo se exporta una versión cerrada: la primera descarga de
      * una versión en revisión la deja exportada y marca sus clases como enviadas.
      */
     @Transactional
-    public byte[] generarArchivo(UUID horarioVersionId, UUID carreraId) {
-        carreraRepository.findById(carreraId).ifPresent(accesoService::exigirEditar);
+    public byte[] generarArchivo(UUID horarioVersionId) {
         HorarioVersion version = version(horarioVersionId);
-        List<ClaseProgramada> clases = clasesDeCarrera(version, carreraId);
+        accesoService.exigirEditar(version.getCarrera());
+        List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId());
         ValidacionResultado validacion = validarExportacion(version, clases);
         if (!validacion.valido()) {
             throw new ReglaHorarioException(validacion.mensajes());
@@ -184,15 +184,7 @@ public class ExportacionService {
                 row1.createCell(i).setCellStyle(styleSubTitle);
             }
             
-            String carreraNombre = "Múltiples";
-            if (!clases.isEmpty()) {
-                carreraNombre = clases.get(0).getCarreras().stream()
-                        .filter(c -> c.getId().equals(carreraId))
-                        .findFirst()
-                        .map(org.uam.sistemahorarios.entity.Carrera::getNombre)
-                        .orElse("Múltiples");
-            }
-            row1.getCell(0).setCellValue("CARRERA: " + carreraNombre);
+            row1.getCell(0).setCellValue("CARRERA: " + version.getCarrera().getNombre());
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 5));
             
             row1.getCell(6).setCellValue("PERÍODO: " + periodo.getNombre());
@@ -322,9 +314,9 @@ public class ExportacionService {
 
             sheetCF.addConditionalFormatting(regions, ruleAprobado, ruleRechazado);
 
-            // Al exportar la versión por primera vez se envía todo lo que no está aprobado. Si ya
-            // estaba exportada (otra carrera la exportó antes, o se vuelve a descargar), solo se
-            // marcan las clases que nunca se enviaron: las rechazadas conservan la respuesta.
+            // Al exportar la versión por primera vez se envía todo lo que no está aprobado. Si se
+            // vuelve a descargar, solo se marcan las clases que nunca se enviaron: las rechazadas
+            // conservan la respuesta.
             boolean primeraExportacion = version.getEstado() == EstadoVersion.EN_REVISION;
             for (ClaseProgramada clase : clases) {
                 boolean enviar = primeraExportacion
@@ -382,13 +374,6 @@ public class ExportacionService {
         };
     }
 
-    private List<ClaseProgramada> clasesDeCarrera(HorarioVersion version, UUID carreraId) {
-        return claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())
-                .stream()
-                .filter(c -> c.getCarreras().stream().anyMatch(carrera -> carrera.getId().equals(carreraId)))
-                .collect(java.util.stream.Collectors.toList());
-    }
-
     private String nombreArchivo(String solicitado) {
         if (solicitado == null || solicitado.isBlank()) {
             return "documentoParaSalaDocente.xlsx";
@@ -410,7 +395,7 @@ public class ExportacionService {
 
                     ClaseProgramada clase = claseProgramadaRepository.findById(UUID.fromString(claseId))
                             .orElseThrow(() -> new RecursoNoEncontradoException("Clase no encontrada: " + claseId));
-                    if (clase.getCarreras().stream().noneMatch(accesoService::puedeEditar)) {
+                    if (!accesoService.puedeEditar(clase.getHorarioVersion().getCarrera())) {
                         throw new AccessDeniedException("La revisión incluye clases de una carrera que no coordinas.");
                     }
                     HorarioVersion version = clase.getHorarioVersion();

@@ -13,13 +13,19 @@ public interface HorarioVersionRepository extends JpaRepository<HorarioVersion, 
 
     /**
      * Cuenta también las versiones borradas: siguen en la tabla (borrado lógico) y la restricción
-     * única de período y número las incluye, así que su número no se vuelve a usar.
+     * única de período, carrera y número las incluye, así que su número no se vuelve a usar.
      */
-    @Query(value = "select coalesce(max(numero_version), 0) from horario_versiones where periodo_academico_id = :periodoId",
+    @Query(value = "select coalesce(max(numero_version), 0) from horario_versiones"
+            + " where periodo_academico_id = :periodoId and carrera_id = :carreraId",
             nativeQuery = true)
-    int obtenerUltimoNumeroVersion(@Param("periodoId") UUID periodoId);
+    int obtenerUltimoNumeroVersion(@Param("periodoId") UUID periodoId, @Param("carreraId") UUID carreraId);
 
-    long countByPeriodoAcademicoId(UUID periodoAcademicoId);
+    long countByPeriodoAcademicoIdAndCarreraId(UUID periodoId, UUID carreraId);
 
-    Optional<HorarioVersion> findByPeriodoAcademicoIdAndNumeroVersion(UUID periodoAcademicoId, Integer numeroVersion);
+    long countByPeriodoAcademicoId(UUID periodoId);
+
+    /** La versión vigente: la de número más alto, en cualquier estado, sin contar las borradas. */
+    Optional<HorarioVersion> findFirstByPeriodoAcademicoIdAndCarreraIdOrderByNumeroVersionDesc(UUID periodoId, UUID carreraId);
+
+    List<HorarioVersion> findByCarreraId(UUID carreraId);
 }

@@ -28,3 +28,14 @@ export function academicTerm(period) {
     semester: period?.semestre ? String(period.semestre) : '',
   };
 }
+
+// Con quién se comparte una clase y quién la creó. Vacío si la ve una sola carrera.
+export function textoCompartida(clase) {
+  if (clase.compartidaCon.length === 0) return '';
+  const nombres = [...new Set(clase.compartidaCon.map(carrera => carrera.nombre))];
+  const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0];
+  const origen = clase.creadoPorNombre
+    ? `creada por ${clase.creadoPorNombre} (${clase.carreraDuena.nombre})`
+    : `de ${clase.carreraDuena.nombre}`;
+  return `Compartida con ${lista} · ${origen}`;
+}

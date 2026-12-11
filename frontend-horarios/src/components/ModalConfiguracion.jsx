@@ -105,6 +105,28 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
     }
   }
 
+  async function deletePeriod() {
+    const periodo = periodos.find(item => item.id === periodoElegidoId);
+    if (!periodo) return;
+    if (!window.confirm(`¿Borrar el período ${periodo.nombre}? También se borran sus versiones 1, que deben estar vacías. Si algún horario ya tiene clases o versiones nuevas, no se borrará.`)) return;
+    setPeriodoError('');
+    setWorkingPeriod(true);
+    try {
+      const res = await apiRequest(`/api/periodos-academicos/${periodo.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        await reloadPeriods();
+        setPeriodoElegidoId(config.periodoActivo?.id ?? '');
+        await onPeriodsChanged?.();
+      } else if (res.status !== 401) {
+        setPeriodoError((await errorMessages(res)).join(' ') || 'No se pudo borrar el período.');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') setPeriodoError('Error de red al borrar el período.');
+    } finally {
+      setWorkingPeriod(false);
+    }
+  }
+
   async function createPeriod(event) {
     event.preventDefault();
     setPeriodoError('');
@@ -244,11 +266,21 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
                       <select id="periodo-activo" value={periodoElegidoId} onChange={e => setPeriodoElegidoId(e.target.value)} className={INPUT_CLASS}>
                         {periodos.map(periodo => <option key={periodo.id} value={periodo.id}>{describePeriod(periodo)}</option>)}
                       </select>
-                      <button type="button" onClick={useAsActivePeriod}
-                        disabled={workingPeriod || !periodoElegidoId || periodoElegidoId === config.periodoActivo?.id}
-                        className="px-3 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm disabled:opacity-50">
-                        Usar como período activo
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={useAsActivePeriod}
+                          disabled={workingPeriod || !periodoElegidoId || periodoElegidoId === config.periodoActivo?.id}
+                          className="px-3 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm disabled:opacity-50">
+                          Usar como período activo
+                        </button>
+                        <button type="button" onClick={deletePeriod}
+                          disabled={workingPeriod || !periodoElegidoId || periodoElegidoId === config.periodoActivo?.id}
+                          className="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors disabled:opacity-50">
+                          Borrar período
+                        </button>
+                      </div>
+                      {periodoElegidoId && periodoElegidoId === config.periodoActivo?.id && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">El período activo no se puede borrar.</p>
+                      )}
                     </div>
                     <form onSubmit={createPeriod} className="space-y-3">
                       <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">Nuevo período</h4>

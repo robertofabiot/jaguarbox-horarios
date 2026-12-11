@@ -8,13 +8,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.PeriodoAcademicoRequest;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
+import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.Usuario;
-import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
+import org.uam.sistemahorarios.repository.CarreraRepository;
+import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
+import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.PeriodoAcademicoRepository;
 import org.uam.sistemahorarios.repository.UsuarioRepository;
@@ -27,6 +30,10 @@ public class PeriodoAcademicoService {
     private final ConfiguracionService configuracionService;
     private final UsuarioActualService usuarioActualService;
     private final UsuarioRepository usuarioRepository;
+    private final CarreraRepository carreraRepository;
+    private final HorarioVersionService horarioVersionService;
+    private final ClaseProgramadaRepository claseProgramadaRepository;
+    private final ExportacionRepository exportacionRepository;
 
     public List<PeriodoAcademico> listar() {
         return periodoAcademicoRepository.findAll().stream()
@@ -48,7 +55,7 @@ public class PeriodoAcademicoService {
         return activo;
     }
 
-    /** Al crear un período nace su versión 1 en borrador: sin ella, nadie tendría dónde armar el horario. */
+    /** Al crear un período nace la versión 1 de cada carrera-semestre */
     @Transactional
     public PeriodoAcademico crear(PeriodoAcademicoRequest request) {
         validarFechas(request);
@@ -69,14 +76,9 @@ public class PeriodoAcademicoService {
                 .or(() -> usuarioRepository.findFirstByRolOrderByFechaCreacionAsc(Rol.ADMINISTRADOR))
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No hay un administrador para registrar la versión inicial."));
-        HorarioVersion version = new HorarioVersion();
-        version.setUsuario(creador);
-        version.setModificadoPor(creador);
-        version.setPeriodoAcademico(periodo);
-        version.setNumeroVersion(1);
-        version.setEstado(EstadoVersion.BORRADOR);
-        version.setObservaciones("Versión inicial del período");
-        horarioVersionRepository.save(version);
+        for (Carrera carrera : carreraRepository.findAll()) {
+            horarioVersionService.crearVersionInicial(periodo, carrera, creador);
+        }
         return periodo;
     }
 
@@ -93,6 +95,10 @@ public class PeriodoAcademicoService {
         return periodoAcademicoRepository.save(periodo);
     }
 
+    /**
+     * Borra un período creado por error, junto con las versiones 1 que nacieron con él. El activo no se
+     * borra, ni uno que ya tenga trabajo: una versión 2 o posterior, clases o exportaciones.
+     */
     @Transactional
     public void eliminar(UUID id) {
         PeriodoAcademico periodo = obtener(id);
@@ -100,11 +106,33 @@ public class PeriodoAcademicoService {
         if (activo != null && activo.getId().equals(id)) {
             throw regla("PERIODO_ACTIVO", "No se puede borrar el período activo.");
         }
-        if (horarioVersionRepository.countByPeriodoAcademicoId(id) > 0) {
-            throw regla("PERIODO_CON_VERSIONES",
-                    periodo.getNombre() + " tiene versiones del horario y no se puede borrar.");
+        List<HorarioVersion> versiones = horarioVersionRepository.findByPeriodoAcademicoIdOrderByNumeroVersionDesc(id);
+        List<String> conTrabajo = versiones.stream()
+                .filter(this::tieneTrabajo)
+                .map(version -> version.getCarrera().descripcionCorta())
+                .distinct()
+                .sorted()
+                .toList();
+        if (!conTrabajo.isEmpty()) {
+            throw regla("PERIODO_CON_VERSIONES", periodo.getNombre() + " ya tiene trabajo en los horarios de "
+                    + enumerar(conTrabajo) + ". Solo se borra un período cuyas versiones 1 están vacías.");
         }
+        horarioVersionRepository.deleteAll(versiones);
         periodoAcademicoRepository.delete(periodo);
+    }
+
+    private boolean tieneTrabajo(HorarioVersion version) {
+        return version.getNumeroVersion() != 1
+                || claseProgramadaRepository.countByHorarioVersionId(version.getId()) > 0
+                || exportacionRepository.existsByHorarioVersionId(version.getId());
+    }
+
+    /** "A", "A y B", "A, B y C". */
+    private static String enumerar(List<String> nombres) {
+        int ultimo = nombres.size() - 1;
+        return ultimo == 0
+                ? nombres.get(0)
+                : String.join(", ", nombres.subList(0, ultimo)) + " y " + nombres.get(ultimo);
     }
 
     private static void validarFechas(PeriodoAcademicoRequest request) {

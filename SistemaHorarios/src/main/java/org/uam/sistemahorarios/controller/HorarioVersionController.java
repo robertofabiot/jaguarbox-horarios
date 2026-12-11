@@ -26,8 +26,11 @@ public class HorarioVersionController {
     private final HorarioVersionService horarioVersionService;
 
     @GetMapping
-    public List<HorarioVersion> listar(@RequestParam(required = false) UUID periodoId) {
-        return horarioVersionService.listar(periodoId);
+    public List<HorarioVersion> listar(
+            @RequestParam(required = false) UUID periodoId,
+            @RequestParam(required = false) UUID carreraId
+    ) {
+        return horarioVersionService.listar(periodoId, carreraId);
     }
 
     @GetMapping("/{id}")

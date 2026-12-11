@@ -66,7 +66,7 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
 
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorInd)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(clase(grupo, "MARTES", ind, sis)))
+                        .content(clase(grupo, "MARTES", sis, ind)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorSis)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -86,8 +86,10 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
                 .content(clase(grupo, "SABADO", carreras)));
     }
 
+    /** La clase va en la versión de la primera carrera, que es su dueña. */
     private String clase(int grupo, String dia, String... carreras) throws Exception {
-        return "{\"horarioVersionId\":\"" + idVersionInicial() + "\",\"materiaId\":\"" + materiaId + "\","
+        String version = idVersionInicial(carreras[0].equals(ind) ? "IND" : "SIS", 1);
+        return "{\"horarioVersionId\":\"" + version + "\",\"materiaId\":\"" + materiaId + "\","
                 + "\"carreraIds\":[\"" + String.join("\",\"", carreras) + "\"],\"numeroGrupo\":" + grupo + ","
                 + "\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\"" + dia + "\","
                 + "\"horaInicio\":\"08:00\",\"horaFin\":\"10:00\"}]}";
