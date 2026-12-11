@@ -87,6 +87,17 @@ public class DocenteService {
         return docenteRepository.save(entity);
     }
 
+    /**
+     * Cambia solo el color. Va aparte del PUT completo porque un coordinador no siempre recibe todos
+     * los datos de un docente: el PUT completo no cambia el color y esta ruta no toca nada más.
+     */
+    @Transactional
+    public Docente cambiarColor(UUID id, String color) {
+        Docente entity = obtener(id);
+        entity.setColor(color == null ? null : color.toUpperCase());
+        return conDatosVisibles(List.of(docenteRepository.save(entity))).get(0);
+    }
+
     @Transactional
     public void eliminar(UUID id) {
         Docente entity = obtener(id);
@@ -154,6 +165,7 @@ public class DocenteService {
         publico.setNombres(docente.getNombres());
         publico.setApellidos(docente.getApellidos());
         publico.setUltimoGradoAcad(docente.getUltimoGradoAcad());
+        publico.setColor(docente.getColor());
         publico.setExpDocente(null);
         publico.setExpLaboral(null);
         return publico;

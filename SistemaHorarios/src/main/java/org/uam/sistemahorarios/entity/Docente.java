@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -70,6 +71,11 @@ public class Docente extends EntidadBase {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
     private Sexo sexo;
+
+    /** Color con el que se ve en el horario, #RRGGBB. Sin color, el frontend usa uno calculado. */
+    @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "El color debe tener el formato #RRGGBB.")
+    @Column(length = 7)
+    private String color;
 
     public String getEstadoCivilParaExcel() {
         return estadoCivil == null ? "" : estadoCivil.name();

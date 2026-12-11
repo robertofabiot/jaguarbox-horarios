@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.ColorDocenteRequest;
 import org.uam.sistemahorarios.entity.Docente;
 import org.uam.sistemahorarios.service.DocenteService;
 
@@ -49,6 +50,12 @@ public class DocenteController {
     @PutMapping("/{id}")
     public Docente actualizar(@PathVariable UUID id, @Valid @RequestBody Docente request) {
         return docenteService.actualizar(id, request);
+    }
+
+    /** Cambia el color del docente. Con {"color": null} vuelve al color calculado. */
+    @PutMapping("/{id}/color")
+    public Docente cambiarColor(@PathVariable UUID id, @Valid @RequestBody ColorDocenteRequest request) {
+        return docenteService.cambiarColor(id, request.color());
     }
 
     @DeleteMapping("/{id}")
