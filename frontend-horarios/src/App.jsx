@@ -6,6 +6,7 @@ import MainGrid from './components/MainGrid';
 import LoginScreen from './components/LoginScreen';
 import ScheduleFilters from './components/ScheduleFilters';
 import { academicTerm, VERSION_STATES } from './schedule';
+import EnumsProvider from './components/EnumsProvider';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
 import ModalMateria from './components/ModalMateria';
@@ -93,7 +94,11 @@ function App() {
     }} />;
   }
 
-  return <ScheduleWorkspace identity={identity} onLogout={() => signOut()} />;
+  return (
+    <EnumsProvider>
+      <ScheduleWorkspace identity={identity} onLogout={() => signOut()} />
+    </EnumsProvider>
+  );
 }
 
 function ScheduleWorkspace({ identity, onLogout }) {
