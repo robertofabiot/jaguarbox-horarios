@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { X, Check, Briefcase, GraduationCap, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
+import { useEnums } from '../enums';
 
 export default function ModalDocente({ isOpen, ...props }) {
   return isOpen ? <FormularioDocente {...props} /> : null;
 }
 
 function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
+  const { opciones } = useEnums();
   const [initialFormData] = useState(() => ({
     nombres: initialData?.nombres || '',
     apellidos: initialData?.apellidos || '',
     correoInstitucional: initialData?.correoInstitucional || '',
     telefono: initialData?.telefono || '',
     domicilio: initialData?.domicilio || '',
-    ultimoGradoAcad: initialData?.ultimoGradoAcad || 'LICENCIATURA',
-    estadoCivil: initialData?.estadoCivil || 'SOLTERO',
-    sexo: initialData?.sexo || 'MASCULINO',
+    ultimoGradoAcad: initialData?.ultimoGradoAcad || opciones('gradosAcademicos')[0]?.valor,
+    estadoCivil: initialData?.estadoCivil || opciones('estadosCiviles')[0]?.valor,
+    sexo: initialData?.sexo || opciones('sexos')[0]?.valor,
     expDocente: initialData?.expDocente || 0,
     expLaboral: initialData?.expLaboral || 0,
   }));
@@ -120,8 +122,7 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
                 onChange={e => setFormData({...formData, sexo: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
               >
-                <option value="MASCULINO">Masculino</option>
-                <option value="FEMENINO">Femenino</option>
+                {opciones('sexos').map(opcion => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
               </select>
             </div>
 
@@ -148,10 +149,7 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
                 onChange={e => setFormData({...formData, ultimoGradoAcad: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
               >
-                <option value="LICENCIATURA">Licenciatura</option>
-                <option value="INGENIERIA">Ingeniería</option>
-                <option value="MAESTRIA">Maestría</option>
-                <option value="DOCTORADO">Doctorado</option>
+                {opciones('gradosAcademicos').map(opcion => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
               </select>
             </div>
 
@@ -163,10 +161,7 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
                 onChange={e => setFormData({...formData, estadoCivil: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
               >
-                <option value="SOLTERO">Soltero(a)</option>
-                <option value="CASADO">Casado(a)</option>
-                <option value="DIVORCIADO">Divorciado(a)</option>
-                <option value="VIUDO">Viudo(a)</option>
+                {opciones('estadosCiviles').map(opcion => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
               </select>
             </div>
 

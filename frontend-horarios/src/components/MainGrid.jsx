@@ -1,21 +1,28 @@
 import { useState } from 'react';
 import { X, Plus, CalendarX, Trash2 } from 'lucide-react';
 import DroppableCell from './DroppableCell';
-import { HOUR_HEIGHT, teacherColor, VERSION_STATES } from '../schedule';
+import { BRAND, HOUR_HEIGHT, teacherColor, VERSION_COLORS } from '../schedule';
+import { useEnums } from '../enums';
 
-const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+// Colores de cada estado de clase en el bloque agrupado: presentación, no datos del backend.
+const CLASS_STATE_STYLES = {
+  APROBADO: { background: 'bg-[#CCF1CC]', text: 'text-emerald-900' },
+  RECHAZADO: { background: 'bg-[#D32F2F]', text: 'text-white' },
+  ENVIADO: { background: 'bg-[#66D19B]', text: 'text-emerald-900' },
+  MODIFICADO: { background: 'bg-[#004A9A]', text: 'text-white' },
+};
+const DEFAULT_CLASS_STYLE = { background: 'bg-[#009CA9]', text: 'text-white' };
 const DEFAULT_START_HOUR = 7;
 const DEFAULT_END_HOUR = 22;
-const SHORT_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-function classPreview(clase, session, state) {
+function classPreview(clase, session, versionLabel, claseLabel) {
   const lines = [
     clase.materia.nombre,
     clase.docente,
     `${session.horaInicio} – ${session.horaFin} · Grupo ${clase.grupo} · ${clase.modalidad}`,
     clase.aula && `Aula: ${clase.aula}`,
-    `Versión: ${state.label}`,
-    clase.estado && `Clase: ${clase.estado.toLowerCase()}`,
+    `Versión: ${versionLabel}`,
+    clase.estado && `Clase: ${claseLabel.toLowerCase()}`,
     clase.estado === 'RECHAZADO' && clase.observaciones && `Observaciones: ${clase.observaciones}`,
   ];
   return lines.filter(Boolean).join('\n');
@@ -29,7 +36,12 @@ function textColor(hex) {
 export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteClass, version, docenteId, colors, canSchedule = true }) {
   const [activePopover, setActivePopover] = useState(null);
   const [preview, setPreview] = useState(null);
-  const state = VERSION_STATES[version?.estado] ?? VERSION_STATES.BORRADOR;
+  const { opciones, etiqueta } = useEnums();
+  const dias = opciones('diasSemana');
+  const state = {
+    label: etiqueta('estadosVersion', version?.estado ?? 'BORRADOR'),
+    color: VERSION_COLORS[version?.estado] ?? BRAND,
+  };
   const today = (new Date().getDay() + 6) % 7;
   const sessions = clases.flatMap(clase => clase.sesiones);
   const firstHour = Math.min(DEFAULT_START_HOUR, ...sessions.map(session => Number(session.horaInicio.slice(0, 2))));
@@ -48,7 +60,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
   function showPreview(event, session) {
     const rect = event.currentTarget.getBoundingClientRect();
     setPreview({
-      text: classPreview(session.clase, session.sesion, state),
+      text: classPreview(session.clase, session.sesion, state.label, etiqueta('estadosClase', session.clase.estado)),
       left: Math.max(8, Math.min(rect.left, window.innerWidth - 248)),
       top: Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 192)),
     });
@@ -59,9 +71,9 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
       <div className="min-w-[680px]">
         <div className="sticky top-0 z-[25] flex shrink-0 border-b border-gray-200 bg-white" style={{ borderTop: `3px solid ${state.color}` }}>
           <div className="w-16 shrink-0 border-r border-gray-100" />
-          {DAYS.map((day, index) => (
-            <div key={day} className="flex-1 py-2.5 text-center text-xs font-bold uppercase tracking-widest text-gray-500">
-              <span title={day} className={`rounded-lg px-2 py-1 ${today === index ? 'bg-[#009ca9] text-white' : ''}`}>{SHORT_DAYS[index]}</span>
+          {dias.map((day, index) => (
+            <div key={day.valor} className="flex-1 py-2.5 text-center text-xs font-bold uppercase tracking-widest text-gray-500">
+              <span title={day.etiqueta} className={`rounded-lg px-2 py-1 ${today === index ? 'bg-[#009ca9] text-white' : ''}`}>{day.etiqueta.slice(0, 3)}</span>
             </div>
           ))}
         </div>
@@ -74,12 +86,12 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
             ))}
           </div>
           <div className="relative flex flex-1">
-            {DAYS.map((day, index) => (
-              <div key={day} className={`relative flex-1 border-r border-gray-100 last:border-r-0 ${today === index ? 'bg-[#009ca9]/[0.035]' : ''}`}>
+            {dias.map((day, index) => (
+              <div key={day.valor} className={`relative flex-1 border-r border-gray-100 last:border-r-0 ${today === index ? 'bg-[#009ca9]/[0.035]' : ''}`}>
                 {hours.map(hour => {
                   const time = `${String(hour).padStart(2, '0')}:00`;
-                  const cellId = `${day}-${time}`;
-                  return <DroppableCell key={cellId} id={cellId} disabled={!canSchedule} onClick={() => onCellClick(day, time)} />;
+                  const cellId = `${day.valor}-${time}`;
+                  return <DroppableCell key={cellId} id={cellId} label={`${day.etiqueta} ${time}`} disabled={!canSchedule} onClick={() => onCellClick(day.valor, time)} />;
                 })}
               </div>
             ))}
@@ -95,7 +107,8 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
 
              {/* Overlaid Classes Container */}
              <div className="absolute inset-0 pointer-events-none flex">
-               {DAYS.map(day => {
+               {dias.map((dayOption, dayIndex) => {
+                 const day = dayOption.valor;
                  // 1. Extraer y aplanar sesiones para el día
                  const daySessions = [];
                  (clases || []).forEach(clase => {
@@ -208,7 +221,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                             <div 
                               className="flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg bg-[#009ca9] p-2 text-left text-white shadow-sm transition-opacity hover:brightness-95"
                               style={{ opacity: group.sessions.every(session => isDimmed(session.clase)) ? 0.2 : 1 }}
-                              title={group.sessions.map(session => classPreview(session.clase, session.sesion, state)).join("\n\n")}
+                              title={group.sessions.map(session => classPreview(session.clase, session.sesion, state.label, etiqueta('estadosClase', session.clase.estado))).join("\n\n")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setActivePopover(activePopover === groupId ? null : groupId);
@@ -225,7 +238,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                             {/* Popover */}
                             {activePopover === groupId && (
                                <div 
-                                 className={`absolute ${DAYS.indexOf(day) >= 3 ? "right-[calc(100%+0.5rem)]" : "left-[calc(100%+0.5rem)]"} top-0 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-[100] flex flex-col transition-colors`}
+                                 className={`absolute ${dayIndex >= 3 ? "right-[calc(100%+0.5rem)]" : "left-[calc(100%+0.5rem)]"} top-0 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-[100] flex flex-col transition-colors`}
                                  onClick={e => e.stopPropagation()}
                                >
                                  <div className="p-3 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 rounded-t-xl transition-colors">
@@ -236,28 +249,11 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                  </div>
                                  <div className="p-2 flex-1 space-y-2 bg-white dark:bg-slate-800 transition-colors">
                                     {group.sessions.map((s, i) => {
-                                       let pCustomBg;
-                                       let pCustomText;
-                                       
-                                       if (s.clase.fija) {
-                                         pCustomBg = 'bg-slate-700';
-                                         pCustomText = 'text-slate-200';
-                                       } else if (s.clase.estado === 'APROBADO') {
-                                         pCustomBg = 'bg-[#CCF1CC]';
-                                         pCustomText = 'text-emerald-900';
-                                       } else if (s.clase.estado === 'RECHAZADO') {
-                                         pCustomBg = 'bg-[#D32F2F]';
-                                         pCustomText = 'text-white';
-                                       } else if (s.clase.estado === 'ENVIADO') {
-                                         pCustomBg = 'bg-[#66D19B]';
-                                         pCustomText = 'text-emerald-900';
-                                       } else if (s.clase.estado === 'MODIFICADO') {
-                                         pCustomBg = 'bg-[#004A9A]';
-                                         pCustomText = 'text-white';
-                                       } else {
-                                         pCustomBg = 'bg-[#009CA9]';
-                                         pCustomText = 'text-white';
-                                       }
+                                       const classStyle = s.clase.fija
+                                         ? { background: 'bg-slate-700', text: 'text-slate-200' }
+                                         : CLASS_STATE_STYLES[s.clase.estado] ?? DEFAULT_CLASS_STYLE;
+                                       const pCustomBg = classStyle.background;
+                                       const pCustomText = classStyle.text;
 
                                        return (
                                          <div 

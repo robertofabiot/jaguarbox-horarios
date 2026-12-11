@@ -1,12 +1,12 @@
 export const BRAND = '#009CA9';
 export const HOUR_HEIGHT = 64;
 
-export const VERSION_STATES = {
-  BORRADOR: { label: 'Borrador', color: BRAND },
-  EN_REVISION: { label: 'En revisión', color: '#66D19B' },
-  EXPORTADA: { label: 'Exportada', color: '#52B788' },
-  APROBADA: { label: 'Aprobada', color: '#CCF1CC' },
-  RECHAZADA: { label: 'Rechazada', color: '#D32F2F' },
+export const VERSION_COLORS = {
+  BORRADOR: BRAND,
+  EN_REVISION: '#66D19B',
+  EXPORTADA: '#52B788',
+  APROBADA: '#CCF1CC',
+  RECHAZADA: '#D32F2F',
 };
 
 const TEACHER_COLORS = [BRAND, '#F0A500', '#52B788', '#6C63FF', '#E63946', '#457B9D'];

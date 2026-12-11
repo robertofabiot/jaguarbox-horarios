@@ -1,5 +1,5 @@
 import { X, Copy, Trash2 } from 'lucide-react';
-import { VERSION_STATES } from '../schedule';
+import { useEnums } from '../enums';
 
 // Qué hace cada paso, según el estado al que lleva. Los pasos permitidos los da el backend
 // (estadosSiguientes); a Exportada se llega al descargar el Excel, no con un botón.
@@ -27,6 +27,7 @@ const STATUS_CLASSES = {
 };
 
 export default function PanelVersiones({ isOpen, onClose, versiones, selectedVersionId, onClonarVersion, onUpdateVersion, onChangeState, onDeleteVersion, onSelectVersion, canEdit }) {
+  const { etiqueta } = useEnums();
   if (!isOpen) return null;
 
   return (
@@ -70,7 +71,7 @@ export default function PanelVersiones({ isOpen, onClose, versiones, selectedVer
                       {isCurrent && <span className="ml-2 text-[10px] bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded font-bold">ACTUAL</span>}
                     </h3>
                     <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider border ${STATUS_CLASSES[v.estado] ?? 'bg-slate-100 text-slate-800 border-slate-200'}`}>
-                      {VERSION_STATES[v.estado]?.label ?? v.estado}
+                      {etiqueta('estadosVersion', v.estado)}
                     </span>
                   </div>
                   <textarea

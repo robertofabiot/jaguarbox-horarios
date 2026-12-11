@@ -1,7 +1,9 @@
 import { useDraggable } from '@dnd-kit/core';
 import { GripVertical } from 'lucide-react';
+import { useEnums } from '../enums';
 
 export default function DraggableSubjectCard({ materia, onEdit, canDrag }) {
+  const { etiqueta } = useEnums();
   const { attributes, listeners, setNodeRef } = useDraggable({ id: materia.id, disabled: !canDrag });
 
   return (
@@ -17,7 +19,7 @@ export default function DraggableSubjectCard({ materia, onEdit, canDrag }) {
         <p className="text-xs font-semibold leading-snug">{materia.nombre}</p>
       </button>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="rounded-full bg-[#009ca9]/10 px-2 py-0.5 text-[9px] font-semibold text-[#007b85]">{materia.modalidadTentativa}</span>
+        <span className="rounded-full bg-[#009ca9]/10 px-2 py-0.5 text-[9px] font-semibold text-[#007b85]">{etiqueta('modalidades', materia.modalidadTentativa)}</span>
         {materia.esIntocable && <span className="rounded bg-[#1a2b33] px-1.5 py-0.5 text-[8px] font-bold text-white">FIJO</span>}
       </div>
     </div>
