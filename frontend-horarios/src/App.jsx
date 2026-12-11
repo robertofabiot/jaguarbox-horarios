@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import { apiRequest, endSession, startSession } from './api';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
 import MainGrid from './components/MainGrid';
+import LoginScreen from './components/LoginScreen';
+import ScheduleFilters from './components/ScheduleFilters';
+import { academicTerm } from './schedule';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
 import ModalMateria from './components/ModalMateria';
@@ -11,17 +15,46 @@ import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Calendar, X } from 'lucide-react';
 
-
-
-
-
 function App() {
+  const [identity, setIdentity] = useState(null);
+  const [expired, setExpired] = useState(false);
+
+  function signOut(sessionExpired = false) {
+    endSession();
+    setIdentity(null);
+    setExpired(sessionExpired);
+  }
+
+  if (!identity) {
+    return <LoginScreen expired={expired} onLogin={(token, userIdentity) => {
+      startSession(token, () => signOut(true));
+      setExpired(false);
+      setIdentity(userIdentity);
+    }} />;
+  }
+
+  return <ScheduleWorkspace identity={identity} onLogout={() => signOut()} />;
+}
+
+function ScheduleWorkspace({ identity, onLogout }) {
+  const { rol: role, facultadId, codigoCarrera } = identity;
+  const hasScheduleAccess = useCallback(carrera => {
+    if (role === 'COORDINADOR') return Boolean(codigoCarrera && carrera.codigo?.toUpperCase() === codigoCarrera.toUpperCase());
+    if (role === 'DECANO') return Boolean(facultadId && carrera.facultad?.id === facultadId);
+    return role === 'ADMINISTRADOR';
+  }, [role, codigoCarrera, facultadId]);
+  const canSchedule = role === 'COORDINADOR';
+  const canEdit = role === 'COORDINADOR' || role === 'ADMINISTRADOR';
   const [materias, setMaterias] = useState([]);
   const [clasesProgramadas, setClasesProgramadas] = useState([]);
   const [docentes, setDocentes] = useState([]);
   const [carreras, setCarreras] = useState([]);
   const [selectedCarreraId, setSelectedCarreraId] = useState(null);
   const [versiones, setVersiones] = useState([]);
+  const [filterDocente, setFilterDocente] = useState('');
+  const [teacherColors, setTeacherColors] = useState({});
+  const activeRequest = useRef(null);
+  const undoTimer = useRef(null);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null); 
@@ -51,6 +84,7 @@ function App() {
       onCommit();
       setActiveToast(current => current?.id === id ? null : current);
     }, 5000);
+    undoTimer.current = timerId;
     setActiveToast({ id, message, onUndo, onCommit, timerId });
   };
 
@@ -62,80 +96,86 @@ function App() {
     }
   };
   
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+
   const [activeDragId, setActiveDragId] = useState(null);
   const [selectedVersionId, setSelectedVersionId] = useState(null);
 
-  const fetchMaterias = async () => {
+  const fetchMaterias = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/materias');
+      const response = await apiRequest('/api/materias', { signal });
       if (response.ok) {
         const data = await response.json();
+        if (signal?.aborted) return;
         setMaterias(data);
       } else {
         console.error("Error al obtener materias", response.status);
       }
     } catch (error) {
-      console.error("Error de red al obtener materias:", error);
+      if (error.name !== 'AbortError') console.error("Error de red al obtener materias.");
     }
-  };
+  }, []);
 
-  const fetchDocentes = async () => {
+  const fetchDocentes = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/docentes');
+      const response = await apiRequest('/api/docentes', { signal });
       if (response.ok) {
         const data = await response.json();
+        if (signal?.aborted) return;
         setDocentes(data);
       } else {
         console.error("Error al obtener docentes", response.status);
       }
     } catch (error) {
-      console.error("Error de red al obtener docentes:", error);
+      if (error.name !== 'AbortError') console.error("Error de red al obtener docentes.");
     }
-  };
+  }, []);
 
-  const fetchCarreras = async () => {
+  const fetchCarreras = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/carreras');
+      const response = await apiRequest('/api/carreras', { signal });
       if (response.ok) {
         const data = await response.json();
+        if (signal?.aborted) return;
         setCarreras(data);
-        if (data && data.length > 0) {
-          setSelectedCarreraId(prev => {
-            const exists = data.some(c => c.id === prev);
-            return exists ? prev : data[0].id;
-          });
-        } else {
-          setSelectedCarreraId(null);
-        }
+        const permitted = data.filter(hasScheduleAccess);
+        setSelectedCarreraId(previous => permitted.some(carrera => carrera.id === previous)
+          ? previous
+          : permitted[0]?.id ?? null);
       } else {
         console.error("Error al obtener carreras", response.status);
       }
     } catch (error) {
-      console.error("Error de red al obtener carreras:", error);
+      if (error.name !== 'AbortError') console.error("Error de red al obtener carreras.");
     }
-  };
+  }, [hasScheduleAccess]);
 
-  const fetchVersiones = async () => {
+  const fetchVersiones = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/horario-versiones');
+      const response = await apiRequest('/api/horario-versiones', { signal });
       if (response.ok) {
         const data = await response.json();
         // Ordenar descendentemente por numeroVersion
-        const sorted = data.sort((a, b) => b.numeroVersion - a.numeroVersion);
+        const sorted = data.map(version => ({ ...version, term: academicTerm(version.periodoAcademico) }))
+          .sort((a, b) => b.numeroVersion - a.numeroVersion);
+        if (signal?.aborted) return;
         setVersiones(sorted);
-        if (sorted.length > 0 && !selectedVersionId) {
-          setSelectedVersionId(sorted[0].id);
-        }
+        setSelectedVersionId(previous => sorted.some(version => version.id === previous)
+          ? previous
+          : sorted[0]?.id ?? null);
       }
     } catch (error) {
-      console.error("Error al obtener versiones:", error);
+      if (error.name !== 'AbortError') console.error('Error al obtener versiones.');
     }
-  };
+  }, []);
 
-  const fetchClases = async (versionId, carreraId) => {
-    if (!versionId || !carreraId) return setClasesProgramadas([]);
+  const fetchClases = useCallback(async (versionId, carreraId) => {
+    if (!versionId || !carreraId) return;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     try {
-      const response = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`);
+      const response = await apiRequest(`/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`, { signal: controller.signal });
       if (response.ok) {
         const data = await response.json();
         const mappedData = data.map(c => ({
@@ -167,32 +207,51 @@ function App() {
           docenteObj: c.docente,
           carrerasIds: c.carreras ? c.carreras.map(cr => cr.id) : []
         }));
-        setClasesProgramadas(mappedData);
+        if (!controller.signal.aborted) setClasesProgramadas(mappedData);
       }
     } catch (error) {
-      console.error("Error al obtener clases programadas:", error);
+      if (error.name !== 'AbortError') console.error("Error al obtener clases programadas.");
     }
-  };
-
-  React.useEffect(() => {
-    fetchVersiones();
-    fetchMaterias();
-    fetchDocentes();
-    fetchCarreras();
   }, []);
 
-  const currentVersion = (versiones || []).find(v => v.id === selectedVersionId) || (versiones && versiones.length > 0 ? versiones[0] : null);
+  useEffect(() => {
+    const controller = new AbortController();
+    // The catalog callbacks update state after their HTTP responses.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchVersiones(controller.signal);
+    fetchMaterias(controller.signal);
+    fetchDocentes(controller.signal);
+    fetchCarreras(controller.signal);
+    return () => controller.abort();
+  }, [fetchVersiones, fetchMaterias, fetchDocentes, fetchCarreras]);
 
-  React.useEffect(() => {
-    if (currentVersion && selectedCarreraId) {
-      fetchClases(currentVersion.id, selectedCarreraId);
-    }
-  }, [currentVersion, selectedCarreraId]);
+  const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
+  const currentVersionId = currentVersion?.id;
+  const visibleCareers = carreras.filter(hasScheduleAccess);
+
+  useEffect(() => {
+    // The class loader updates state after the HTTP response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchClases(currentVersionId, selectedCarreraId);
+    return () => activeRequest.current?.abort();
+  }, [currentVersionId, selectedCarreraId, fetchClases]);
+
+  function selectVersion(id) {
+    if (id === currentVersionId) return;
+    setClasesProgramadas([]);
+    setSelectedVersionId(id);
+  }
+
+  function selectCarrera(id) {
+    if (id === selectedCarreraId) return;
+    setClasesProgramadas([]);
+    setSelectedCarreraId(id);
+  }
 
   const handleClonarVersion = async () => {
     if (!currentVersion) return;
     try {
-      const res = await fetch(`http://localhost:8080/api/horario-versiones/${currentVersion.id}/duplicar`, {
+      const res = await apiRequest(`/api/horario-versiones/${currentVersion.id}/duplicar`, {
         method: 'POST'
       });
       if (res.ok) {
@@ -220,7 +279,7 @@ function App() {
     };
 
     try {
-      const res = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}`, {
+      const res = await apiRequest(`/api/horario-versiones/${versionId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -237,35 +296,40 @@ function App() {
     }
   };
 
-  const handleDeleteClase = async (id) => {
-    if (!window.confirm("¿Está seguro de eliminar esta clase?")) return;
-    const clase = clasesProgramadas.find(c => c.id === id);
+  const handleDeleteClase = id => {
+    if (!window.confirm('¿Está seguro de eliminar esta clase?')) return;
+    const clase = clasesProgramadas.find(current => current.id === id);
     if (!clase) return;
-    
-    // Optimistic remove
-    setClasesProgramadas(prev => prev.filter(c => c.id !== id));
+
+    const request = activeRequest.current;
+    const restore = () => {
+      if (request !== activeRequest.current || request?.signal.aborted) return;
+      setClasesProgramadas(current => current.some(item => item.id === id) ? current : [...current, clase]);
+    };
+
+    setClasesProgramadas(current => current.filter(item => item.id !== id));
     setIsModalOpen(false);
     setModalData(null);
     setClaseSeleccionada(null);
 
-    showUndoToast(
-      "Clase eliminada.",
-      () => {
-        // Undo
-        setClasesProgramadas(prev => [...prev, clase]);
-      },
-      async () => {
-        // Commit
-        try {
-          await fetch(`http://localhost:8080/api/clases-programadas/${id}`, { method: 'DELETE' });
-        } catch (e) { console.error(e); }
+    showUndoToast('Clase eliminada.', restore, async () => {
+      try {
+        const response = await apiRequest(`/api/clases-programadas/${id}`, { method: 'DELETE' });
+        if (response.ok || response.status === 404 || response.status === 401) return;
+
+        restore();
+        alert(response.status === 403 ? 'No tienes permiso para eliminar esta clase.' : 'No se pudo eliminar la clase.');
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        restore();
+        alert('Error de red al eliminar la clase.');
       }
-    );
+    });
   };
 
   const handleDeleteDocente = async (id) => {
     try {
-      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      const resClases = await apiRequest(`/api/clases-programadas`);
       if (resClases.ok) {
         const clases = await resClases.json();
         const docenteClases = clases.filter(c => c.docente && c.docente.id === id);
@@ -291,7 +355,7 @@ function App() {
       },
       async () => {
         try {
-          await fetch(`http://localhost:8080/api/docentes/${id}`, { method: 'DELETE' });
+          await apiRequest(`/api/docentes/${id}`, { method: 'DELETE' });
         } catch (e) { console.error(e); }
       }
     );
@@ -299,7 +363,7 @@ function App() {
 
   const handleDeleteMateria = async (id) => {
     try {
-      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      const resClases = await apiRequest(`/api/clases-programadas`);
       let materiaClases = [];
       if (resClases.ok) {
         const clases = await resClases.json();
@@ -331,9 +395,9 @@ function App() {
         async () => {
           try {
             for (const clase of materiaClases) {
-              await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+              await apiRequest(`/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
             }
-            await fetch(`http://localhost:8080/api/materias/${id}`, { method: 'DELETE' });
+            await apiRequest(`/api/materias/${id}`, { method: 'DELETE' });
           } catch (e) { console.error(e); }
         }
       );
@@ -342,7 +406,7 @@ function App() {
 
   const handleDeleteCarrera = async (id) => {
     try {
-      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      const resClases = await apiRequest(`/api/clases-programadas`);
       let carreraClases = [];
       if (resClases.ok) {
         const clases = await resClases.json();
@@ -375,9 +439,9 @@ function App() {
         async () => {
           try {
             for (const clase of carreraClases) {
-              await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+              await apiRequest(`/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
             }
-            await fetch(`http://localhost:8080/api/carreras/${id}`, { method: 'DELETE' });
+            await apiRequest(`/api/carreras/${id}`, { method: 'DELETE' });
           } catch (e) { console.error(e); }
         }
       );
@@ -392,7 +456,7 @@ function App() {
     setActiveDragId(null);
     const { active, over } = event;
 
-    if (over) {
+    if (over && canSchedule) {
       // Opened modal with dropped subject and target cell info
       const materiaId = active.id;
       const targetCellId = over.id; // e.g. "Lunes-08:00"
@@ -422,21 +486,29 @@ function App() {
   };
 
   return (
-    <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex flex-col h-screen bg-white text-slate-900 font-sans selection:bg-teal-200">
+    <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveDragId(null)}>
+      <div className="jaguar-workspace selection:bg-teal-200">
         <TopBar 
           currentVersion={currentVersion}
+          canSchedule={canSchedule}
+          canEdit={canEdit}
+          onLogout={onLogout}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}
-          carreras={carreras}
+          carreras={visibleCareers}
           selectedCarreraId={selectedCarreraId}
-          onCarreraChange={setSelectedCarreraId}
+          onCarreraChange={selectCarrera}
+          onImportSuccess={() => fetchClases(currentVersionId, selectedCarreraId)}
         />
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           <Sidebar 
             materias={materias} 
             docentes={docentes}
             carreras={carreras}
+            canEdit={canEdit}
+            canSchedule={canSchedule}
+            colors={teacherColors}
+            onTeacherColor={(id, color) => setTeacherColors(current => ({ ...current, [id]: color }))}
             onAddDocente={() => {
               setDocenteSeleccionado(null);
               setIsModalDocenteOpen(true);
@@ -462,7 +534,12 @@ function App() {
               setIsModalCarreraOpen(true);
             }}
           />
-          {!selectedCarreraId ? (
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Horario">
+            <ScheduleFilters versions={versiones} version={currentVersion} onVersionChange={selectVersion}
+              docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente} colors={teacherColors}
+              onClear={() => { setFilterDocente(''); selectVersion(versiones[0]?.id); }} />
+          {!canSchedule && <p className="bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">Horario en modo solo lectura</p>}
+          {!selectedCarreraId || !currentVersionId ? (
             <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900 transition-colors">
               <div className="w-16 h-16 mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-inner">
                 <Calendar className="w-8 h-8 text-slate-400 dark:text-slate-500" />
@@ -474,11 +551,17 @@ function App() {
             </div>
           ) : (
             <MainGrid 
-              clases={clasesProgramadas} 
+              clases={clasesProgramadas}
+              version={currentVersion}
+              canSchedule={canSchedule}
+              docenteId={filterDocente}
+              colors={teacherColors}
               onCellClick={handleCellClick} 
               onClassClick={handleClassClick}
+              onDeleteClass={handleDeleteClase}
             />
           )}
+          </section>
         </div>
         
         <ModalNuevaClase 
@@ -515,11 +598,11 @@ function App() {
           onSave={async (docenteData) => {
             try {
               const url = docenteSeleccionado 
-                ? `http://localhost:8080/api/docentes/${docenteSeleccionado.id}`
-                : 'http://localhost:8080/api/docentes';
+                ? `/api/docentes/${docenteSeleccionado.id}`
+                : '/api/docentes';
               const method = docenteSeleccionado ? 'PUT' : 'POST';
 
-              const response = await fetch(url, {
+              const response = await apiRequest(url, {
                 method,
                 headers: {
                   'Content-Type': 'application/json'
@@ -547,11 +630,11 @@ function App() {
           onSave={async (materiaData) => {
             try {
               const url = materiaSeleccionada 
-                ? `http://localhost:8080/api/materias/${materiaSeleccionada.id}`
-                : 'http://localhost:8080/api/materias';
+                ? `/api/materias/${materiaSeleccionada.id}`
+                : '/api/materias';
               const method = materiaSeleccionada ? 'PUT' : 'POST';
 
-              const response = await fetch(url, {
+              const response = await apiRequest(url, {
                 method,
                 headers: {
                   'Content-Type': 'application/json'
@@ -579,11 +662,11 @@ function App() {
           onSave={async (carreraData) => {
             try {
               const url = carreraSeleccionada 
-                ? `http://localhost:8080/api/carreras/${carreraSeleccionada.id}`
-                : 'http://localhost:8080/api/carreras';
+                ? `/api/carreras/${carreraSeleccionada.id}`
+                : '/api/carreras';
               const method = carreraSeleccionada ? 'PUT' : 'POST';
 
-              const response = await fetch(url, {
+              const response = await apiRequest(url, {
                 method,
                 headers: {
                   'Content-Type': 'application/json'
@@ -609,23 +692,25 @@ function App() {
           onClose={() => setIsPanelVersionesOpen(false)}
           versiones={versiones}
           selectedVersionId={selectedVersionId}
-          onSelectVersion={setSelectedVersionId}
+          onSelectVersion={selectVersion}
+          canEdit={canSchedule}
           onClonarVersion={handleClonarVersion}
           onUpdateVersion={handleUpdateVersion}
         />
 
-        <ModalExportacion 
+        {isModalExportacionOpen && <ModalExportacion
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
           versionId={currentVersion ? currentVersion.id : null}
-          carreras={carreras}
+          carreras={visibleCareers}
+          initialCarreraId={selectedCarreraId}
           onExportSuccess={() => {
             fetchClases(currentVersion?.id, selectedCarreraId);
           }}
-        />
+        />}
 
         {activeToast && (
-          <div className="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-4 z-[300] animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto">
+          <div className="fixed bottom-6 right-6 w-96 max-w-[calc(100%-3rem)] bg-[#1a2b33] text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-4 z-[300] animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto">
             <span className="text-sm font-medium">{activeToast.message}</span>
             <div className="w-px h-4 bg-slate-700"></div>
             <button onClick={handleUndoToast} className="text-teal-400 hover:text-teal-300 text-sm font-bold transition-colors">

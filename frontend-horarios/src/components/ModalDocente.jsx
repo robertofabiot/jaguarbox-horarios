@@ -1,76 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, Check, Briefcase, GraduationCap, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
-export default function ModalDocente({ isOpen, onClose, initialData, onSave, onDelete }) {
-  const [formData, setFormData] = useState({
-    nombres: '',
-    apellidos: '',
-    correoInstitucional: '',
-    telefono: '',
-    domicilio: '',
-    ultimoGradoAcad: 'LICENCIATURA',
-    estadoCivil: 'SOLTERO',
-    sexo: 'MASCULINO',
-    expDocente: 0,
-    expLaboral: 0,});
-  const [initialFormData, setInitialFormData] = useState(null);
+export default function ModalDocente({ isOpen, ...props }) {
+  return isOpen ? <FormularioDocente {...props} /> : null;
+}
+
+function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
+  const [initialFormData] = useState(() => ({
+    nombres: initialData?.nombres || '',
+    apellidos: initialData?.apellidos || '',
+    correoInstitucional: initialData?.correoInstitucional || '',
+    telefono: initialData?.telefono || '',
+    domicilio: initialData?.domicilio || '',
+    ultimoGradoAcad: initialData?.ultimoGradoAcad || 'LICENCIATURA',
+    estadoCivil: initialData?.estadoCivil || 'SOLTERO',
+    sexo: initialData?.sexo || 'MASCULINO',
+    expDocente: initialData?.expDocente || 0,
+    expLaboral: initialData?.expLaboral || 0,
+  }));
+  const [formData, setFormData] = useState(initialFormData);
   const [showConfirm, setShowConfirm] = useState(false);
-
-  useEffect(() => {
-    if (initialData && isOpen) {
-      setFormData({
-        nombres: initialData.nombres || '',
-        apellidos: initialData.apellidos || '',
-        correoInstitucional: initialData.correoInstitucional || '',
-        telefono: initialData.telefono || '',
-        domicilio: initialData.domicilio || '',
-        ultimoGradoAcad: initialData.ultimoGradoAcad || 'LICENCIATURA',
-        estadoCivil: initialData.estadoCivil || 'SOLTERO',
-        sexo: initialData.sexo || 'MASCULINO',
-        expDocente: initialData.expDocente || 0,
-        expLaboral: initialData.expLaboral || 0,
-      });
-      setInitialFormData({
-        nombres: initialData.nombres || '',
-        apellidos: initialData.apellidos || '',
-        correoInstitucional: initialData.correoInstitucional || '',
-        telefono: initialData.telefono || '',
-        domicilio: initialData.domicilio || '',
-        ultimoGradoAcad: initialData.ultimoGradoAcad || 'LICENCIATURA',
-        estadoCivil: initialData.estadoCivil || 'SOLTERO',
-        sexo: initialData.sexo || 'MASCULINO',
-        expDocente: initialData.expDocente || 0,
-        expLaboral: initialData.expLaboral || 0,
-      });
-    } else if (isOpen) {
-      setFormData({
-        nombres: '',
-        apellidos: '',
-        correoInstitucional: '',
-        telefono: '',
-        domicilio: '',
-        ultimoGradoAcad: 'LICENCIATURA',
-        estadoCivil: 'SOLTERO',
-        sexo: 'MASCULINO',
-        expLaboral: 0,
-      });
-      setInitialFormData({
-        nombres: '',
-        apellidos: '',
-        correoInstitucional: '',
-        telefono: '',
-        domicilio: '',
-        ultimoGradoAcad: 'LICENCIATURA',
-        estadoCivil: 'SOLTERO',
-        sexo: 'MASCULINO',
-        expDocente: 0,
-        expLaboral: 0,
-      });
-    }
-  }, [initialData, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleSave = () => {
     if (onSave) {

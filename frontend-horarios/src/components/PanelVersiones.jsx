@@ -1,7 +1,6 @@
-import React from 'react';
 import { X, Copy } from 'lucide-react';
 
-export default function PanelVersiones({ isOpen, onClose, versiones, selectedVersionId, onClonarVersion, onUpdateVersion, onSelectVersion }) {
+export default function PanelVersiones({ isOpen, onClose, versiones, selectedVersionId, onClonarVersion, onUpdateVersion, onSelectVersion, canEdit }) {
   if (!isOpen) return null;
 
   const handleClonar = () => {
@@ -67,6 +66,7 @@ export default function PanelVersiones({ isOpen, onClose, versiones, selectedVer
                     </h3>
                     <select
                       value={v.estado}
+                      disabled={!canEdit}
                       onChange={(e) => onUpdateVersion(v.id, 'estado', e.target.value)}
                       className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider outline-none border focus:ring-2 focus:ring-slate-300 appearance-none cursor-pointer transition-colors ${getStatusClasses(v.estado)}`}
                     >
@@ -79,8 +79,9 @@ export default function PanelVersiones({ isOpen, onClose, versiones, selectedVer
                   </div>
                   <textarea
                     defaultValue={v.observaciones || ''}
+                    readOnly={!canEdit}
                     onBlur={(e) => {
-                      if (e.target.value !== v.observaciones) {
+                      if (canEdit && e.target.value !== (v.observaciones || '')) {
                         onUpdateVersion(v.id, 'observaciones', e.target.value);
                       }
                     }}
@@ -104,7 +105,7 @@ export default function PanelVersiones({ isOpen, onClose, versiones, selectedVer
         </div>
 
         {/* Bottom Action */}
-        <div className="p-6 border-t border-slate-100 bg-white">
+        {canEdit && <div className="p-6 border-t border-slate-100 bg-white">
           <button 
             onClick={handleClonar}
             className="w-full py-3 bg-teal-600 text-white rounded-xl hover:bg-teal-700 flex items-center justify-center text-sm font-bold transition-all shadow-md hover:shadow-lg transform hover:-translate-y-px"
@@ -112,7 +113,7 @@ export default function PanelVersiones({ isOpen, onClose, versiones, selectedVer
             <Copy className="w-4 h-4 mr-2" />
             Crear Nueva Versión (Clonar actual)
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );

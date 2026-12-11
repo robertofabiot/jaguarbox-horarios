@@ -1,0 +1,33 @@
+const API_ORIGIN = new URL(import.meta.env.VITE_API_URL || 'http://localhost:8080').origin;
+let session;
+
+export function startSession(token, onExpire) {
+  session?.controller.abort();
+  session = { token, onExpire, controller: new AbortController() };
+}
+
+export function endSession() {
+  const previous = session;
+  session = undefined;
+  previous?.controller.abort();
+}
+
+export async function apiRequest(path, options = {}) {
+  const url = new URL(path, API_ORIGIN);
+  if (url.origin !== API_ORIGIN || !url.pathname.startsWith('/api/')) {
+    throw new Error('Ruta de API no válida.');
+  }
+
+  const active = url.pathname === '/api/auth/login' ? undefined : session;
+  const headers = new Headers(options.headers);
+  if (active) headers.set('Authorization', `Bearer ${active.token}`);
+  const signal = active && options.signal
+    ? AbortSignal.any([active.controller.signal, options.signal])
+    : active?.controller.signal ?? options.signal;
+  const response = await fetch(url, { ...options, headers, signal, cache: 'no-store', redirect: 'error' });
+
+  if (response.status === 401 && active && active === session) {
+    active.onExpire();
+  }
+  return response;
+}

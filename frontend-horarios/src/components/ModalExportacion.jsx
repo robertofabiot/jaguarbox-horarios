@@ -1,28 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../api';
+import { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
-export default function ModalExportacion({ isOpen, onClose, versionId, carreras, onExportSuccess }) {
-  const [selectedCarreraId, setSelectedCarreraId] = useState('');
-  const [errores, setErrores] = useState([]);
-  const [loading, setLoading] = useState(false);
+export default function ModalExportacion({ isOpen, onClose, versionId, carreras, initialCarreraId, onExportSuccess }) {
+  const [carreraId, setSelectedCarreraId] = useState(initialCarreraId ?? '');
+  const selectedCarreraId = carreras.some(carrera => carrera.id === carreraId) ? carreraId : carreras[0]?.id ?? '';
+  const [validation, setValidation] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+  const validationKey = isOpen && versionId && selectedCarreraId ? `${versionId}/${selectedCarreraId}` : null;
+  const loading = Boolean(validationKey && validation?.key !== validationKey);
+  const errores = loading ? [] : validation?.errors ?? [];
 
   useEffect(() => {
-    if (carreras && carreras.length > 0 && !selectedCarreraId) {
-      setSelectedCarreraId(carreras[0].id);
-    }
-  }, [carreras, selectedCarreraId]);
-
-  useEffect(() => {
+    if (!validationKey) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
     const checkInconsistencias = async () => {
-      if (!isOpen || !versionId || !selectedCarreraId) return;
-      setLoading(true);
       try {
         const [res, configRes] = await Promise.all([
-          fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`),
-          fetch('http://localhost:8080/api/configuracion')
+          apiRequest(`/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`, options),
+          apiRequest('/api/configuracion', options)
         ]);
         
-        if (res.ok && configRes.ok) {
+        if (!res.ok || !configRes.ok) throw new Error();
+        {
           const clases = await res.json();
           const config = await configRes.json();
           let nuevosErrores = [];
@@ -76,32 +77,46 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
             }
           }
 
-          setErrores(nuevosErrores);
+          if (!controller.signal.aborted) setValidation({ key: validationKey, errors: nuevosErrores });
         }
-      } catch (e) {
-        console.error("Error validando clases para exportación:", e);
-      } finally {
-        setLoading(false);
+      } catch {
+        if (!controller.signal.aborted) {
+          setValidation({ key: validationKey, errors: [{ id: 'consulta', materia: 'Exportación', detalle: 'No se pudo validar el horario.' }] });
+        }
       }
     };
     checkInconsistencias();
-  }, [isOpen, versionId, selectedCarreraId]);
+    return () => controller.abort();
+  }, [validationKey, versionId, selectedCarreraId]);
 
   if (!isOpen) return null;
 
-  const handleDownload = () => {
-    if (versionId && selectedCarreraId) {
-      window.location.href = `http://localhost:8080/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`;
-      
-      // Dar un par de segundos para que el backend procese la actualización de estados a ENVIADO
-      // y luego refrescamos la interfaz del frontend
-      if (onExportSuccess) {
-        setTimeout(() => {
-          onExportSuccess();
-        }, 1500);
+  const handleDownload = async () => {
+    if (!versionId || !selectedCarreraId || downloading) return;
+    setDownloading(true);
+    try {
+      const response = await apiRequest(`/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`);
+      if (!response.ok) {
+        if (response.status !== 401) alert('No se pudo descargar el horario.');
+        return;
       }
+
+      const file = await response.blob();
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Horario-${versionId}.xlsx`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      onClose();
+      await onExportSuccess?.();
+    } catch (error) {
+      if (error.name !== 'AbortError') alert('Error de red al descargar el horario.');
+    } finally {
+      setDownloading(false);
     }
-    onClose();
   };
 
   return (
@@ -184,14 +199,14 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
           <button 
             onClick={handleDownload}
             className={`px-6 py-2.5 text-sm font-bold text-white shadow-md rounded-xl transition-all flex items-center ${
-              (!selectedCarreraId || errores.length > 0 || loading) 
+              (!selectedCarreraId || errores.length > 0 || loading || downloading)
               ? 'bg-slate-300 cursor-not-allowed shadow-none' 
               : 'bg-teal-600 hover:bg-teal-700 hover:shadow-lg transform hover:-translate-y-px'
             }`}
-            disabled={!selectedCarreraId || errores.length > 0 || loading}
+            disabled={!selectedCarreraId || errores.length > 0 || loading || downloading}
           >
             <Download className="w-4 h-4 mr-2" />
-            Confirmar y Descargar
+            {downloading ? 'Descargando…' : 'Confirmar y Descargar'}
           </button>
         </div>
 

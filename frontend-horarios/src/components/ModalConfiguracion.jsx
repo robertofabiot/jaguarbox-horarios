@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../api';
+import { useState, useEffect } from 'react';
 import { X, Settings } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
@@ -28,26 +29,33 @@ export default function ModalConfiguracion({ onClose }) {
   };
 
   useEffect(() => {
-    fetch('http://localhost:8080/api/configuracion')
-      .then(res => res.json())
+    const controller = new AbortController();
+    apiRequest('/api/configuracion', { signal: controller.signal })
+      .then(res => {
+        if (!res.ok) throw new Error();
+        return res.json();
+      })
       .then(data => {
+        if (controller.signal.aborted) return;
         setConfig(data);
         setInitialConfig(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, []);
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await fetch(`http://localhost:8080/api/configuracion`, {
+      const response = await apiRequest('/api/configuracion', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config)
       });
+      if (!response.ok) throw new Error();
       onClose();
-    } catch(e) {
+    } catch {
       alert("Error guardando configuracion");
     } finally {
       setSaving(false);
@@ -56,9 +64,10 @@ export default function ModalConfiguracion({ onClose }) {
 
   const forceCheck = async () => {
     try {
-      await fetch('http://localhost:8080/api/notificaciones/trigger', { method: 'POST' });
+      const response = await apiRequest('/api/notificaciones/trigger', { method: 'POST' });
+      if (!response.ok) throw new Error();
       alert("Chequeo forzado ejecutado. Revisa tus notificaciones (recarga si es necesario o espera unos segundos).");
-    } catch(e) {
+    } catch {
       alert("Error al forzar chequeo");
     }
   };

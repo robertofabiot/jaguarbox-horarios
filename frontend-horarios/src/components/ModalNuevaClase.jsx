@@ -1,112 +1,57 @@
-import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../api';
+import { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
-export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, currentVersion, carreraId, carreras, onSave, onDelete, onVersionCloned }) {
-  const [formData, setFormData] = useState({
-    materiaId: '',
-    docenteId: '',
-    grupo: 1,
-    modalidad: 'Presencial',
-    fija: false,
-    sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-  });
+function initialClassForm(initialData, clase, carreraId) {
+  const adicionales = (clase?.carrerasIds ?? []).filter(id => id !== carreraId);
+  const [dia = 'Lunes', horaInicio = '08:00'] = initialData?.initialCell?.split('-') ?? [];
+  const [hour, minutes] = horaInicio.split(':').map(Number);
+  const stop = Math.min(23 * 60 + 30, (hour + 2) * 60 + minutes);
+  const horaFin = `${String(Math.floor(stop / 60)).padStart(2, '0')}:${String(stop % 60).padStart(2, '0')}`;
+  const sesiones = clase?.sesiones?.length ? clase.sesiones.map(({ dia, horaInicio, horaFin }) => ({
+    dia, horaInicio, horaFin,
+  })) : [{ dia, horaInicio, horaFin }];
 
+  return {
+    form: {
+      materiaId: clase?.materia?.id ?? initialData?.materia?.id ?? '',
+      docenteId: clase?.docenteObj?.id ?? '',
+      grupo: clase?.grupo ?? 1,
+      modalidad: clase?.modalidad ?? 'Presencial',
+      fija: clase?.fija ?? false,
+      sesiones,
+    },
+    compartida: adicionales.length > 0,
+    adicionales,
+  };
+}
+
+export default function ModalNuevaClase({ isOpen, ...props }) {
+  return isOpen ? <FormularioClase {...props} /> : null;
+}
+
+function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, currentVersion, carreraId, carreras, onSave, onDelete, onVersionCloned }) {
+  const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId));
+  const [formData, setFormData] = useState(initialState.form);
+  const [esCompartida, setEsCompartida] = useState(initialState.compartida);
+  const [carrerasAdicionales, setCarrerasAdicionales] = useState(initialState.adicionales);
   const [docentes, setDocentes] = useState([]);
-  const [grupos, setGrupos] = useState([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(true);
-  
-  const [esCompartida, setEsCompartida] = useState(false);
-  const [carrerasAdicionales, setCarrerasAdicionales] = useState([]);
-  
   const [errores, setErrores] = useState([]);
   const [advertencias, setAdvertencias] = useState([]);
   const [esperandoConfirmacion, setEsperandoConfirmacion] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setLoadingCatalogos(true);
-      Promise.all([
-        fetch('http://localhost:8080/api/docentes/activos').then(res => res.json()).catch(() => []),
-        fetch('http://localhost:8080/api/grupos').then(res => res.json()).catch(() => [])
-      ])
-      .then(([docentesData, gruposData]) => {
-        setDocentes(docentesData || []);
-        setGrupos(gruposData || []);
-      })
-      .finally(() => {
-        setLoadingCatalogos(false);
-      });
-    }
-  }, [isOpen]);
-
-  const [initialState, setInitialState] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      let newForm = null;
-      let newEsCompartida = false;
-      let newCarrerasAdicionales = [];
-
-      if (claseSeleccionada) {
-        newForm = {
-          materiaId: claseSeleccionada.materia?.id || '',
-          docenteId: claseSeleccionada.docenteObj?.id || '',
-          grupo: claseSeleccionada.grupo || 1,
-          modalidad: claseSeleccionada.modalidad || 'Presencial',
-          fija: claseSeleccionada.fija || false,
-          sesiones: claseSeleccionada.sesiones?.length > 0 
-            ? claseSeleccionada.sesiones.map(s => ({ dia: s.dia, horaInicio: s.horaInicio, horaFin: s.horaFin }))
-            : [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-        };
-        const cIds = claseSeleccionada.carrerasIds || [];
-        const adicionales = cIds.filter(id => id !== carreraId);
-        newEsCompartida = adicionales.length > 0;
-        newCarrerasAdicionales = adicionales;
-      } else if (initialData) {
-        let day = 'Lunes';
-        let hour = '08:00';
-        
-        if (initialData.initialCell) {
-          const parts = initialData.initialCell.split('-');
-          if (parts.length === 2) {
-            day = parts[0];
-            hour = parts[1];
-          }
-        }
-
-        const [h, m] = hour.split(':').map(Number);
-        const endH = Math.min(22, h + 2).toString().padStart(2, '0');
-        const endM = m.toString().padStart(2, '0');
-
-        newForm = {
-          materiaId: initialData.materia?.id || '',
-          docenteId: '',
-          grupo: 1,
-          modalidad: 'Presencial',
-          fija: false,
-          sesiones: [{ dia: day, horaInicio: hour, horaFin: `${endH}:${endM}` }]
-        };
-      } else {
-        newForm = {
-          materiaId: '',
-          docenteId: '',
-          grupo: 1,
-          modalidad: 'Presencial',
-          fija: false,
-          sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-        };
-      }
-
-      setFormData(newForm);
-      setEsCompartida(newEsCompartida);
-      setCarrerasAdicionales(newCarrerasAdicionales);
-      setInitialState({ form: newForm, compartida: newEsCompartida, adicionales: newCarrerasAdicionales });
-    }
-  }, [initialData, claseSeleccionada, isOpen, carreraId]);
-
-  if (!isOpen) return null;
+    const controller = new AbortController();
+    apiRequest('/api/docentes/activos', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(data => { if (!controller.signal.aborted) setDocentes(data); })
+      .catch(() => { if (!controller.signal.aborted) setDocentes([]); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingCatalogos(false); });
+    return () => controller.abort();
+  }, []);
 
   const handleAddSession = () => {
     setFormData({
@@ -161,11 +106,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         setAdvertencias([]);
         
         const urlValidar = claseSeleccionada 
-          ? `http://localhost:8080/api/clases-programadas/${claseSeleccionada.id}/validar`
-          : 'http://localhost:8080/api/clases-programadas/validar';
+          ? `/api/clases-programadas/${claseSeleccionada.id}/validar`
+          : '/api/clases-programadas/validar';
         const methodValidar = claseSeleccionada ? 'PUT' : 'POST';
 
-        const resValidar = await fetch(urlValidar, {
+        const resValidar = await apiRequest(urlValidar, {
           method: methodValidar,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -204,14 +149,14 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
          }
          
          const obs = `Duplicada desde versión ${currentVersion?.numeroVersion || ''}. Creado para modificar clase ${selectedMateria.nombre}.`;
-         const resClone = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
+         const resClone = await apiRequest(`/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
          if (!resClone.ok) return alert("Error al crear nueva versión.");
          const nuevaVersion = await resClone.json();
          
          targetVersionId = nuevaVersion.id;
          payload.horarioVersionId = targetVersionId;
          
-         const resClases = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
+         const resClases = await apiRequest(`/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
          const clasesNuevas = await resClases.json();
          const clonedClass = clasesNuevas.find(c => c.materia.id === formData.materiaId && c.numeroGrupo === formData.grupo);
          
@@ -223,11 +168,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
       }
 
       const urlGuardar = targetClassId 
-        ? `http://localhost:8080/api/clases-programadas/${targetClassId}`
-        : 'http://localhost:8080/api/clases-programadas';
+        ? `/api/clases-programadas/${targetClassId}`
+        : '/api/clases-programadas';
       const methodGuardar = targetClassId ? 'PUT' : 'POST';
 
-      const resGuardar = await fetch(urlGuardar, {
+      const resGuardar = await apiRequest(urlGuardar, {
         method: methodGuardar,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -252,8 +197,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         }
       }
     } catch (error) {
-      console.error(error);
-      alert("Error de red");
+      if (error.name !== 'AbortError') alert("Error de red");
     }
   };
 
