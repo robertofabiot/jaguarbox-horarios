@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { X, Plus, CalendarX, Trash2 } from 'lucide-react';
+import { X, Plus, CalendarX, Trash2, Link2 } from 'lucide-react';
 import DroppableCell from './DroppableCell';
-import { BRAND, HOUR_HEIGHT, teacherColor, VERSION_COLORS } from '../schedule';
+import { BRAND, HOUR_HEIGHT, teacherColor, textoCompartida, VERSION_COLORS } from '../schedule';
 import { useEnums } from '../enums';
 
 // Colores de cada estado de clase en el bloque agrupado: presentación, no datos del backend.
@@ -12,6 +12,8 @@ const CLASS_STATE_STYLES = {
   MODIFICADO: { background: 'bg-[#004A9A]', text: 'text-white' },
 };
 const DEFAULT_CLASS_STYLE = { background: 'bg-[#009CA9]', text: 'text-white' };
+// Una clase compartida se marca con el borde, no con el color: el color sigue diciendo docente o estado.
+const SHARED_OUTLINE = { outline: '2px dashed rgba(255,255,255,0.85)', outlineOffset: '-3px' };
 const DEFAULT_START_HOUR = 7;
 const DEFAULT_END_HOUR = 22;
 
@@ -19,6 +21,7 @@ function classPreview(clase, session, { version: versionLabel, clase: claseLabel
   const lines = [
     clase.materia.nombre,
     clase.docente,
+    textoCompartida(clase),
     `${session.horaInicio} – ${session.horaFin} · Grupo ${clase.grupo} · ${modalidadLabel}`,
     clase.aula && `Aula: ${clase.aula}`,
     `Versión: ${versionLabel}`,
@@ -170,15 +173,16 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                            const clase = s.clase;
                            const fixed = clase.fija || clase.materia.esIntocable;
                            const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj);
+                           const shared = clase.compartidaCon.length > 0;
 
                            return (
                              <div key={groupId} className="group absolute left-1 right-1 z-10 transition-opacity pointer-events-auto"
                                style={{ top: top + 2, height: Math.max(height - 4, 1), opacity: isDimmed(clase) ? 0.2 : 1 }}>
                              <button
                                type="button"
-                               className="absolute inset-0 flex w-full flex-col overflow-hidden rounded-lg p-1.5 pr-5 text-left shadow-sm hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9]"
-                               style={{ backgroundColor: color, color: textColor(color) }}
-                               aria-label={`${clase.materia.nombre}, ${clase.docente}, ${s.sesion.horaInicio} a ${s.sesion.horaFin}, ${state.label}`}
+                               className={`absolute inset-0 flex w-full flex-col overflow-hidden rounded-lg p-1.5 pr-5 text-left shadow-sm hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9] ${clase.propia ? '' : 'cursor-default'}`}
+                               style={{ backgroundColor: color, color: textColor(color), ...(shared && SHARED_OUTLINE) }}
+                               aria-label={`${clase.materia.nombre}, ${clase.docente}, ${s.sesion.horaInicio} a ${s.sesion.horaFin}, ${state.label}${clase.propia ? '' : `, de ${clase.carreraDuena.nombre}, solo lectura`}`}
                                onMouseEnter={event => showPreview(event, s)}
                                onMouseLeave={() => setPreview(null)}
                                onFocus={event => showPreview(event, s)}
@@ -187,9 +191,10 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                onClick={event => {
                                  event.stopPropagation();
                                  setPreview(null);
-                                 if (canSchedule && !clase.fija) onClassClick(clase);
+                                 if (canSchedule && !clase.fija && clase.propia) onClassClick(clase);
                                }}
                              >
+                               {shared && <Link2 size={12} aria-hidden="true" className="absolute right-1 top-1" />}
                                <span className="line-clamp-2 text-[11px] font-bold leading-tight">{clase.materia.nombre}</span>
                                {height > 46 && <span className="truncate text-[10px] opacity-80">{clase.docente}</span>}
                                {height > 72 && (
@@ -199,7 +204,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                  </span>
                                )}
                              </button>
-                             {canSchedule && !fixed && (
+                             {canSchedule && !fixed && clase.propia && (
                                <button type="button" aria-label={`Eliminar ${clase.materia.nombre}`}
                                  className="absolute right-1 top-1 rounded bg-black/25 p-1 text-white opacity-0 hover:bg-black/50 focus-visible:opacity-100 group-hover:opacity-100"
                                  onClick={event => {
@@ -259,13 +264,18 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                          : CLASS_STATE_STYLES[s.clase.estado] ?? DEFAULT_CLASS_STYLE;
                                        const pCustomBg = classStyle.background;
                                        const pCustomText = classStyle.text;
+                                       const shared = s.clase.compartidaCon.length > 0;
 
                                        return (
                                          <div 
                                            key={i} 
-                                           className={`group relative rounded-lg p-2.5 border border-transparent cursor-pointer transition-colors shadow-sm ${pCustomBg} ${pCustomText} hover:opacity-90`}
+                                           className={`group relative rounded-lg p-2.5 border border-transparent ${s.clase.propia ? 'cursor-pointer' : 'cursor-default'} transition-colors shadow-sm ${pCustomBg} ${pCustomText} hover:opacity-90`}
+                                           style={shared ? SHARED_OUTLINE : undefined}
+                                           title={textoCompartida(s.clase) || undefined}
+                                           role={s.clase.propia ? undefined : 'group'}
+                                           aria-label={s.clase.propia ? undefined : `${s.clase.materia.nombre}, ${s.clase.docente}, de ${s.clase.carreraDuena.nombre}, solo lectura`}
                                            onClick={() => {
-                                             if (canSchedule && !s.clase.fija) {
+                                             if (canSchedule && !s.clase.fija && s.clase.propia) {
                                                 setActivePopover(null);
                                                 onClassClick(s.clase);
                                              }
@@ -278,7 +288,8 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                                <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-slate-900 rotate-45 border-r border-b border-slate-700"></div>
                                              </div>
                                            )}
-                                           <p className="text-xs font-bold truncate leading-tight">{s.clase.materia.nombre}</p>
+                                           {shared && <Link2 size={12} aria-hidden="true" className="absolute right-1 top-1" />}
+                                           <p className={`text-xs font-bold truncate leading-tight ${shared ? 'pr-4' : ''}`}>{s.clase.materia.nombre}</p>
                                            <p className="text-[11px] truncate mt-0.5 opacity-90">{s.clase.docente}</p>
                                            <div className="flex items-center gap-2 mt-1.5">
                                              <p className="text-[10px] font-mono inline-block px-1.5 py-0.5 rounded border border-white/20 bg-black/10">
