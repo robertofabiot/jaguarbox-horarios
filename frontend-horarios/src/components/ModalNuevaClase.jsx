@@ -31,7 +31,7 @@ export default function ModalNuevaClase({ isOpen, ...props }) {
   return isOpen ? <FormularioClase {...props} /> : null;
 }
 
-function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, currentVersion, carreraId, carreras, onSave, onDelete, onVersionCloned }) {
+function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave, onDelete, onVersionLocked }) {
   const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId));
   const [formData, setFormData] = useState(initialState.form);
   const [esCompartida, setEsCompartida] = useState(initialState.compartida);
@@ -100,6 +100,14 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       }))
     };
 
+    // Si la versión dejó de ser un borrador con el formulario abierto (por ejemplo, otro
+    // coordinador la cerró), mostrar el motivo y avisar para que la cuadrícula se bloquee.
+    const mostrarErrores = mensajes => {
+      const bloqueantes = mensajes.filter(m => m.severidad === 'ERROR');
+      setErrores(bloqueantes);
+      if (bloqueantes.some(m => m.codigo === 'VERSION_NO_EDITABLE')) onVersionLocked?.();
+    };
+
     try {
       if (!forzarGuardado) {
         setErrores([]);
@@ -119,7 +127,7 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
         if (resValidar.ok) {
           const resultado = await resValidar.json();
           if (!resultado.valido) {
-            setErrores(resultado.mensajes.filter(m => m.severidad === 'ERROR'));
+            mostrarErrores(resultado.mensajes);
             setEsperandoConfirmacion(false);
             return;
           } else if (resultado.mensajes && resultado.mensajes.length > 0) {
@@ -129,8 +137,11 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
           }
         } else {
           const errorData = await resValidar.json().catch(()=>null);
-          if (errorData && errorData.mensajes) {
-            setErrores(errorData.mensajes.filter(m => m.severidad === 'ERROR'));
+          if (Array.isArray(errorData)) {
+            mostrarErrores(errorData);
+            return;
+          } else if (errorData && errorData.mensajes) {
+            mostrarErrores(errorData.mensajes);
             return;
           } else if (errorData && errorData.detalles) {
             setErrores(errorData.detalles.map(d => ({ mensaje: d })));
@@ -140,32 +151,9 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
         }
       }
 
-      let targetClassId = claseSeleccionada ? claseSeleccionada.id : null;
-      let targetVersionId = versionId;
-
-      if (claseSeleccionada && claseSeleccionada.estado === 'APROBADO') {
-         if (!window.confirm("Esta clase está aprobada. Se creará una nueva versión del horario automáticamente para guardar esta modificación.\n\n¿Desea continuar?")) {
-             return;
-         }
-         
-         const obs = `Duplicada desde versión ${currentVersion?.numeroVersion || ''}. Creado para modificar clase ${selectedMateria.nombre}.`;
-         const resClone = await apiRequest(`/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
-         if (!resClone.ok) return alert("Error al crear nueva versión.");
-         const nuevaVersion = await resClone.json();
-         
-         targetVersionId = nuevaVersion.id;
-         payload.horarioVersionId = targetVersionId;
-         
-         const resClases = await apiRequest(`/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
-         const clasesNuevas = await resClases.json();
-         const clonedClass = clasesNuevas.find(c => c.materia.id === formData.materiaId && c.numeroGrupo === formData.grupo);
-         
-         if (clonedClass) {
-             targetClassId = clonedClass.id;
-         } else {
-             return alert("Error al encontrar la clase en la nueva versión.");
-         }
-      }
+      // Las clases solo se cambian en una versión en borrador: el backend lo exige y la
+      // cuadrícula no deja abrir este formulario en otra versión.
+      const targetClassId = claseSeleccionada ? claseSeleccionada.id : null;
 
       const urlGuardar = targetClassId 
         ? `/api/clases-programadas/${targetClassId}`
@@ -182,15 +170,13 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
         setErrores([]);
         setAdvertencias([]);
         setEsperandoConfirmacion(false);
-        
-        if (targetVersionId !== versionId && onVersionCloned) {
-            onVersionCloned(targetVersionId);
-        }
-        
-        onSave(targetVersionId);
+        onSave();
       } else {
         const errorData = await resGuardar.json().catch(()=>null);
-        if (errorData && errorData.detalles) {
+        if (Array.isArray(errorData)) {
+          mostrarErrores(errorData);
+          setEsperandoConfirmacion(false);
+        } else if (errorData && errorData.detalles) {
           alert("Error al guardar:\n" + errorData.detalles.join("\n"));
         } else {
           alert("Error al guardar: " + resGuardar.status + (errorData ? JSON.stringify(errorData) : ''));

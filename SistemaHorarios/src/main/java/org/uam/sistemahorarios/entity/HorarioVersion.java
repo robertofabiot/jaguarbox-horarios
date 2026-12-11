@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.uam.sistemahorarios.enums.EstadoVersion;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -67,7 +69,13 @@ public class HorarioVersion extends EntidadBase {
         return nuevaVersion;
     }
 
-    public void cerrarVersion() {
-        this.estado = EstadoVersion.EN_REVISION;
+    /** Si sus clases se pueden cambiar. Solo un borrador se edita. */
+    public boolean isEditable() {
+        return estado != null && estado.esEditable();
+    }
+
+    /** Estados a los que el coordinador puede pasarla, para que el frontend no repita las reglas. */
+    public List<EstadoVersion> getEstadosSiguientes() {
+        return estado == null ? List.of() : estado.siguientes();
     }
 }

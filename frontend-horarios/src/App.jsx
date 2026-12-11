@@ -5,7 +5,7 @@ import Sidebar from './components/Sidebar';
 import MainGrid from './components/MainGrid';
 import LoginScreen from './components/LoginScreen';
 import ScheduleFilters from './components/ScheduleFilters';
-import { academicTerm } from './schedule';
+import { academicTerm, VERSION_STATES } from './schedule';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
 import ModalMateria from './components/ModalMateria';
@@ -21,10 +21,16 @@ import { Calendar, X } from 'lucide-react';
 async function deleteOrThrow(path) {
   const response = await apiRequest(path, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) {
-    const body = await response.json().catch(() => null);
-    const reasons = Array.isArray(body) ? body.map(item => item.mensaje) : body?.detalles ?? [];
-    throw Object.assign(new Error('No se pudo eliminar.'), { status: response.status, reasons: reasons.filter(Boolean) });
+    throw Object.assign(new Error('No se pudo eliminar.'), { status: response.status, reasons: await reasonsFrom(response) });
   }
+}
+
+// Los motivos que da el backend al rechazar algo: una lista de mensajes (409) o los
+// detalles de un ErrorResponse.
+async function reasonsFrom(response) {
+  const body = await response.json().catch(() => null);
+  const reasons = Array.isArray(body) ? body.map(item => item.mensaje) : body?.detalles ?? [];
+  return reasons.filter(Boolean);
 }
 
 // Devuelve false si no hay que hacer nada más: la petición se canceló o la sesión venció.
@@ -282,6 +288,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
   const currentVersionId = currentVersion?.id;
   const visibleCareers = carreras.filter(hasScheduleAccess);
+  // Solo un borrador se edita: las demás versiones quedan intactas y se cambian creando una nueva.
+  const canEditSchedule = canSchedule && Boolean(currentVersion?.editable);
 
   useEffect(() => {
     // The class loader updates state after the HTTP response.
@@ -312,24 +320,24 @@ function ScheduleWorkspace({ identity, onLogout }) {
         const nuevaVersion = await res.json();
         await fetchVersiones();
         setSelectedVersionId(nuevaVersion.id);
-      } else {
-        alert("Error al duplicar versión");
+      } else if (res.status !== 401) {
+        const reasons = await reasonsFrom(res);
+        alert(reasons.length ? `No se pudo crear la versión:\n${reasons.join('\n')}` : 'Error al duplicar versión');
       }
-    } catch (e) {
-      console.error(e);
+    } catch (error) {
+      if (error.name !== 'AbortError') alert('Error de red al duplicar la versión.');
     }
   };
 
+  // Solo cambia las observaciones: el estado avanza con handleChangeVersionState.
   const handleUpdateVersion = async (versionId, field, value) => {
     const v = versiones.find(v => v.id === versionId);
-    if (!v) return;
+    if (!v || field !== 'observaciones') return;
 
     const requestBody = {
-      usuarioId: v.usuario.id,
       periodoAcademicoId: v.periodoAcademico.id,
       numeroVersion: v.numeroVersion,
-      estado: field === 'estado' ? value : v.estado,
-      observaciones: field === 'observaciones' ? value : v.observaciones
+      observaciones: value
     };
 
     try {
@@ -342,12 +350,50 @@ function ScheduleWorkspace({ identity, onLogout }) {
       });
       if (res.ok) {
         fetchVersiones();
-      } else {
+      } else if (res.status !== 401) {
         alert("Error al actualizar la versión");
       }
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const handleChangeVersionState = async (version, estado) => {
+    const nombre = `la versión ${version.numeroVersion}`;
+    const confirmations = {
+      EN_REVISION: `¿Cerrar ${nombre}? Ya no se podrá editar hasta reabrirla.`,
+      APROBADA: `¿Marcar ${nombre} como aprobada? Es definitivo: para cambiarla después habrá que crear una versión nueva.`,
+      RECHAZADA: `¿Marcar ${nombre} como rechazada? Es definitivo: para corregirla habrá que crear una versión nueva.`,
+    };
+    if (confirmations[estado] && !window.confirm(confirmations[estado])) return false;
+    try {
+      const res = await apiRequest(`/api/horario-versiones/${version.id}/estado`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado })
+      });
+      if (res.ok) {
+        await fetchVersiones();
+        return true;
+      }
+      if (res.status !== 401) {
+        const reasons = await reasonsFrom(res);
+        alert(reasons.length ? reasons.join('\n') : `No se pudo cambiar el estado de ${nombre}.`);
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') alert('Error de red al cambiar el estado de la versión.');
+    }
+    return false;
+  };
+
+  const handleDeleteVersion = async version => {
+    if (!window.confirm(`¿Eliminar la versión ${version.numeroVersion}? También se borrarán sus clases. No se puede deshacer.`)) return;
+    try {
+      await deleteOrThrow(`/api/horario-versiones/${version.id}`);
+    } catch (error) {
+      reportDeleteFailure(error, `la versión ${version.numeroVersion}`);
+    }
+    fetchVersiones();
   };
 
   const handleDeleteClase = id => {
@@ -372,6 +418,13 @@ function ScheduleWorkspace({ identity, onLogout }) {
         if (response.ok || response.status === 404 || response.status === 401) return;
 
         restore();
+        if (response.status === 409) {
+          // Por ejemplo, la versión ya no está en borrador: mostrar el motivo y bloquear la cuadrícula.
+          const reasons = await reasonsFrom(response);
+          alert(reasons.length ? `No se pudo eliminar la clase:\n${reasons.join('\n')}` : 'No se pudo eliminar la clase.');
+          fetchVersiones();
+          return;
+        }
         alert(response.status === 403 ? 'No tienes permiso para eliminar esta clase.' : 'No se pudo eliminar la clase.');
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -523,7 +576,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
     setActiveDragId(null);
     const { active, over } = event;
 
-    if (over && canSchedule) {
+    if (over && canEditSchedule) {
       // Opened modal with dropped subject and target cell info
       const materiaId = active.id;
       const targetCellId = over.id; // e.g. "Lunes-08:00"
@@ -573,7 +626,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
             docentes={docentes}
             carreras={carreras}
             canEdit={canEdit}
-            canSchedule={canSchedule}
+            canSchedule={canEditSchedule}
             colors={teacherColors}
             onTeacherColor={(id, color) => setTeacherColors(current => ({ ...current, [id]: color }))}
             onAddDocente={() => {
@@ -606,6 +659,21 @@ function ScheduleWorkspace({ identity, onLogout }) {
               docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente} colors={teacherColors}
               onClear={() => { setFilterDocente(''); selectVersion(versiones[0]?.id); }} />
           {!canSchedule && <p className="bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">Horario en modo solo lectura</p>}
+          {canSchedule && currentVersion && !currentVersion.editable && (
+            <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">
+              <span className="mr-auto">
+                La versión {currentVersion.numeroVersion} está {(VERSION_STATES[currentVersion.estado]?.label ?? currentVersion.estado).toLowerCase()}: no se puede editar.
+              </span>
+              {currentVersion.estadosSiguientes?.includes('BORRADOR') && (
+                <button type="button" className="underline hover:no-underline" onClick={() => handleChangeVersionState(currentVersion, 'BORRADOR')}>
+                  Reabrir
+                </button>
+              )}
+              <button type="button" className="underline hover:no-underline" onClick={handleClonarVersion}>
+                Crear versión nueva para editar
+              </button>
+            </div>
+          )}
           {!selectedCarreraId || !currentVersionId ? (
             <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900 transition-colors">
               <div className="w-16 h-16 mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-inner">
@@ -620,7 +688,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
             <MainGrid 
               clases={clasesProgramadas}
               version={currentVersion}
-              canSchedule={canSchedule}
+              canSchedule={canEditSchedule}
               docenteId={filterDocente}
               colors={teacherColors}
               onCellClick={handleCellClick} 
@@ -642,15 +710,11 @@ function ScheduleWorkspace({ identity, onLogout }) {
           claseSeleccionada={claseSeleccionada}
           materias={materias}
           versionId={currentVersion?.id}
-          currentVersion={currentVersion}
           carreraId={selectedCarreraId}
           carreras={carreras}
-          onVersionCloned={async (newVersionId) => {
-            await fetchVersiones();
-            setSelectedVersionId(newVersionId);
-          }}
-          onSave={async (savedVersionId) => {
-            await fetchClases(savedVersionId || currentVersion?.id, selectedCarreraId);
+          onVersionLocked={() => fetchVersiones()}
+          onSave={async () => {
+            await fetchClases(currentVersion?.id, selectedCarreraId);
             setIsModalOpen(false);
             setModalData(null);
             setClaseSeleccionada(null);
@@ -763,15 +827,19 @@ function ScheduleWorkspace({ identity, onLogout }) {
           canEdit={canSchedule}
           onClonarVersion={handleClonarVersion}
           onUpdateVersion={handleUpdateVersion}
+          onChangeState={handleChangeVersionState}
+          onDeleteVersion={handleDeleteVersion}
         />
 
         {isModalExportacionOpen && <ModalExportacion
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
-          versionId={currentVersion ? currentVersion.id : null}
+          version={currentVersion}
           carreras={visibleCareers}
           initialCarreraId={selectedCarreraId}
+          onCloseVersion={() => handleChangeVersionState(currentVersion, 'EN_REVISION')}
           onExportSuccess={() => {
+            fetchVersiones();
             fetchClases(currentVersion?.id, selectedCarreraId);
           }}
         />}

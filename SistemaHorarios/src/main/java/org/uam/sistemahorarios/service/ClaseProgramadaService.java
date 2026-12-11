@@ -1,12 +1,14 @@
 package org.uam.sistemahorarios.service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.ClaseProgramadaRequest;
 import org.uam.sistemahorarios.dto.SesionClaseRequest;
+import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
@@ -15,6 +17,7 @@ import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.EstadoClase;
+import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
@@ -72,6 +75,15 @@ public class ClaseProgramadaService {
 
     public ValidacionResultado validar(ClaseProgramadaRequest request, UUID claseExistenteId) {
         ClaseProgramada candidata = construir(request);
+        Optional<ValidacionMensaje> bloqueo = claseExistenteId == null
+                ? Optional.empty()
+                : bloqueoDeVersion(obtener(claseExistenteId).getHorarioVersion());
+        if (bloqueo.isEmpty()) {
+            bloqueo = bloqueoDeVersion(candidata.getHorarioVersion());
+        }
+        if (bloqueo.isPresent()) {
+            return new ValidacionResultado(false, List.of(bloqueo.get()));
+        }
         return validadorHorarioService.validarAsignacion(candidata, claseExistenteId);
     }
 
@@ -79,6 +91,7 @@ public class ClaseProgramadaService {
     public ClaseProgramada crear(ClaseProgramadaRequest request) {
         ClaseProgramada clase = construir(request);
         accesoService.exigirIncluirSuCarrera(clase);
+        exigirEditable(clase.getHorarioVersion());
         ValidacionResultado resultado = validadorHorarioService.validarAsignacion(clase, null);
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
@@ -92,12 +105,14 @@ public class ClaseProgramadaService {
     public ClaseProgramada actualizar(UUID id, ClaseProgramadaRequest request) {
         ClaseProgramada existente = obtener(id);
         accesoService.exigirEditar(existente);
+        exigirEditable(existente.getHorarioVersion());
         if (Boolean.TRUE.equals(existente.getBloqueada()) && !Boolean.TRUE.equals(request.bloqueada())) {
             throw new IllegalArgumentException("No se puede desbloquear una clase bloqueada desde este endpoint.");
         }
         ClaseProgramada actualizada = construir(request);
         actualizada.setId(existente.getId());
         accesoService.exigirIncluirSuCarrera(actualizada);
+        exigirEditable(actualizada.getHorarioVersion());
         ValidacionResultado resultado = validadorHorarioService.validarAsignacion(actualizada, id);
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
@@ -123,10 +138,31 @@ public class ClaseProgramadaService {
     public void eliminar(UUID id) {
         ClaseProgramada clase = obtener(id);
         accesoService.exigirEditar(clase);
+        exigirEditable(clase.getHorarioVersion());
         if (Boolean.TRUE.equals(clase.getBloqueada())) {
             throw new IllegalArgumentException("No se puede eliminar una clase bloqueada.");
         }
         claseProgramadaRepository.delete(clase);
+    }
+
+    /** Las clases solo se crean, cambian o borran en una versión en borrador. */
+    private static Optional<ValidacionMensaje> bloqueoDeVersion(HorarioVersion version) {
+        if (version.isEditable()) {
+            return Optional.empty();
+        }
+        // Una versión en revisión todavía se puede reabrir; las demás solo se corrigen con una nueva.
+        String salida = version.getEstadosSiguientes().contains(EstadoVersion.BORRADOR)
+                ? " Reábrela o crea una versión nueva para hacer cambios."
+                : " Crea una versión nueva para hacer cambios.";
+        return Optional.of(ValidacionMensaje.error("VERSION_NO_EDITABLE",
+                "La versión " + version.getNumeroVersion() + " está " + version.getEstado().getFrase()
+                        + " y sus clases ya no se cambian." + salida));
+    }
+
+    private static void exigirEditable(HorarioVersion version) {
+        bloqueoDeVersion(version).ifPresent(mensaje -> {
+            throw new ReglaHorarioException(List.of(mensaje));
+        });
     }
 
     private ClaseProgramada construir(ClaseProgramadaRequest request) {

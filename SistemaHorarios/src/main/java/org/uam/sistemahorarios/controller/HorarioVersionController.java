@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.CambioEstadoVersionRequest;
 import org.uam.sistemahorarios.dto.HorarioVersionRequest;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.service.HorarioVersionService;
@@ -47,6 +48,12 @@ public class HorarioVersionController {
     @PostMapping("/{id}/cerrar")
     public HorarioVersion cerrar(@PathVariable UUID id) {
         return horarioVersionService.cerrar(id);
+    }
+
+    /** Pasa la versión a otro estado. Responde 409 si el orden de los estados no lo permite. */
+    @PostMapping("/{id}/estado")
+    public HorarioVersion cambiarEstado(@PathVariable UUID id, @Valid @RequestBody CambioEstadoVersionRequest request) {
+        return horarioVersionService.cambiarEstado(id, request.estado());
     }
 
     @PostMapping("/{id}/duplicar")

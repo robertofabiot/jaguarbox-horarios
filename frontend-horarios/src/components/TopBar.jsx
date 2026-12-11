@@ -50,8 +50,11 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
       if (response.ok) {
         alert('Revisión importada exitosamente. Se han actualizado los estados de las clases.');
         await onImportSuccess();
-      } else {
-        alert('Error al importar la revisión.');
+      } else if (response.status !== 401) {
+        // Por ejemplo, una revisión de una versión que ya no está exportada.
+        const body = await response.json().catch(() => null);
+        const reasons = (Array.isArray(body) ? body.map(item => item.mensaje) : body?.detalles ?? []).filter(Boolean);
+        alert(reasons.length ? `No se pudo importar la revisión:\n${reasons.join('\n')}` : 'Error al importar la revisión.');
       }
     } catch {
       alert('Error de red al importar.');
