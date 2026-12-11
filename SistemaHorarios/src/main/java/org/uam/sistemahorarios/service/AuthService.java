@@ -1,6 +1,7 @@
 package org.uam.sistemahorarios.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,9 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Credenciales invalidas"));
         if (!passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
             throw new BadCredentialsException("Credenciales invalidas");
+        }
+        if (!usuario.isHabilitada()) {
+            throw new AccessDeniedException("Tu cuenta está desactivada. Pide al administrador que la active.");
         }
         return respuesta(usuario);
     }

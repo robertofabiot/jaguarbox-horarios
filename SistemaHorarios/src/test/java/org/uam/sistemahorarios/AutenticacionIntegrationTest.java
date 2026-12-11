@@ -1,6 +1,5 @@
 package org.uam.sistemahorarios;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -75,23 +74,27 @@ class AutenticacionIntegrationTest {
     }
 
     @Test
-    void elTokenDeUnUsuarioBorradoDejaDeServir() throws Exception {
+    void elTokenDeUnaCuentaDesactivadaDejaDeServir() throws Exception {
         String tokenAdmin = token("admin@uam.edu.ni", "clave-de-prueba");
         String creado = mockMvc.perform(post("/api/usuarios")
                         .header("Authorization", "Bearer " + tokenAdmin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombreCompleto\":\"Coordinadora\",\"correo\":\"borrada@uam.edu.ni\","
+                        .content("{\"nombreCompleto\":\"Coordinadora\",\"correo\":\"desactivada@uam.edu.ni\","
                                 + "\"password\":\"clave-123\",\"rol\":\"COORDINADOR\",\"codigoCarrera\":\"SIS\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(creado, "$.id");
-        String tokenBorrada = token("borrada@uam.edu.ni", "clave-123");
+        String tokenDesactivada = token("desactivada@uam.edu.ni", "clave-123");
 
-        mockMvc.perform(delete("/api/usuarios/" + id).header("Authorization", "Bearer " + tokenAdmin))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/usuarios/" + id + "/desactivar").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/carreras").header("Authorization", "Bearer " + tokenBorrada))
+        mockMvc.perform(get("/api/carreras").header("Authorization", "Bearer " + tokenDesactivada))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(login("desactivada@uam.edu.ni", "clave-123"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detalles[0]")
+                        .value("Tu cuenta está desactivada. Pide al administrador que la active."));
     }
 
     private String token(String correo, String password) throws Exception {

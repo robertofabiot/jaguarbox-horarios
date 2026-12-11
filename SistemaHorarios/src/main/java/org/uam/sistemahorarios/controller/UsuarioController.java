@@ -43,6 +43,16 @@ public class UsuarioController {
         return usuarioService.actualizar(id, request);
     }
 
+    @PostMapping("/{id}/desactivar")
+    public Usuario desactivar(@PathVariable UUID id) {
+        return usuarioService.desactivar(id);
+    }
+
+    @PostMapping("/{id}/activar")
+    public Usuario activar(@PathVariable UUID id) {
+        return usuarioService.activar(id);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
         usuarioService.eliminar(id);

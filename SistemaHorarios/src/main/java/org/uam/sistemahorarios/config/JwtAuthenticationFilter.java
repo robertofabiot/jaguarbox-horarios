@@ -34,8 +34,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Map<String, Object> payload = jwtService.validar(header.substring(7));
                 UUID usuarioId = UUID.fromString(String.valueOf(payload.get("sub")));
                 // El usuario y su rol se leen de la base: un usuario borrado o con otro rol
-                // no conserva los permisos que decía su token.
-                Optional<Usuario> usuario = usuarioRepository.findById(usuarioId);
+                // no conserva los permisos que decía su token, y una cuenta desactivada no autentica.
+                Optional<Usuario> usuario = usuarioRepository.findById(usuarioId).filter(Usuario::isHabilitada);
                 if (usuario.isPresent()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
                             usuario.get(),
