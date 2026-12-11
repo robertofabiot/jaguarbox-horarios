@@ -23,6 +23,7 @@ class FichaDelDocenteIntegrationTest extends PruebaConSesion {
     private String coordinador;
     private String docenteId;
     private String correo;
+    private String materiaId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -31,6 +32,14 @@ class FichaDelDocenteIntegrationTest extends PruebaConSesion {
         docenteId = JsonPath.read(mockMvc.perform(con(post("/api/docentes"), coordinador)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(docente("Ficha")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        materiaId = JsonPath.read(mockMvc.perform(con(post("/api/materias"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"F" + UUID.randomUUID().toString().substring(0, 8)
+                                + "\",\"nombre\":\"Materia de la ficha\",\"horasSemanales\":2,"
+                                + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
+                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
@@ -91,6 +100,40 @@ class FichaDelDocenteIntegrationTest extends PruebaConSesion {
                 .andExpect(jsonPath("$.color").value("#12AB34"));
         mockMvc.perform(con(get("/api/docentes/" + docenteId), coordinador))
                 .andExpect(jsonPath("$.color").value("#12AB34"));
+    }
+
+    @Test
+    void unaClaseQueChocaConUnBloqueoDiceQuienCuandoYPorQue() throws Exception {
+        mockMvc.perform(con(post("/api/bloqueos-docente-externo"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"docenteId\":\"" + docenteId + "\",\"diaSemana\":\"LUNES\","
+                                + "\"horaInicio\":\"08:00\",\"horaFin\":\"10:00\","
+                                + "\"carreraOrigen\":\"Ingeniería Industrial\"}"))
+                .andExpect(status().isOk());
+        String version = JsonPath.read(mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"periodoAcademicoId\":\"" + idPeriodoActivo() + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(con(post("/api/clases-programadas"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clase(version, "LUNES", "09:00", "11:00")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$[0].codigo").value("BLOQUEO_DOCENTE_EXTERNO"))
+                .andExpect(jsonPath("$[0].mensaje", containsString(
+                        "no está disponible el lunes de 08:00 a 10:00 (da clases en Ingeniería Industrial)")));
+        mockMvc.perform(con(post("/api/clases-programadas"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clase(version, "LUNES", "10:00", "12:00")))
+                .andExpect(status().isOk());
+    }
+
+    private String clase(String version, String dia, String inicio, String fin) throws Exception {
+        return "{\"horarioVersionId\":\"" + version + "\",\"materiaId\":\"" + materiaId + "\","
+                + "\"docenteId\":\"" + docenteId + "\",\"carreraIds\":[\"" + idCarrera("SIS", 1) + "\"],"
+                + "\"numeroGrupo\":1,\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\""
+                + dia + "\",\"horaInicio\":\"" + inicio + "\",\"horaFin\":\"" + fin + "\"}]}";
     }
 
     private ResultActions cambiarColor(String token, String json) throws Exception {
