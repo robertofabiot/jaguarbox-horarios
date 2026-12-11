@@ -1,7 +1,163 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { X, Check, Briefcase, GraduationCap, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 import { useEnums } from '../enums';
+import { apiRequest } from '../api';
+
+const FIELD = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300';
+
+function emptyBlock(dia) {
+  return { diaSemana: dia ?? '', horaInicio: '', horaFin: '', carreraOrigen: '', observacion: '' };
+}
+
+// Los motivos que da el backend: una lista de mensajes (409) o los detalles de un ErrorResponse (400).
+async function errorMessages(response) {
+  const body = await response.json().catch(() => null);
+  const messages = Array.isArray(body) ? body.map(item => item.mensaje) : body?.detalles ?? [];
+  return messages.filter(Boolean);
+}
+
+// Cada bloqueo se guarda al momento, aparte del botón Guardar del docente.
+function Disponibilidad({ docenteId }) {
+  const { opciones, etiqueta } = useEnums();
+  const [bloqueos, setBloqueos] = useState([]);
+  const [form, setForm] = useState(() => emptyBlock(opciones('diasSemana')[0]?.valor));
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest(`/api/bloqueos-docente-externo?docenteId=${docenteId}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(data => { if (!controller.signal.aborted) setBloqueos(data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [docenteId, reloadKey]);
+
+  const reload = useCallback(() => setReloadKey(current => current + 1), []);
+
+  function resetForm() {
+    setEditingId(null);
+    setForm(emptyBlock(opciones('diasSemana')[0]?.valor));
+  }
+
+  function startEditing(bloqueo) {
+    setError('');
+    setEditingId(bloqueo.id);
+    setForm({
+      diaSemana: bloqueo.diaSemana,
+      horaInicio: bloqueo.horaInicio.slice(0, 5),
+      horaFin: bloqueo.horaFin.slice(0, 5),
+      carreraOrigen: bloqueo.carreraOrigen ?? '',
+      observacion: bloqueo.observacion ?? '',
+    });
+  }
+
+  async function send(path, method, body) {
+    setError('');
+    setBusy(true);
+    try {
+      const response = await apiRequest(path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (response.ok) return true;
+      if (response.status !== 401) setError((await errorMessages(response)).join(' ') || 'No se pudo guardar el bloqueo.');
+    } catch (requestError) {
+      if (requestError.name !== 'AbortError') setError('Error de red al guardar el bloqueo.');
+    } finally {
+      setBusy(false);
+    }
+    return false;
+  }
+
+  async function save() {
+    const ok = await send(
+      editingId ? `/api/bloqueos-docente-externo/${editingId}` : '/api/bloqueos-docente-externo',
+      editingId ? 'PUT' : 'POST',
+      {
+        docenteId,
+        diaSemana: form.diaSemana,
+        horaInicio: form.horaInicio,
+        horaFin: form.horaFin,
+        carreraOrigen: form.carreraOrigen || null,
+        observacion: form.observacion || null,
+      },
+    );
+    if (ok) {
+      resetForm();
+      reload();
+    }
+  }
+
+  async function remove(bloqueo) {
+    if (!window.confirm('¿Borrar este bloqueo?')) return;
+    if (await send(`/api/bloqueos-docente-externo/${bloqueo.id}`, 'DELETE')) {
+      if (editingId === bloqueo.id) resetForm();
+      reload();
+    }
+  }
+
+  return (
+    <section aria-labelledby="disponibilidad-titulo" className="space-y-3 border-t border-slate-100 pt-5">
+      <h3 id="disponibilidad-titulo" className="text-sm font-bold text-slate-800">Disponibilidad</h3>
+      <p className="text-xs text-slate-500">Horas en las que el docente no puede dar clases aquí, por ejemplo porque da clases en otra carrera.</p>
+      {bloqueos.length === 0 && <p className="text-xs text-slate-500">Sin bloqueos registrados.</p>}
+      <ul className="space-y-2">
+        {bloqueos.map(bloqueo => (
+          <li key={bloqueo.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-700">
+                {etiqueta('diasSemana', bloqueo.diaSemana)} {bloqueo.horaInicio.slice(0, 5)}–{bloqueo.horaFin.slice(0, 5)}
+              </p>
+              {(bloqueo.carreraOrigen || bloqueo.observacion) && (
+                <p className="text-xs text-gray-500">{[bloqueo.carreraOrigen, bloqueo.observacion].filter(Boolean).join(' · ')}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 gap-3">
+              <button type="button" onClick={() => startEditing(bloqueo)} className="text-xs font-bold text-teal-600 hover:underline">Editar</button>
+              <button type="button" disabled={busy} onClick={() => remove(bloqueo)} className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-50">Borrar</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <label className="text-xs font-semibold text-slate-700">
+          Día
+          <select value={form.diaSemana} onChange={e => setForm({ ...form, diaSemana: e.target.value })} className={`${FIELD} mt-1`}>
+            {opciones('diasSemana').map(dia => <option key={dia.valor} value={dia.valor}>{dia.etiqueta}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-700">
+          Hora de inicio
+          <input type="time" value={form.horaInicio} onChange={e => setForm({ ...form, horaInicio: e.target.value })} className={`${FIELD} mt-1`} />
+        </label>
+        <label className="text-xs font-semibold text-slate-700">
+          Hora de fin
+          <input type="time" value={form.horaFin} onChange={e => setForm({ ...form, horaFin: e.target.value })} className={`${FIELD} mt-1`} />
+        </label>
+        <label className="col-span-2 text-xs font-semibold text-slate-700 sm:col-span-1">
+          Carrera de origen
+          <input type="text" maxLength={100} value={form.carreraOrigen} onChange={e => setForm({ ...form, carreraOrigen: e.target.value })} className={`${FIELD} mt-1`} />
+        </label>
+        <label className="col-span-2 text-xs font-semibold text-slate-700 sm:col-span-4">
+          Observación
+          <input type="text" maxLength={255} value={form.observacion} onChange={e => setForm({ ...form, observacion: e.target.value })} className={`${FIELD} mt-1`} />
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <button type="button" disabled={busy} onClick={save} className="schedule-action schedule-primary disabled:opacity-50">
+          {editingId ? 'Guardar cambios' : 'Agregar bloqueo'}
+        </button>
+        {editingId && <button type="button" onClick={() => { setError(''); resetForm(); }} className="schedule-action">Cancelar edición</button>}
+      </div>
+      {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
+    </section>
+  );
+}
 
 export default function ModalDocente({ isOpen, ...props }) {
   return isOpen ? <FormularioDocente {...props} /> : null;
@@ -193,7 +349,9 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
             </div>
           </div>
 
-          
+          {initialData?.id
+            ? <Disponibilidad docenteId={initialData.id} />
+            : <p className="border-t border-slate-100 pt-5 text-sm text-slate-500">Guarda el docente para registrar su disponibilidad.</p>}
 
         </div>
 

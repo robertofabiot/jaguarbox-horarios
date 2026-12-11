@@ -121,7 +121,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
   const [periodoActivoId, setPeriodoActivoId] = useState(null);
   const periodoActivoRef = useRef(null);
   const [filterDocente, setFilterDocente] = useState('');
-  const [teacherColors, setTeacherColors] = useState({});
   const activeRequest = useRef(null);
   const undoTimer = useRef(null);
   
@@ -582,6 +581,27 @@ function ScheduleWorkspace({ identity, onLogout }) {
     } catch (e) { console.error(e); }
   };
 
+  // El color vive en el backend: todos los usuarios ven el mismo.
+  const handleTeacherColor = async (docente, color) => {
+    try {
+      const response = await apiRequest(`/api/docentes/${docente.id}/color`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ color }),
+      });
+      if (response.ok) {
+        const actualizado = await response.json();
+        setDocentes(current => current.map(item => item.id === actualizado.id ? actualizado : item));
+        fetchClases(currentVersion?.id, selectedCarreraId);
+      } else if (response.status !== 401) {
+        const reasons = await reasonsFrom(response);
+        alert(reasons.length ? reasons.join('\n') : 'No se pudo guardar el color.');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') alert('No se pudo guardar el color.');
+    }
+  };
+
   const handleDragStart = (event) => {
     setActiveDragId(event.active.id);
   };
@@ -646,8 +666,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
             carreras={carreras}
             canEdit={canEdit}
             canSchedule={canEditSchedule}
-            colors={teacherColors}
-            onTeacherColor={(id, color) => setTeacherColors(current => ({ ...current, [id]: color }))}
+            onTeacherColor={handleTeacherColor}
             onAddDocente={() => {
               setDocenteSeleccionado(null);
               setIsModalDocenteOpen(true);
@@ -675,7 +694,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           />
           <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Horario">
             <ScheduleFilters versions={versiones} version={currentVersion} onVersionChange={selectVersion}
-              docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente} colors={teacherColors}
+              docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente}
               onClear={() => {
                 setFilterDocente('');
                 selectVersion((versiones.find(version => version.periodoAcademico.id === periodoActivoId) ?? versiones[0])?.id);
@@ -712,7 +731,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
               version={currentVersion}
               canSchedule={canEditSchedule}
               docenteId={filterDocente}
-              colors={teacherColors}
               onCellClick={handleCellClick} 
               onClassClick={handleClassClick}
               onDeleteClass={handleDeleteClase}

@@ -1,6 +1,7 @@
 package org.uam.sistemahorarios.service;
 
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.BloqueoDocenteExterno;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
+import org.uam.sistemahorarios.entity.Docente;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.Modalidad;
 
@@ -20,6 +22,7 @@ import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 @RequiredArgsConstructor
 public class ValidadorHorarioService {
     private static final LocalTime LIMITE_VIRTUALIDAD = LocalTime.of(17, 0);
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final BloqueoDocenteExternoRepository bloqueoDocenteExternoRepository;
@@ -59,18 +62,29 @@ public class ValidadorHorarioService {
 
         List<BloqueoDocenteExterno> bloqueos = bloqueoDocenteExternoRepository.findByDocenteId(candidata.getDocente().getId());
         for (SesionClase sesion : candidata.getSesiones()) {
-            boolean bloqueado = bloqueos.stream().anyMatch(bloqueo ->
-                    bloqueo.getDiaSemana() == sesion.getDiaSemana()
+            BloqueoDocenteExterno choque = bloqueos.stream()
+                    .filter(bloqueo -> bloqueo.getDiaSemana() == sesion.getDiaSemana()
                             && sesion.getHoraInicio().isBefore(bloqueo.getHoraFin())
-                            && sesion.getHoraFin().isAfter(bloqueo.getHoraInicio()));
-            if (bloqueado) {
-                mensajes.add(ValidacionMensaje.error(
-                        "BLOQUEO_DOCENTE_EXTERNO",
-                        "El docente tiene un bloqueo externo en ese bloque horario."
-                ));
+                            && sesion.getHoraFin().isAfter(bloqueo.getHoraInicio()))
+                    .findFirst()
+                    .orElse(null);
+            if (choque != null) {
+                mensajes.add(ValidacionMensaje.error("BLOQUEO_DOCENTE_EXTERNO",
+                        mensajeDeBloqueo(candidata.getDocente(), choque)));
                 break;
             }
         }
+    }
+
+    /** Dice quién no está disponible, cuándo y, si se sabe, por qué: "Juan Pérez no está disponible el lunes de 08:00 a 10:00 (da clases en Ingeniería Industrial).". */
+    private static String mensajeDeBloqueo(Docente docente, BloqueoDocenteExterno bloqueo) {
+        String nombre = docente.getNombres() + " " + docente.getApellidos();
+        String dia = bloqueo.getDiaSemana().getEtiqueta().toLowerCase();
+        String origen = bloqueo.getCarreraOrigen() == null || bloqueo.getCarreraOrigen().isBlank()
+                ? ""
+                : " (da clases en " + bloqueo.getCarreraOrigen() + ")";
+        return nombre + " no está disponible el " + dia + " de " + bloqueo.getHoraInicio().format(HORA)
+                + " a " + bloqueo.getHoraFin().format(HORA) + origen + ".";
     }
 
 

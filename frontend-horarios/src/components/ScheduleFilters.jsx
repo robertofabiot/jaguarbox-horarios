@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
 import { searchText, teacherColor } from '../schedule';
 
-export default function ScheduleFilters({ versions, version, onVersionChange, docentes, colors, docenteId, onDocenteChange, onClear }) {
+export default function ScheduleFilters({ versions, version, onVersionChange, docentes, docenteId, onDocenteChange, onClear }) {
   const teacherMenu = useRef(null);
   const [query, setQuery] = useState('');
   const selected = docentes.find(docente => docente.id === docenteId);
@@ -55,7 +55,7 @@ export default function ScheduleFilters({ versions, version, onVersionChange, do
           if (event.key === 'Escape') selectTeacher(docenteId);
         }}>
           <summary className="schedule-select flex items-center gap-2 cursor-pointer">
-            {selected && <span className="schedule-dot" style={{ backgroundColor: teacherColor(selected.id, colors) }} />}
+            {selected && <span className="schedule-dot" style={{ backgroundColor: teacherColor(selected) }} />}
             <span className="truncate max-w-40">{selected ? `${selected.nombres} ${selected.apellidos}` : 'Todos los docentes'}</span>
             <ChevronDown size={13} />
           </summary>
@@ -68,7 +68,7 @@ export default function ScheduleFilters({ versions, version, onVersionChange, do
               <button type="button" className="schedule-option" onClick={() => selectTeacher('')}>Todos los docentes</button>
               {matches.map(docente => (
                 <button type="button" className="schedule-option" key={docente.id} onClick={() => selectTeacher(docente.id)}>
-                  <span className="schedule-dot" style={{ backgroundColor: teacherColor(docente.id, colors) }} />
+                  <span className="schedule-dot" style={{ backgroundColor: teacherColor(docente) }} />
                   {docente.nombres} {docente.apellidos}
                 </button>
               ))}
