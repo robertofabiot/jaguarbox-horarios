@@ -1,0 +1,152 @@
+package org.uam.sistemahorarios.roles;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * Un solo período académico (#3): lo administra el administrador, lleva año y semestre, nace con su
+ * versión 1 y el activo lo elige el administrador. Usa los años 2090 a 2099 para no chocar con otros datos.
+ */
+class PeriodoAcademicoIntegrationTest extends PruebaConSesion {
+
+    @Test
+    void elAdministradorCreaUnPeriodoYNaceConSuVersionUno() throws Exception {
+        String admin = tokenAdmin();
+
+        String periodo = crear(admin, 2090, 2).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Semestre II - 2090"))
+                .andExpect(jsonPath("$.anio").value(2090))
+                .andExpect(jsonPath("$.semestre").value(2))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(periodo, "$.id");
+
+        mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", id), admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].numeroVersion").value(1))
+                .andExpect(jsonPath("$[0].estado").value("BORRADOR"));
+    }
+
+    @Test
+    void noSeRepiteUnPeriodo() throws Exception {
+        String admin = tokenAdmin();
+        crear(admin, 2091, 1).andExpect(status().isOk());
+
+        crear(admin, 2091, 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$[0].codigo").value("PERIODO_DUPLICADO"))
+                .andExpect(jsonPath("$[0].mensaje", containsString("Semestre I - 2091")));
+    }
+
+    @Test
+    void soloElAdministradorCreaPeriodosPeroTodosLosLeen() throws Exception {
+        crear(sesionCoordinador("SIS"), 2092, 1).andExpect(status().isForbidden());
+        mockMvc.perform(con(get("/api/periodos-academicos"), sesionDecano(idFia())))
+                .andExpect(status().isOk());
+        mockMvc.perform(con(get("/api/periodos-academicos/activo"), sesionCoordinador("IND")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void lasFechasDebenIrEnOrden() throws Exception {
+        mockMvc.perform(con(post("/api/periodos-academicos"), tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anio\":2093,\"semestre\":1,\"fechaInicio\":\"2093-07-01\",\"fechaFin\":\"2093-03-01\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalles[0]").value("La fecha de inicio no puede ser posterior a la de fin."));
+    }
+
+    @Test
+    void unPeriodoSoloCambiaDeFechas() throws Exception {
+        String admin = tokenAdmin();
+        String id = JsonPath.read(crear(admin, 2094, 1).andReturn().getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(con(put("/api/periodos-academicos/" + id), admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anio\":2095,\"semestre\":1,\"fechaInicio\":\"2094-03-01\",\"fechaFin\":\"2094-07-01\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalles[0]").value("El año y el semestre de un período no cambian."));
+        mockMvc.perform(con(put("/api/periodos-academicos/" + id), admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anio\":2094,\"semestre\":1,\"fechaInicio\":\"2094-03-15\",\"fechaFin\":\"2094-07-15\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fechaInicio").value("2094-03-15"))
+                .andExpect(jsonPath("$.nombre").value("Semestre I - 2094"));
+    }
+
+    @Test
+    void elAdministradorEligeElPeriodoActivo() throws Exception {
+        String admin = tokenAdmin();
+        String original = idPeriodoActivo();
+        String id = JsonPath.read(crear(admin, 2096, 2).andReturn().getResponse().getContentAsString(), "$.id");
+        try {
+            mockMvc.perform(con(put("/api/configuracion/periodo-activo"), sesionCoordinador("SIS"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"periodoAcademicoId\":\"" + id + "\"}"))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(con(put("/api/configuracion/periodo-activo"), admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"periodoAcademicoId\":\"" + id + "\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.periodoActivo.id").value(id));
+            mockMvc.perform(con(get("/api/periodos-academicos/activo"), admin))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id));
+        } finally {
+            mockMvc.perform(con(put("/api/configuracion/periodo-activo"), admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"periodoAcademicoId\":\"" + original + "\"}"))
+                    .andExpect(status().isOk());
+        }
+        org.assertj.core.api.Assertions.assertThat(idPeriodoActivo()).isEqualTo(original);
+    }
+
+    @Test
+    void noSeBorraElPeriodoActivoNiUnoConVersiones() throws Exception {
+        String admin = tokenAdmin();
+        mockMvc.perform(con(delete("/api/periodos-academicos/" + idPeriodoActivo()), admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$[0].codigo").value("PERIODO_ACTIVO"));
+
+        String id = JsonPath.read(crear(admin, 2097, 1).andReturn().getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(con(delete("/api/periodos-academicos/" + id), admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$[0].codigo").value("PERIODO_CON_VERSIONES"));
+    }
+
+    @Test
+    void elCoordinadorCambiaLosDiasDeAlertaSinTocarElPeriodoActivo() throws Exception {
+        String activo = idPeriodoActivo();
+
+        mockMvc.perform(con(put("/api/configuracion"), sesionCoordinador("SIS"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"diasAlertaEnviado\":5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diasAlertaEnviado").value(5))
+                .andExpect(jsonPath("$.periodoActivo.id").value(activo));
+        org.assertj.core.api.Assertions.assertThat(idPeriodoActivo()).isEqualTo(activo);
+        // Deja el valor sembrado.
+        mockMvc.perform(con(put("/api/configuracion"), tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"diasAlertaEnviado\":3}"))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions crear(String token, int anio, int semestre) throws Exception {
+        return mockMvc.perform(con(post("/api/periodos-academicos"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"anio\":" + anio + ",\"semestre\":" + semestre
+                        + ",\"fechaInicio\":\"" + anio + "-03-01\",\"fechaFin\":\"" + anio + "-07-01\"}"));
+    }
+}

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
-import org.uam.sistemahorarios.entity.Configuracion;
 import org.uam.sistemahorarios.entity.Docente;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
@@ -24,21 +23,10 @@ class ValidadorExportacionServiceTest {
         Materia calculo = materia("Cálculo", 4);
         ClaseProgramada clase = clase(calculo, 1, new Docente(), sesion(DiaSemana.LUNES, 8, 10), sesion(DiaSemana.MIERCOLES, 8, 10));
 
-        ValidacionResultado resultado = validador.validar(List.of(clase), configuracionCompleta());
+        ValidacionResultado resultado = validador.validar(List.of(clase));
 
         assertThat(resultado.valido()).isTrue();
         assertThat(resultado.mensajes()).isEmpty();
-    }
-
-    @Test
-    void configuracionIncompletaBloqueaLaExportacion() {
-        Configuracion configuracion = configuracionCompleta();
-        configuracion.setFechaFin(" ");
-
-        ValidacionResultado resultado = validador.validar(List.of(), configuracion);
-
-        assertThat(resultado.valido()).isFalse();
-        assertThat(codigos(resultado)).containsExactly("CONFIGURACION_INCOMPLETA");
     }
 
     @Test
@@ -46,7 +34,7 @@ class ValidadorExportacionServiceTest {
         Materia calculo = materia("Cálculo", 2);
         ClaseProgramada clase = clase(calculo, 3, null, sesion(DiaSemana.LUNES, 8, 10));
 
-        ValidacionResultado resultado = validador.validar(List.of(clase), configuracionCompleta());
+        ValidacionResultado resultado = validador.validar(List.of(clase));
 
         assertThat(resultado.valido()).isFalse();
         assertThat(resultado.mensajes()).singleElement().satisfies(mensaje -> {
@@ -61,7 +49,7 @@ class ValidadorExportacionServiceTest {
         ClaseProgramada lunes = clase(calculo, 1, new Docente(), sesion(DiaSemana.LUNES, 8, 10));
         ClaseProgramada miercoles = clase(calculo, 1, new Docente(), sesion(DiaSemana.MIERCOLES, 8, 10));
 
-        ValidacionResultado resultado = validador.validar(List.of(lunes, miercoles), configuracionCompleta());
+        ValidacionResultado resultado = validador.validar(List.of(lunes, miercoles));
 
         assertThat(resultado.valido()).isTrue();
     }
@@ -72,7 +60,7 @@ class ValidadorExportacionServiceTest {
         ClaseProgramada grupo1 = clase(calculo, 1, new Docente(), sesion(DiaSemana.LUNES, 8, 10), sesion(DiaSemana.MIERCOLES, 8, 10));
         ClaseProgramada grupo2 = clase(calculo, 2, new Docente(), sesion(DiaSemana.MARTES, 8, 0, 9, 30));
 
-        ValidacionResultado resultado = validador.validar(List.of(grupo1, grupo2), configuracionCompleta());
+        ValidacionResultado resultado = validador.validar(List.of(grupo1, grupo2));
 
         assertThat(resultado.valido()).isFalse();
         assertThat(resultado.mensajes()).singleElement().satisfies(mensaje -> {
@@ -83,14 +71,6 @@ class ValidadorExportacionServiceTest {
 
     private List<String> codigos(ValidacionResultado resultado) {
         return resultado.mensajes().stream().map(ValidacionMensaje::codigo).toList();
-    }
-
-    private Configuracion configuracionCompleta() {
-        Configuracion configuracion = new Configuracion();
-        configuracion.setPeriodoAcademico("I SEM 2027");
-        configuracion.setFechaInicio("08/03/2027");
-        configuracion.setFechaFin("10/07/2027");
-        return configuracion;
     }
 
     private Materia materia(String nombre, int horasSemanales) {

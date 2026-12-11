@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -18,9 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
-import org.uam.sistemahorarios.entity.Configuracion;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
+import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.DiaSemana;
 import org.uam.sistemahorarios.enums.EstadoClase;
@@ -37,14 +38,12 @@ class ExportacionServiceTest {
     private final HorarioVersionRepository horarioVersionRepository = mock(HorarioVersionRepository.class);
     private final ClaseProgramadaRepository claseProgramadaRepository = mock(ClaseProgramadaRepository.class);
     private final ReferenciaService referenciaService = mock(ReferenciaService.class);
-    private final ConfiguracionService configuracionService = mock(ConfiguracionService.class);
     private final HorarioVersionService horarioVersionService = mock(HorarioVersionService.class);
     private final ExportacionService service = new ExportacionService(
             mock(ExportacionRepository.class),
             horarioVersionRepository,
             claseProgramadaRepository,
             referenciaService,
-            configuracionService,
             new ValidadorExportacionService(),
             mock(CarreraRepository.class),
             new AccesoService(new UsuarioActualService()),
@@ -57,12 +56,18 @@ class ExportacionServiceTest {
     @BeforeEach
     void setUp() {
         version.setId(UUID.randomUUID());
+        PeriodoAcademico periodo = new PeriodoAcademico();
+        periodo.setAnio(2027);
+        periodo.setSemestre(1);
+        periodo.setNombre(PeriodoAcademico.nombrePara(2027, 1));
+        periodo.setFechaInicio(LocalDate.of(2027, 3, 8));
+        periodo.setFechaFin(LocalDate.of(2027, 7, 10));
+        version.setPeriodoAcademico(periodo);
         version.setNumeroVersion(2);
         version.setEstado(EstadoVersion.EN_REVISION);
         carrera.setId(UUID.randomUUID());
         carrera.setNombre("Ingeniería en Sistemas");
         when(referenciaService.obtener(eq(horarioVersionRepository), anyString(), anyString())).thenReturn(version);
-        when(configuracionService.obtenerConfiguracion()).thenReturn(new Configuracion());
     }
 
     @Test

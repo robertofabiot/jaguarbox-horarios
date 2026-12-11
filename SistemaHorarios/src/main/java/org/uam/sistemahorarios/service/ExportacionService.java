@@ -2,6 +2,7 @@ package org.uam.sistemahorarios.service;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +40,6 @@ public class ExportacionService {
     private final HorarioVersionRepository horarioVersionRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final ReferenciaService referenciaService;
-    private final ConfiguracionService configuracionService;
     private final ValidadorExportacionService validadorExportacionService;
     private final CarreraRepository carreraRepository;
     private final AccesoService accesoService;
@@ -91,7 +91,8 @@ public class ExportacionService {
 
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Sala Docente");
-            org.uam.sistemahorarios.entity.Configuracion config = configuracionService.obtenerConfiguracion();
+            org.uam.sistemahorarios.entity.PeriodoAcademico periodo = version.getPeriodoAcademico();
+            DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
             // 1. FUENTES
             org.apache.poi.ss.usermodel.Font fontTitle = workbook.createFont();
@@ -194,13 +195,13 @@ public class ExportacionService {
             row1.getCell(0).setCellValue("CARRERA: " + carreraNombre);
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 5));
             
-            row1.getCell(6).setCellValue("PERÍODO: " + config.getPeriodoAcademico());
+            row1.getCell(6).setCellValue("PERÍODO: " + periodo.getNombre());
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 6, 9));
             
-            row1.getCell(10).setCellValue("FECHA DE INICIO: " + config.getFechaInicio());
+            row1.getCell(10).setCellValue("FECHA DE INICIO: " + periodo.getFechaInicio().format(formatoFecha));
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 10, 13));
             
-            row1.getCell(14).setCellValue("FECHA DE FINALIZACION: " + config.getFechaFin());
+            row1.getCell(14).setCellValue("FECHA DE FINALIZACION: " + periodo.getFechaFin().format(formatoFecha));
             sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 14, 18));
 
             // Fila 2 (A3:U3) - Encabezados
@@ -358,7 +359,7 @@ public class ExportacionService {
     }
 
     private ValidacionResultado validarExportacion(HorarioVersion version, List<ClaseProgramada> clases) {
-        ValidacionResultado contenido = validadorExportacionService.validar(clases, configuracionService.obtenerConfiguracion());
+        ValidacionResultado contenido = validadorExportacionService.validar(clases);
         List<ValidacionMensaje> bloqueos = bloqueosDeEstado(version);
         if (bloqueos.isEmpty()) {
             return contenido;
