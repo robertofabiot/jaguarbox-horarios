@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, Plus, CalendarX, Trash2, Link2 } from 'lucide-react';
 import DroppableCell from './DroppableCell';
-import { BRAND, HOUR_HEIGHT, teacherColor, textoCompartida, VERSION_COLORS } from '../schedule';
+import { BRAND, HOUR_HEIGHT, teacherColor, textoCompartida, textoUltimaEdicion, VERSION_COLORS } from '../schedule';
 import { useEnums } from '../enums';
 
 // Colores de cada estado de clase en el bloque agrupado: presentación, no datos del backend.
@@ -27,6 +27,7 @@ function classPreview(clase, session, { version: versionLabel, clase: claseLabel
     `Versión: ${versionLabel}`,
     clase.estado && `Clase: ${claseLabel.toLowerCase()}`,
     clase.estado === 'RECHAZADO' && clase.observaciones && `Observaciones: ${clase.observaciones}`,
+    textoUltimaEdicion(clase),
   ];
   return lines.filter(Boolean).join('\n');
 }
@@ -271,7 +272,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                            key={i} 
                                            className={`group relative rounded-lg p-2.5 border border-transparent ${s.clase.propia ? 'cursor-pointer' : 'cursor-default'} transition-colors shadow-sm ${pCustomBg} ${pCustomText} hover:opacity-90`}
                                            style={shared ? SHARED_OUTLINE : undefined}
-                                           title={textoCompartida(s.clase) || undefined}
+                                           title={[textoCompartida(s.clase), textoUltimaEdicion(s.clase)].filter(Boolean).join('\n') || undefined}
                                            role={s.clase.propia ? undefined : 'group'}
                                            aria-label={s.clase.propia ? undefined : `${s.clase.materia.nombre}, ${s.clase.docente}, de ${s.clase.carreraDuena.nombre}, solo lectura`}
                                            onClick={() => {
