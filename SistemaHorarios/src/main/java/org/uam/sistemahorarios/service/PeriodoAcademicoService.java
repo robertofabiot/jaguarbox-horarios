@@ -8,13 +8,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.PeriodoAcademicoRequest;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
-import org.uam.sistemahorarios.entity.HorarioVersion;
+import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.Usuario;
-import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
+import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.PeriodoAcademicoRepository;
 import org.uam.sistemahorarios.repository.UsuarioRepository;
@@ -27,6 +27,8 @@ public class PeriodoAcademicoService {
     private final ConfiguracionService configuracionService;
     private final UsuarioActualService usuarioActualService;
     private final UsuarioRepository usuarioRepository;
+    private final CarreraRepository carreraRepository;
+    private final HorarioVersionService horarioVersionService;
 
     public List<PeriodoAcademico> listar() {
         return periodoAcademicoRepository.findAll().stream()
@@ -48,7 +50,7 @@ public class PeriodoAcademicoService {
         return activo;
     }
 
-    /** Al crear un período nace su versión 1 en borrador: sin ella, nadie tendría dónde armar el horario. */
+    /** Al crear un período nace la versión 1 de cada carrera-semestre */
     @Transactional
     public PeriodoAcademico crear(PeriodoAcademicoRequest request) {
         validarFechas(request);
@@ -69,14 +71,9 @@ public class PeriodoAcademicoService {
                 .or(() -> usuarioRepository.findFirstByRolOrderByFechaCreacionAsc(Rol.ADMINISTRADOR))
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No hay un administrador para registrar la versión inicial."));
-        HorarioVersion version = new HorarioVersion();
-        version.setUsuario(creador);
-        version.setModificadoPor(creador);
-        version.setPeriodoAcademico(periodo);
-        version.setNumeroVersion(1);
-        version.setEstado(EstadoVersion.BORRADOR);
-        version.setObservaciones("Versión inicial del período");
-        horarioVersionRepository.save(version);
+        for (Carrera carrera : carreraRepository.findAll()) {
+            horarioVersionService.crearVersionInicial(periodo, carrera, creador);
+        }
         return periodo;
     }
 

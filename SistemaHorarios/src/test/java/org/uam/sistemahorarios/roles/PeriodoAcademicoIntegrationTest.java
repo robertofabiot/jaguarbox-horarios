@@ -1,6 +1,9 @@
 package org.uam.sistemahorarios.roles;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,18 +12,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Un solo período académico (#3): lo administra el administrador, lleva año y semestre, nace con su
- * versión 1 y el activo lo elige el administrador. Usa los años 2090 a 2099 para no chocar con otros datos.
+ * Un solo período académico (#3): lo administra el administrador, lleva año y semestre, nace con la
+ * versión 1 de cada carrera-semestre y el activo lo elige el administrador. Usa los años 2090 a 2099 para no chocar con otros datos.
  */
 class PeriodoAcademicoIntegrationTest extends PruebaConSesion {
 
     @Test
-    void elAdministradorCreaUnPeriodoYNaceConSuVersionUno() throws Exception {
+    void elAdministradorCreaUnPeriodoYNaceConLaVersionUnoDeCadaCarrera() throws Exception {
         String admin = tokenAdmin();
 
         String periodo = crear(admin, 2090, 2).andExpect(status().isOk())
@@ -30,11 +34,14 @@ class PeriodoAcademicoIntegrationTest extends PruebaConSesion {
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(periodo, "$.id");
 
+        List<String> carreras = JsonPath.read(mockMvc.perform(con(get("/api/carreras"), admin))
+                .andReturn().getResponse().getContentAsString(), "$[*].id");
         mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", id), admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].numeroVersion").value(1))
-                .andExpect(jsonPath("$[0].estado").value("BORRADOR"));
+                .andExpect(jsonPath("$.length()").value(carreras.size()))
+                .andExpect(jsonPath("$[*].numeroVersion", everyItem(is(1))))
+                .andExpect(jsonPath("$[*].estado", everyItem(is("BORRADOR"))))
+                .andExpect(jsonPath("$[*].carrera.id", containsInAnyOrder(carreras.toArray())));
     }
 
     @Test

@@ -39,7 +39,7 @@ class LecturaDeHorariosIntegrationTest extends PruebaConSesion {
     @Test
     void elDecanoVeLasCarrerasDeSuFacultad() throws Exception {
         mockMvc.perform(con(get("/api/clases-programadas"), sesionDecano(idFia()))
-                        .param("horarioVersionId", idVersionInicial())
+                        .param("horarioVersionId", idVersionInicial("IND", 1))
                         .param("carreraId", idCarrera("IND", 1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].materia.nombre", hasItem("Diseño de Planta")));
@@ -69,7 +69,10 @@ class LecturaDeHorariosIntegrationTest extends PruebaConSesion {
         mockMvc.perform(con(get("/api/clases-programadas"), tokenAdmin())
                         .param("horarioVersionId", idVersionInicial()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].materia.nombre", hasItem("Programación")))
+                .andExpect(jsonPath("$[*].materia.nombre", hasItem("Programación")));
+        mockMvc.perform(con(get("/api/clases-programadas"), tokenAdmin())
+                        .param("horarioVersionId", idVersionInicial("IND", 1)))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].materia.nombre", hasItem("Diseño de Planta")));
     }
 }

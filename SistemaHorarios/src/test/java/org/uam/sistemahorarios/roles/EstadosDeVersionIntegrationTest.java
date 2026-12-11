@@ -108,7 +108,8 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     void unaVersionNuevaEmpiezaEnBorrador() throws Exception {
         mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"estado\":\"APROBADA\"}"))
+                        .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"carreraId\":\"" + sis
+                                + "\",\"estado\":\"APROBADA\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$[0].codigo").value("TRANSICION_INVALIDA"));
     }
@@ -230,8 +231,9 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"anio\":2001,\"semestre\":1,"
                         + "\"fechaInicio\":\"2001-01-08\",\"fechaFin\":\"2001-06-30\"}")));
-        // El período crea solo su versión 1.
-        String versiones = mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", periodo), coordinador))
+        // El período crea solo la versión 1 de cada carrera-semestre.
+        String versiones = mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", periodo)
+                        .param("carreraId", sis), coordinador))
                 .andReturn().getResponse().getContentAsString();
         String unica = JsonPath.read(versiones, "$[0].id");
 
@@ -253,7 +255,8 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     private String nuevaVersion() throws Exception {
         return idDe(mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"observaciones\":\"Prueba de estados\"}")));
+                .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"carreraId\":\"" + sis
+                        + "\",\"observaciones\":\"Prueba de estados\"}")));
     }
 
     private ResultActions cambiarEstado(String id, String estado) throws Exception {
