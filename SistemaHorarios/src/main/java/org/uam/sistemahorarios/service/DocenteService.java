@@ -14,6 +14,7 @@ import org.uam.sistemahorarios.entity.Docente;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
+import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.DocenteRepository;
@@ -90,6 +91,11 @@ public class DocenteService {
     public void eliminar(UUID id) {
         Docente entity = obtener(id);
         exigirEditar(entity);
+        long clases = claseProgramadaRepository.countByDocenteId(id);
+        if (clases > 0) {
+            throw ReglaHorarioException.enUso("DOCENTE_CON_CLASES",
+                    "El docente " + entity.getNombres() + " " + entity.getApellidos(), clases);
+        }
         docenteRepository.delete(entity);
     }
 
