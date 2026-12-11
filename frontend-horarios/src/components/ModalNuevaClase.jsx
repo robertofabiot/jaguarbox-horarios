@@ -7,10 +7,11 @@ function initialClassForm(initialData, clase, carreraId) {
   const adicionales = (clase?.carrerasIds ?? []).filter(id => id !== carreraId);
   const [dia = 'Lunes', horaInicio = '08:00'] = initialData?.initialCell?.split('-') ?? [];
   const [hour, minutes] = horaInicio.split(':').map(Number);
-  const horaFin = `${String(Math.min(23, hour + 2)).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  const stop = Math.min(23 * 60 + 30, (hour + 2) * 60 + minutes);
+  const horaFin = `${String(Math.floor(stop / 60)).padStart(2, '0')}:${String(stop % 60).padStart(2, '0')}`;
   const sesiones = clase?.sesiones?.length ? clase.sesiones.map(({ dia, horaInicio, horaFin }) => ({
     dia, horaInicio, horaFin,
-  })) : [{ dia, horaInicio, horaFin: horaFin === horaInicio ? '23:59' : horaFin }];
+  })) : [{ dia, horaInicio, horaFin }];
 
   return {
     form: {

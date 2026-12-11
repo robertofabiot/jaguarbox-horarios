@@ -16,27 +16,33 @@ import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Calendar, X } from 'lucide-react';
 
 function App() {
-  const [role, setRole] = useState('');
+  const [identity, setIdentity] = useState(null);
   const [expired, setExpired] = useState(false);
 
   function signOut(sessionExpired = false) {
     endSession();
-    setRole('');
+    setIdentity(null);
     setExpired(sessionExpired);
   }
 
-  if (!role) {
-    return <LoginScreen expired={expired} onLogin={(token, userRole) => {
+  if (!identity) {
+    return <LoginScreen expired={expired} onLogin={(token, userIdentity) => {
       startSession(token, () => signOut(true));
       setExpired(false);
-      setRole(userRole);
+      setIdentity(userIdentity);
     }} />;
   }
 
-  return <ScheduleWorkspace role={role} onLogout={() => signOut()} />;
+  return <ScheduleWorkspace identity={identity} onLogout={() => signOut()} />;
 }
 
-function ScheduleWorkspace({ role, onLogout }) {
+function ScheduleWorkspace({ identity, onLogout }) {
+  const { rol: role, facultadId, codigoCarrera } = identity;
+  const hasScheduleAccess = useCallback(carrera => {
+    if (role === 'COORDINADOR') return Boolean(codigoCarrera && carrera.codigo?.toUpperCase() === codigoCarrera.toUpperCase());
+    if (role === 'DECANO') return Boolean(facultadId && carrera.facultad?.id === facultadId);
+    return role === 'ADMINISTRADOR';
+  }, [role, codigoCarrera, facultadId]);
   const canSchedule = role === 'COORDINADOR';
   const canEdit = role === 'COORDINADOR' || role === 'ADMINISTRADOR';
   const [materias, setMaterias] = useState([]);
@@ -132,21 +138,17 @@ function ScheduleWorkspace({ role, onLogout }) {
         const data = await response.json();
         if (signal?.aborted) return;
         setCarreras(data);
-        if (data && data.length > 0) {
-          setSelectedCarreraId(prev => {
-            const exists = data.some(c => c.id === prev);
-            return exists ? prev : data[0].id;
-          });
-        } else {
-          setSelectedCarreraId(null);
-        }
+        const permitted = data.filter(hasScheduleAccess);
+        setSelectedCarreraId(previous => permitted.some(carrera => carrera.id === previous)
+          ? previous
+          : permitted[0]?.id ?? null);
       } else {
         console.error("Error al obtener carreras", response.status);
       }
     } catch (error) {
       if (error.name !== 'AbortError') console.error("Error de red al obtener carreras.");
     }
-  }, []);
+  }, [hasScheduleAccess]);
 
   const fetchVersiones = useCallback(async signal => {
     try {
@@ -225,6 +227,7 @@ function ScheduleWorkspace({ role, onLogout }) {
 
   const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
   const currentVersionId = currentVersion?.id;
+  const visibleCareers = carreras.filter(hasScheduleAccess);
 
   useEffect(() => {
     // The class loader updates state after the HTTP response.
@@ -293,30 +296,35 @@ function ScheduleWorkspace({ role, onLogout }) {
     }
   };
 
-  const handleDeleteClase = async (id) => {
-    if (!window.confirm("¿Está seguro de eliminar esta clase?")) return;
-    const clase = clasesProgramadas.find(c => c.id === id);
+  const handleDeleteClase = id => {
+    if (!window.confirm('¿Está seguro de eliminar esta clase?')) return;
+    const clase = clasesProgramadas.find(current => current.id === id);
     if (!clase) return;
-    
-    // Optimistic remove
-    setClasesProgramadas(prev => prev.filter(c => c.id !== id));
+
+    const request = activeRequest.current;
+    const restore = () => {
+      if (request !== activeRequest.current || request?.signal.aborted) return;
+      setClasesProgramadas(current => current.some(item => item.id === id) ? current : [...current, clase]);
+    };
+
+    setClasesProgramadas(current => current.filter(item => item.id !== id));
     setIsModalOpen(false);
     setModalData(null);
     setClaseSeleccionada(null);
 
-    showUndoToast(
-      "Clase eliminada.",
-      () => {
-        // Undo
-        setClasesProgramadas(prev => [...prev, clase]);
-      },
-      async () => {
-        // Commit
-        try {
-          await apiRequest(`/api/clases-programadas/${id}`, { method: 'DELETE' });
-        } catch (e) { console.error(e); }
+    showUndoToast('Clase eliminada.', restore, async () => {
+      try {
+        const response = await apiRequest(`/api/clases-programadas/${id}`, { method: 'DELETE' });
+        if (response.ok || response.status === 404 || response.status === 401) return;
+
+        restore();
+        alert(response.status === 403 ? 'No tienes permiso para eliminar esta clase.' : 'No se pudo eliminar la clase.');
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        restore();
+        alert('Error de red al eliminar la clase.');
       }
-    );
+    });
   };
 
   const handleDeleteDocente = async (id) => {
@@ -487,7 +495,7 @@ function ScheduleWorkspace({ role, onLogout }) {
           onLogout={onLogout}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}
-          carreras={carreras}
+          carreras={visibleCareers}
           selectedCarreraId={selectedCarreraId}
           onCarreraChange={selectCarrera}
           onImportSuccess={() => fetchClases(currentVersionId, selectedCarreraId)}
@@ -550,6 +558,7 @@ function ScheduleWorkspace({ role, onLogout }) {
               colors={teacherColors}
               onCellClick={handleCellClick} 
               onClassClick={handleClassClick}
+              onDeleteClass={handleDeleteClase}
             />
           )}
           </section>
@@ -689,15 +698,16 @@ function ScheduleWorkspace({ role, onLogout }) {
           onUpdateVersion={handleUpdateVersion}
         />
 
-        <ModalExportacion 
+        {isModalExportacionOpen && <ModalExportacion
           isOpen={isModalExportacionOpen}
           onClose={() => setIsModalExportacionOpen(false)}
           versionId={currentVersion ? currentVersion.id : null}
-          carreras={carreras}
+          carreras={visibleCareers}
+          initialCarreraId={selectedCarreraId}
           onExportSuccess={() => {
             fetchClases(currentVersion?.id, selectedCarreraId);
           }}
-        />
+        />}
 
         {activeToast && (
           <div className="fixed bottom-6 right-6 w-96 max-w-[calc(100%-3rem)] bg-[#1a2b33] text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-4 z-[300] animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto">

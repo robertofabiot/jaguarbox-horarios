@@ -33,13 +33,13 @@ export default function LoginScreen({ onLogin, expired }) {
       } else if (!response.ok) {
         setError('No pudimos iniciar sesión. Intenta de nuevo.');
       } else {
-        const { token, rol } = await response.json();
+        const { token, rol, facultadId, codigoCarrera } = await response.json();
         if (!token || !rol) {
           setError('El servidor devolvió una sesión inválida.');
           return;
         }
         form.reset();
-        onLogin(token, rol);
+        onLogin(token, { rol, facultadId, codigoCarrera });
       }
     } catch (requestError) {
       if (requestError.name !== 'AbortError') setError('No se pudo conectar con el servidor.');

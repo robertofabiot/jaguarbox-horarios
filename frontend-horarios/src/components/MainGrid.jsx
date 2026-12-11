@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Plus, CalendarX } from 'lucide-react';
+import { X, Plus, CalendarX, Trash2 } from 'lucide-react';
 import DroppableCell from './DroppableCell';
 import { HOUR_HEIGHT, teacherColor, VERSION_STATES } from '../schedule';
 
@@ -24,7 +24,7 @@ function textColor(hex) {
   return (red * 299 + green * 587 + blue * 114) / 1000 >= 152 ? '#1a2b33' : '#fff';
 }
 
-export default function MainGrid({ clases, onCellClick, onClassClick, version, docenteId, colors, canSchedule = true }) {
+export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteClass, version, docenteId, colors, canSchedule = true }) {
   const [activePopover, setActivePopover] = useState(null);
   const [preview, setPreview] = useState(null);
   const state = VERSION_STATES[version?.estado] ?? VERSION_STATES.BORRADOR;
@@ -152,11 +152,12 @@ export default function MainGrid({ clases, onCellClick, onClassClick, version, d
                            const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj?.id, colors);
 
                            return (
+                             <div key={groupId} className="group absolute left-1 right-1 z-10 transition-opacity pointer-events-auto"
+                               style={{ top: top + 2, height: Math.max(height - 4, 1), opacity: isDimmed(clase) ? 0.2 : 1 }}>
                              <button
                                type="button"
-                               key={groupId}
-                               className="group absolute left-1 right-1 z-10 flex flex-col overflow-hidden rounded-lg p-1.5 text-left shadow-sm transition-opacity hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9] pointer-events-auto"
-                               style={{ top: top + 2, height: Math.max(height - 4, 1), backgroundColor: color, color: textColor(color), opacity: isDimmed(clase) ? 0.2 : 1 }}
+                               className="absolute inset-0 flex w-full flex-col overflow-hidden rounded-lg p-1.5 pr-5 text-left shadow-sm hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9]"
+                               style={{ backgroundColor: color, color: textColor(color) }}
                                aria-label={`${clase.materia.nombre}, ${clase.docente}, ${s.sesion.horaInicio} a ${s.sesion.horaFin}, ${state.label}`}
                                onMouseEnter={event => showPreview(event, s)}
                                onMouseLeave={() => setPreview(null)}
@@ -178,6 +179,18 @@ export default function MainGrid({ clases, onCellClick, onClassClick, version, d
                                  </span>
                                )}
                              </button>
+                             {canSchedule && !fixed && (
+                               <button type="button" aria-label={`Eliminar ${clase.materia.nombre}`}
+                                 className="absolute right-1 top-1 rounded bg-black/25 p-1 text-white opacity-0 hover:bg-black/50 focus-visible:opacity-100 group-hover:opacity-100"
+                                 onClick={event => {
+                                   event.stopPropagation();
+                                   setPreview(null);
+                                   onDeleteClass(clase.id);
+                                 }}>
+                                 <Trash2 size={11} />
+                               </button>
+                             )}
+                             </div>
                            );
                         }
 

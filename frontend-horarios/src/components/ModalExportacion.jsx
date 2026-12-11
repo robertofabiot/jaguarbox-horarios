@@ -2,8 +2,8 @@ import { apiRequest } from '../api';
 import { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
-export default function ModalExportacion({ isOpen, onClose, versionId, carreras, onExportSuccess }) {
-  const [carreraId, setSelectedCarreraId] = useState('');
+export default function ModalExportacion({ isOpen, onClose, versionId, carreras, initialCarreraId, onExportSuccess }) {
+  const [carreraId, setSelectedCarreraId] = useState(initialCarreraId ?? '');
   const selectedCarreraId = carreras.some(carrera => carrera.id === carreraId) ? carreraId : carreras[0]?.id ?? '';
   const [validation, setValidation] = useState(null);
   const [downloading, setDownloading] = useState(false);
