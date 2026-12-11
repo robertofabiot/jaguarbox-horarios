@@ -706,6 +706,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
             await fetchPeriodoActivo();
             await fetchVersiones(undefined, { irAlActivo });
           }}
+          onDocentesChanged={() => fetchDocentes()}
           onLogout={onLogout}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}

@@ -20,7 +20,7 @@ async function errorMessages(response) {
   return messages.filter(Boolean);
 }
 
-export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriodsChanged }) {
+export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriodsChanged, onDocentesChanged }) {
   const [config, setConfig] = useState({ diasAlertaEnviado: 3 });
   const [periodos, setPeriodos] = useState([]);
   const [periodoElegidoId, setPeriodoElegidoId] = useState('');
@@ -29,6 +29,12 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
   }));
   const [periodoError, setPeriodoError] = useState('');
   const [workingPeriod, setWorkingPeriod] = useState(false);
+  const [listaPeriodoId, setListaPeriodoId] = useState('');
+  const [archivoLista, setArchivoLista] = useState(null);
+  const [resumen, setResumen] = useState(null);
+  const [listaMensaje, setListaMensaje] = useState('');
+  const [listaError, setListaError] = useState('');
+  const [importando, setImportando] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isDark, setIsDark] = useState(document.documentElement.classList.contains('dark'));
@@ -60,6 +66,7 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
         setConfig({ ...own, periodoActivo: data.periodoActivo });
         setInitialConfig(own);
         setPeriodoElegidoId(data.periodoActivo?.id ?? '');
+        setListaPeriodoId(data.periodoActivo?.id ?? '');
         setLoading(false);
       })
       .catch(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -79,6 +86,76 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
   async function reloadPeriods() {
     const res = await apiRequest('/api/periodos-academicos');
     if (res.ok) setPeriodos(await res.json());
+  }
+
+  // Cambiar el archivo o el período descarta el resumen anterior.
+  function chooseListFile(file) {
+    setArchivoLista(file);
+    setResumen(null);
+    setListaMensaje('');
+    setListaError('');
+  }
+
+  function chooseListPeriod(id) {
+    setListaPeriodoId(id);
+    setResumen(null);
+    setListaMensaje('');
+    setListaError('');
+  }
+
+  async function downloadTemplate() {
+    setListaError('');
+    try {
+      const res = await apiRequest('/api/periodos-academicos/docentes/plantilla');
+      if (!res.ok) {
+        if (res.status !== 401) setListaError('No se pudo descargar la plantilla.');
+        return;
+      }
+      const file = await res.blob();
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'plantilla-docentes.xlsx';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      if (error.name !== 'AbortError') setListaError('Error de red al descargar la plantilla.');
+    }
+  }
+
+  // Revisar no guarda nada; confirmar manda el mismo archivo con ?confirmar=true.
+  async function sendList(confirmar) {
+    if (!archivoLista || !listaPeriodoId) return;
+    setListaError('');
+    setListaMensaje('');
+    setImportando(true);
+    try {
+      const formData = new FormData();
+      formData.append('archivo', archivoLista);
+      const res = await apiRequest(`/api/periodos-academicos/${listaPeriodoId}/docentes/importar${confirmar ? '?confirmar=true' : ''}`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (confirmar) {
+          setResumen(null);
+          setListaMensaje(`Lista importada en ${data.periodo}.`);
+          await reloadPeriods();
+          await onDocentesChanged?.();
+        } else {
+          setResumen(data);
+        }
+      } else if (res.status !== 401) {
+        setListaError((await errorMessages(res)).join(' ') || 'No se pudo importar la lista.');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') setListaError('Error de red al importar la lista.');
+    } finally {
+      setImportando(false);
+    }
   }
 
   async function useAsActivePeriod() {
@@ -314,6 +391,82 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
                         Crear período
                       </button>
                     </form>
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">Docentes del período</h4>
+                      <select aria-label="Período de la lista de docentes" value={listaPeriodoId}
+                        onChange={e => chooseListPeriod(e.target.value)} className={INPUT_CLASS}>
+                        {periodos.map(periodo => <option key={periodo.id} value={periodo.id}>{describePeriod(periodo)}</option>)}
+                      </select>
+                      {periodos.some(periodo => periodo.id === listaPeriodoId) && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {periodos.find(periodo => periodo.id === listaPeriodoId).listaDocentesImportada
+                            ? 'Lista importada: solo están disponibles los docentes que venían en ella.'
+                            : 'Sin lista importada: todos los docentes están disponibles.'}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={downloadTemplate}
+                          className="px-3 py-2 text-xs font-medium text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-900/30 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800 rounded-lg transition-colors">
+                          Descargar plantilla
+                        </button>
+                      </div>
+                      <input type="file" accept=".xlsx" aria-label="Archivo con la lista de docentes"
+                        onChange={e => chooseListFile(e.target.files[0] ?? null)}
+                        className="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 dark:file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:font-medium file:text-slate-700 dark:file:text-slate-200" />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => sendList(false)} disabled={!archivoLista || !listaPeriodoId || importando}
+                          className="px-3 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm disabled:opacity-50">
+                          Revisar lista
+                        </button>
+                        <button type="button" onClick={() => sendList(true)}
+                          disabled={!resumen || resumen.errores.length > 0 || importando}
+                          className="px-3 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm disabled:opacity-50">
+                          Confirmar importación
+                        </button>
+                      </div>
+                      {resumen && (
+                        <div className="space-y-2 text-xs">
+                          <p className="font-semibold text-slate-700 dark:text-slate-300">
+                            Nuevos: {resumen.nuevos.length} · Actualizados: {resumen.actualizados.length} · Sin cambios: {resumen.sinCambios.length} · No disponibles: {resumen.noDisponibles.length}
+                          </p>
+                          {resumen.noDisponibles.length > 0 && (
+                            <details>
+                              <summary className="cursor-pointer text-slate-600 dark:text-slate-400">Ver los docentes no disponibles</summary>
+                              <ul className="mt-1 list-disc pl-5 text-slate-600 dark:text-slate-400">
+                                {resumen.noDisponibles.map(docente => <li key={docente.id}>{docente.nombreCompleto}</li>)}
+                              </ul>
+                            </details>
+                          )}
+                          {resumen.noDisponiblesConClases.length > 0 && (
+                            <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 p-3 text-amber-800 dark:text-amber-300">
+                              <p>Estos docentes quedan no disponibles y tienen clases en el período. Las clases se quedan, pero no se podrán exportar hasta cambiar el docente:</p>
+                              <ul className="mt-2 space-y-1">
+                                {resumen.noDisponiblesConClases.map(item => (
+                                  <li key={item.docente.id}>
+                                    <span className="font-semibold">{item.docente.nombreCompleto}</span>
+                                    <ul className="list-disc pl-5">
+                                      {item.clases.map((clase, index) => (
+                                        <li key={index}>{clase.materia} grupo {clase.numeroGrupo} · {clase.carrera} · versión {clase.numeroVersion}</li>
+                                      ))}
+                                    </ul>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {resumen.errores.length > 0 && (
+                            <div className="text-rose-600 dark:text-rose-400">
+                              <ul className="space-y-0.5">
+                                {resumen.errores.map((error, index) => <li key={index}>Fila {error.fila}: {error.mensaje}</li>)}
+                              </ul>
+                              <p className="mt-1 font-medium">Corrige el archivo y vuelve a revisarlo.</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {listaMensaje && <p role="status" className="text-xs font-medium text-teal-700 dark:text-teal-300">{listaMensaje}</p>}
+                      {listaError && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">{listaError}</p>}
+                    </div>
                     {periodoError && <p role="alert" className="text-xs font-medium text-rose-600">{periodoError}</p>}
                   </div>
                 ) : (

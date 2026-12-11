@@ -4,7 +4,7 @@ import { Download, Layers, Upload, Bell, Settings, ChevronDown, LogOut, Users } 
 import ModalConfiguracion from './ModalConfiguracion';
 import ModalCuentas from './ModalCuentas';
 
-export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess, canSchedule, canEdit, isAdmin, onPeriodsChanged, onLogout }) {
+export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess, canSchedule, canEdit, isAdmin, onPeriodsChanged, onDocentesChanged, onLogout }) {
   const fileInputRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -188,7 +188,7 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
       </div>
 
       {showCuentas && <ModalCuentas onClose={() => setShowCuentas(false)} />}
-      {showConfig && <ModalConfiguracion isAdmin={isAdmin} onPeriodsChanged={onPeriodsChanged} onClose={() => setShowConfig(false)} />}
+      {showConfig && <ModalConfiguracion isAdmin={isAdmin} onPeriodsChanged={onPeriodsChanged} onDocentesChanged={onDocentesChanged} onClose={() => setShowConfig(false)} />}
     </header>
   );
 }
