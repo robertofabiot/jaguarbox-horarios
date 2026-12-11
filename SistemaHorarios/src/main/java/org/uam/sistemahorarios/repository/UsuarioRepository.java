@@ -10,4 +10,5 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
     boolean existsByCorreoIgnoreCase(String correo);
     Optional<Usuario> findFirstByRolOrderByFechaCreacionAsc(Rol rol);
+    long countByRolAndHabilitadaTrue(Rol rol);
 }

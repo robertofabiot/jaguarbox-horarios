@@ -30,6 +30,9 @@ export default function LoginScreen({ onLogin, expired }) {
       });
       if (response.status === 401 || response.status === 400) {
         setError('Usuario o contraseña incorrectos.');
+      } else if (response.status === 403) {
+        const body = await response.json().catch(() => null);
+        setError(body?.detalles?.[0] ?? 'Tu cuenta está desactivada.');
       } else if (!response.ok) {
         setError('No pudimos iniciar sesión. Intenta de nuevo.');
       } else {

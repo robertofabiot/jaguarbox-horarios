@@ -1,13 +1,15 @@
 import { apiRequest } from '../api';
 import { useRef, useState, useEffect } from 'react';
-import { Download, Layers, Upload, Bell, Settings, ChevronDown, LogOut } from 'lucide-react';
+import { Download, Layers, Upload, Bell, Settings, ChevronDown, LogOut, Users } from 'lucide-react';
 import ModalConfiguracion from './ModalConfiguracion';
+import ModalCuentas from './ModalCuentas';
 
 export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess, canSchedule, canEdit, isAdmin, onPeriodsChanged, onLogout }) {
   const fileInputRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
+  const [showCuentas, setShowCuentas] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -146,6 +148,12 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
           <Layers size={13} /> Versiones
         </button>
 
+        {isAdmin && (
+          <button type="button" aria-label="Cuentas" onClick={() => setShowCuentas(true)} className="schedule-action">
+            <Users size={13} /> Cuentas
+          </button>
+        )}
+
         {canSchedule && (
           <>
         <input 
@@ -179,6 +187,7 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
         </button>
       </div>
 
+      {showCuentas && <ModalCuentas onClose={() => setShowCuentas(false)} />}
       {showConfig && <ModalConfiguracion isAdmin={isAdmin} onPeriodsChanged={onPeriodsChanged} onClose={() => setShowConfig(false)} />}
     </header>
   );
