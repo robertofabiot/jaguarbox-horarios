@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
-import org.uam.sistemahorarios.entity.Configuracion;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
 
@@ -19,25 +18,12 @@ import org.uam.sistemahorarios.entity.SesionClase;
 @Service
 public class ValidadorExportacionService {
 
-    public ValidacionResultado validar(List<ClaseProgramada> clases, Configuracion configuracion) {
+    public ValidacionResultado validar(List<ClaseProgramada> clases) {
         List<ValidacionMensaje> mensajes = new ArrayList<>();
-        validarConfiguracion(configuracion, mensajes);
         validarDocentes(clases, mensajes);
         validarHoras(clases, mensajes);
         boolean valido = mensajes.stream().noneMatch(m -> "ERROR".equals(m.severidad()));
         return new ValidacionResultado(valido, mensajes);
-    }
-
-    private void validarConfiguracion(Configuracion configuracion, List<ValidacionMensaje> mensajes) {
-        if (configuracion == null
-                || estaVacio(configuracion.getPeriodoAcademico())
-                || estaVacio(configuracion.getFechaInicio())
-                || estaVacio(configuracion.getFechaFin())) {
-            mensajes.add(ValidacionMensaje.error(
-                    "CONFIGURACION_INCOMPLETA",
-                    "Faltan datos de exportación: completa el período académico y las fechas en Configuración."
-            ));
-        }
     }
 
     private void validarDocentes(List<ClaseProgramada> clases, List<ValidacionMensaje> mensajes) {
@@ -85,9 +71,5 @@ public class ValidadorExportacionService {
             return String.valueOf(minutos / 60);
         }
         return String.valueOf(minutos / 60.0);
-    }
-
-    private boolean estaVacio(String valor) {
-        return valor == null || valor.isBlank();
     }
 }

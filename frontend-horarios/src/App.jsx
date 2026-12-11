@@ -118,6 +118,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   const [carreras, setCarreras] = useState([]);
   const [selectedCarreraId, setSelectedCarreraId] = useState(null);
   const [versiones, setVersiones] = useState([]);
+  const [periodoActivoId, setPeriodoActivoId] = useState(null);
+  const periodoActivoRef = useRef(null);
   const [filterDocente, setFilterDocente] = useState('');
   const [teacherColors, setTeacherColors] = useState({});
   const activeRequest = useRef(null);
@@ -217,19 +219,35 @@ function ScheduleWorkspace({ identity, onLogout }) {
     }
   }, [hasScheduleAccess]);
 
+  const fetchPeriodoActivo = useCallback(async signal => {
+    try {
+      const response = await apiRequest('/api/periodos-academicos/activo', { signal });
+      if (signal?.aborted) return null;
+      const activo = response.ok ? (await response.json()).id : null;
+      periodoActivoRef.current = activo;
+      setPeriodoActivoId(activo);
+      return activo;
+    } catch (error) {
+      if (error.name !== 'AbortError') console.error('Error al obtener el período activo.');
+      return null;
+    }
+  }, []);
+
+  // Las versiones más recientes primero: por año y semestre del período y luego por número.
   const fetchVersiones = useCallback(async signal => {
     try {
       const response = await apiRequest('/api/horario-versiones', { signal });
       if (response.ok) {
         const data = await response.json();
-        // Ordenar descendentemente por numeroVersion
         const sorted = data.map(version => ({ ...version, term: academicTerm(version.periodoAcademico) }))
-          .sort((a, b) => b.numeroVersion - a.numeroVersion);
+          .sort((a, b) => b.periodoAcademico.anio - a.periodoAcademico.anio
+            || b.periodoAcademico.semestre - a.periodoAcademico.semestre
+            || b.numeroVersion - a.numeroVersion);
         if (signal?.aborted) return;
         setVersiones(sorted);
         setSelectedVersionId(previous => sorted.some(version => version.id === previous)
           ? previous
-          : sorted[0]?.id ?? null);
+          : (sorted.find(version => version.periodoAcademico.id === periodoActivoRef.current) ?? sorted[0])?.id ?? null);
       }
     } catch (error) {
       if (error.name !== 'AbortError') console.error('Error al obtener versiones.');
@@ -274,12 +292,12 @@ function ScheduleWorkspace({ identity, onLogout }) {
     const controller = new AbortController();
     // The catalog callbacks update state after their HTTP responses.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchVersiones(controller.signal);
+    fetchPeriodoActivo(controller.signal).then(() => fetchVersiones(controller.signal));
     fetchMaterias(controller.signal);
     fetchDocentes(controller.signal);
     fetchCarreras(controller.signal);
     return () => controller.abort();
-  }, [fetchVersiones, fetchMaterias, fetchDocentes, fetchCarreras]);
+  }, [fetchPeriodoActivo, fetchVersiones, fetchMaterias, fetchDocentes, fetchCarreras]);
 
   const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
   const currentVersionId = currentVersion?.id;
@@ -608,6 +626,11 @@ function ScheduleWorkspace({ identity, onLogout }) {
           currentVersion={currentVersion}
           canSchedule={canSchedule}
           canEdit={canEdit}
+          isAdmin={role === 'ADMINISTRADOR'}
+          onPeriodsChanged={async () => {
+            await fetchPeriodoActivo();
+            await fetchVersiones();
+          }}
           onLogout={onLogout}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}
@@ -653,7 +676,10 @@ function ScheduleWorkspace({ identity, onLogout }) {
           <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Horario">
             <ScheduleFilters versions={versiones} version={currentVersion} onVersionChange={selectVersion}
               docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente} colors={teacherColors}
-              onClear={() => { setFilterDocente(''); selectVersion(versiones[0]?.id); }} />
+              onClear={() => {
+                setFilterDocente('');
+                selectVersion((versiones.find(version => version.periodoAcademico.id === periodoActivoId) ?? versiones[0])?.id);
+              }} />
           {!canSchedule && <p className="bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">Horario en modo solo lectura</p>}
           {canSchedule && currentVersion && !currentVersion.editable && (
             <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">
@@ -817,7 +843,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
         <PanelVersiones 
           isOpen={isPanelVersionesOpen}
           onClose={() => setIsPanelVersionesOpen(false)}
-          versiones={versiones}
+          versiones={versiones.filter(version => version.periodoAcademico.id === currentVersion?.periodoAcademico.id)}
           selectedVersionId={selectedVersionId}
           onSelectVersion={selectVersion}
           canEdit={canSchedule}

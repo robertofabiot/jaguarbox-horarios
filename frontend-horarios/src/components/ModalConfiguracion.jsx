@@ -3,13 +3,32 @@ import { useState, useEffect } from 'react';
 import { X, Settings } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
-export default function ModalConfiguracion({ onClose }) {
-  const [config, setConfig] = useState({
-    diasAlertaEnviado: 3,
-    periodoAcademico: 'II SEM 2026',
-    fechaInicio: '09/03/2026',
-    fechaFin: '12/07/2026'
-  });
+const INPUT_CLASS = 'w-full px-3 py-2 border border-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm text-slate-700 transition-colors';
+
+// aaaa-mm-dd a dd/mm/aaaa sin pasar por Date, para que la zona horaria no corra la fecha un día.
+function formatDate(isoDate) {
+  return isoDate ? isoDate.split('-').reverse().join('/') : '';
+}
+
+function describePeriod(periodo) {
+  return `${periodo.nombre} (${formatDate(periodo.fechaInicio)} – ${formatDate(periodo.fechaFin)})`;
+}
+
+async function errorMessages(response) {
+  const body = await response.json().catch(() => null);
+  const messages = Array.isArray(body) ? body.map(item => item.mensaje) : body?.detalles ?? [];
+  return messages.filter(Boolean);
+}
+
+export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriodsChanged }) {
+  const [config, setConfig] = useState({ diasAlertaEnviado: 3 });
+  const [periodos, setPeriodos] = useState([]);
+  const [periodoElegidoId, setPeriodoElegidoId] = useState('');
+  const [nuevoPeriodo, setNuevoPeriodo] = useState(() => ({
+    anio: new Date().getFullYear(), semestre: '1', fechaInicio: '', fechaFin: '',
+  }));
+  const [periodoError, setPeriodoError] = useState('');
+  const [workingPeriod, setWorkingPeriod] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isDark, setIsDark] = useState(document.documentElement.classList.contains('dark'));
@@ -37,13 +56,81 @@ export default function ModalConfiguracion({ onClose }) {
       })
       .then(data => {
         if (controller.signal.aborted) return;
-        setConfig(data);
-        setInitialConfig(data);
+        const own = { diasAlertaEnviado: data.diasAlertaEnviado };
+        setConfig({ ...own, periodoActivo: data.periodoActivo });
+        setInitialConfig(own);
+        setPeriodoElegidoId(data.periodoActivo?.id ?? '');
         setLoading(false);
       })
       .catch(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const controller = new AbortController();
+    apiRequest('/api/periodos-academicos', { signal: controller.signal })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => { if (!controller.signal.aborted) setPeriodos(data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [isAdmin]);
+
+  async function reloadPeriods() {
+    const res = await apiRequest('/api/periodos-academicos');
+    if (res.ok) setPeriodos(await res.json());
+  }
+
+  async function useAsActivePeriod() {
+    setPeriodoError('');
+    setWorkingPeriod(true);
+    try {
+      const res = await apiRequest('/api/configuracion/periodo-activo', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ periodoAcademicoId: periodoElegidoId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setConfig(current => ({ ...current, periodoActivo: data.periodoActivo }));
+        await onPeriodsChanged?.();
+      } else if (res.status !== 401) {
+        setPeriodoError((await errorMessages(res))[0] ?? 'No se pudo cambiar el período activo.');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') setPeriodoError('Error de red al cambiar el período activo.');
+    } finally {
+      setWorkingPeriod(false);
+    }
+  }
+
+  async function createPeriod(event) {
+    event.preventDefault();
+    setPeriodoError('');
+    setWorkingPeriod(true);
+    try {
+      const res = await apiRequest('/api/periodos-academicos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          anio: Number(nuevoPeriodo.anio),
+          semestre: Number(nuevoPeriodo.semestre),
+          fechaInicio: nuevoPeriodo.fechaInicio,
+          fechaFin: nuevoPeriodo.fechaFin,
+        }),
+      });
+      if (res.ok) {
+        await reloadPeriods();
+        await onPeriodsChanged?.();
+      } else if (res.status !== 401) {
+        setPeriodoError((await errorMessages(res)).join(' ') || 'No se pudo crear el período.');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') setPeriodoError('Error de red al crear el período.');
+    } finally {
+      setWorkingPeriod(false);
+    }
+  }
 
   const handleSave = async () => {
     setSaving(true);
@@ -51,7 +138,7 @@ export default function ModalConfiguracion({ onClose }) {
       const response = await apiRequest('/api/configuracion', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config)
+        body: JSON.stringify({ diasAlertaEnviado: config.diasAlertaEnviado })
       });
       if (!response.ok) throw new Error();
       onClose();
@@ -73,7 +160,7 @@ export default function ModalConfiguracion({ onClose }) {
   };
 
   const handleClose = () => {
-    const isDirty = initialConfig && JSON.stringify(config) !== JSON.stringify(initialConfig);
+    const isDirty = initialConfig && config.diasAlertaEnviado !== initialConfig.diasAlertaEnviado;
     if (isDirty) {
       setShowConfirm(true);
     } else {
@@ -84,7 +171,7 @@ export default function ModalConfiguracion({ onClose }) {
   return (
     <>
     <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-900/80 flex items-center justify-center z-[100] backdrop-blur-sm p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-sm flex flex-col overflow-hidden transition-colors">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[90vh] overflow-hidden transition-colors">
         <div className="flex justify-between items-center p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 transition-colors">
           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
             <Settings className="w-5 h-5" />
@@ -95,7 +182,7 @@ export default function ModalConfiguracion({ onClose }) {
           </button>
         </div>
         
-        <div className="p-6">
+        <div className="p-6 overflow-y-auto">
           {loading ? (
             <div className="text-center text-sm text-slate-500 dark:text-slate-400 py-4">Cargando...</div>
           ) : (
@@ -144,46 +231,66 @@ export default function ModalConfiguracion({ onClose }) {
                 </div>
               </div>
               
-              {/* Sección Exportación */}
+              {/* Sección Período académico */}
               <div>
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2">
-                  Opciones de Exportación (Excel)
+                  Período académico
                 </h3>
-                
-                <div className="space-y-3">
+                {isAdmin ? (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <label htmlFor="periodo-activo" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Período activo</label>
+                      <select id="periodo-activo" value={periodoElegidoId} onChange={e => setPeriodoElegidoId(e.target.value)} className={INPUT_CLASS}>
+                        {periodos.map(periodo => <option key={periodo.id} value={periodo.id}>{describePeriod(periodo)}</option>)}
+                      </select>
+                      <button type="button" onClick={useAsActivePeriod}
+                        disabled={workingPeriod || !periodoElegidoId || periodoElegidoId === config.periodoActivo?.id}
+                        className="px-3 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm disabled:opacity-50">
+                        Usar como período activo
+                      </button>
+                    </div>
+                    <form onSubmit={createPeriod} className="space-y-3">
+                      <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">Nuevo período</h4>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="periodo-anio" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Año</label>
+                          <input id="periodo-anio" type="number" min="2000" max="2100" required value={nuevoPeriodo.anio}
+                            onChange={e => setNuevoPeriodo({ ...nuevoPeriodo, anio: e.target.value })} className={INPUT_CLASS} />
+                        </div>
+                        <div>
+                          <label htmlFor="periodo-semestre" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Semestre</label>
+                          <select id="periodo-semestre" value={nuevoPeriodo.semestre}
+                            onChange={e => setNuevoPeriodo({ ...nuevoPeriodo, semestre: e.target.value })} className={INPUT_CLASS}>
+                            <option value="1">I</option>
+                            <option value="2">II</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="periodo-inicio" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha de inicio</label>
+                          <input id="periodo-inicio" type="date" required value={nuevoPeriodo.fechaInicio}
+                            onChange={e => setNuevoPeriodo({ ...nuevoPeriodo, fechaInicio: e.target.value })} className={INPUT_CLASS} />
+                        </div>
+                        <div>
+                          <label htmlFor="periodo-fin" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha de fin</label>
+                          <input id="periodo-fin" type="date" required value={nuevoPeriodo.fechaFin}
+                            onChange={e => setNuevoPeriodo({ ...nuevoPeriodo, fechaFin: e.target.value })} className={INPUT_CLASS} />
+                        </div>
+                      </div>
+                      <button type="submit" disabled={workingPeriod}
+                        className="px-3 py-2 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors disabled:opacity-50">
+                        Crear período
+                      </button>
+                    </form>
+                    {periodoError && <p role="alert" className="text-xs font-medium text-rose-600">{periodoError}</p>}
+                  </div>
+                ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Período Académico</label>
-                    <input 
-                      type="text" 
-                      value={config.periodoAcademico}
-                      onChange={(e) => setConfig({...config, periodoAcademico: e.target.value})}
-                      className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm text-slate-700 transition-colors"
-                      placeholder="Ej. II SEM 2026"
-                    />
+                    <p className="text-sm text-slate-700 dark:text-slate-300">
+                      Período activo: {config.periodoActivo ? describePeriod(config.periodoActivo) : 'sin período activo'}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Lo elige el administrador.</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha de Inicio</label>
-                      <input 
-                        type="text" 
-                        value={config.fechaInicio}
-                        onChange={(e) => setConfig({...config, fechaInicio: e.target.value})}
-                        className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm text-slate-700 transition-colors"
-                        placeholder="Ej. 09/03/2026"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha de Fin</label>
-                      <input 
-                        type="text" 
-                        value={config.fechaFin}
-                        onChange={(e) => setConfig({...config, fechaFin: e.target.value})}
-                        className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm text-slate-700 transition-colors"
-                        placeholder="Ej. 12/07/2026"
-                      />
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           )}

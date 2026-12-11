@@ -3,7 +3,7 @@ import { useRef, useState, useEffect } from 'react';
 import { Download, Layers, Upload, Bell, Settings, ChevronDown, LogOut } from 'lucide-react';
 import ModalConfiguracion from './ModalConfiguracion';
 
-export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess, canSchedule, canEdit, onLogout }) {
+export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess, canSchedule, canEdit, isAdmin, onPeriodsChanged, onLogout }) {
   const fileInputRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -179,7 +179,7 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
         </button>
       </div>
 
-      {showConfig && <ModalConfiguracion onClose={() => setShowConfig(false)} />}
+      {showConfig && <ModalConfiguracion isAdmin={isAdmin} onPeriodsChanged={onPeriodsChanged} onClose={() => setShowConfig(false)} />}
     </header>
   );
 }

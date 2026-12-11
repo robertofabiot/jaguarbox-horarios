@@ -31,6 +31,7 @@ public class DataSeeder implements CommandLineRunner {
     private final MateriaRepository materiaRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final FacultadRepository facultadRepository;
+    private final ConfiguracionRepository configuracionRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminCorreo;
     private final String passwordConfigurada;
@@ -38,6 +39,7 @@ public class DataSeeder implements CommandLineRunner {
 
     public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository,
                       FacultadRepository facultadRepository,
+                      ConfiguracionRepository configuracionRepository,
                       PasswordEncoder passwordEncoder,
                       @Value("${app.seed.admin-correo}") String adminCorreo,
                       @Value("${app.seed.password:}") String passwordConfigurada) {
@@ -49,6 +51,7 @@ public class DataSeeder implements CommandLineRunner {
         this.materiaRepository = materiaRepository;
         this.claseProgramadaRepository = claseProgramadaRepository;
         this.facultadRepository = facultadRepository;
+        this.configuracionRepository = configuracionRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminCorreo = adminCorreo;
         this.passwordConfigurada = passwordConfigurada;
@@ -67,10 +70,16 @@ public class DataSeeder implements CommandLineRunner {
             usuarioRepository.save(usuario);
 
             PeriodoAcademico periodo = new PeriodoAcademico();
-            periodo.setNombre("Semestre I - 2027");
+            periodo.setAnio(2027);
+            periodo.setSemestre(1);
+            periodo.setNombre(PeriodoAcademico.nombrePara(2027, 1));
             periodo.setFechaInicio(LocalDate.now());
             periodo.setFechaFin(LocalDate.now().plusMonths(6));
             periodoAcademicoRepository.save(periodo);
+
+            Configuracion configuracion = new Configuracion();
+            configuracion.setPeriodoActivo(periodo);
+            configuracionRepository.save(configuracion);
 
             version = new HorarioVersion();
             version.setUsuario(usuario);

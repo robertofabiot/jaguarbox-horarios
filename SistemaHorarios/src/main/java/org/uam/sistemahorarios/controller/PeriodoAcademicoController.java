@@ -13,49 +13,44 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.PeriodoAcademicoRequest;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
-import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
-import org.uam.sistemahorarios.repository.PeriodoAcademicoRepository;
+import org.uam.sistemahorarios.service.PeriodoAcademicoService;
 
 @RestController
 @RequestMapping("/api/periodos-academicos")
 @RequiredArgsConstructor
 public class PeriodoAcademicoController {
-    private final PeriodoAcademicoRepository repository;
+    private final PeriodoAcademicoService periodoAcademicoService;
 
     @GetMapping
     public List<PeriodoAcademico> listar() {
-        return repository.findAll();
+        return periodoAcademicoService.listar();
     }
 
     @GetMapping("/activo")
-    public ResponseEntity<PeriodoAcademico> activo() {
-        return ResponseEntity.ok(repository.findFirstByOrderByFechaInicioDesc()
-                .orElseThrow(() -> new RecursoNoEncontradoException("No hay periodo academico activo.")));
+    public PeriodoAcademico activo() {
+        return periodoAcademicoService.activo();
     }
 
     @GetMapping("/{id}")
     public PeriodoAcademico obtener(@PathVariable UUID id) {
-        return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("PeriodoAcademico no encontrado: " + id));
+        return periodoAcademicoService.obtener(id);
     }
 
     @PostMapping
-    public PeriodoAcademico crear(@Valid @RequestBody PeriodoAcademico request) {
-        return repository.save(request);
+    public PeriodoAcademico crear(@Valid @RequestBody PeriodoAcademicoRequest request) {
+        return periodoAcademicoService.crear(request);
     }
 
     @PutMapping("/{id}")
-    public PeriodoAcademico actualizar(@PathVariable UUID id, @Valid @RequestBody PeriodoAcademico request) {
-        PeriodoAcademico entity = obtener(id);
-        entity.setNombre(request.getNombre());
-        entity.setFechaInicio(request.getFechaInicio());
-        entity.setFechaFin(request.getFechaFin());
-        return repository.save(entity);
+    public PeriodoAcademico actualizar(@PathVariable UUID id, @Valid @RequestBody PeriodoAcademicoRequest request) {
+        return periodoAcademicoService.actualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        repository.delete(obtener(id));
+        periodoAcademicoService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 }

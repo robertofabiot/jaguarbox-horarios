@@ -46,9 +46,7 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     void setUp() throws Exception {
         coordinador = sesionCoordinador("SIS");
         sis = idCarrera("SIS", 1);
-        String versiones = mockMvc.perform(con(get("/api/horario-versiones"), tokenAdmin()))
-                .andReturn().getResponse().getContentAsString();
-        periodoId = JsonPath.read(versiones, "$[0].periodoAcademico.id");
+        periodoId = idPeriodoActivo();
         String sufijo = UUID.randomUUID().toString().substring(0, 8);
         materiaId = idDe(mockMvc.perform(con(post("/api/materias"), coordinador)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -230,11 +228,12 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     void noSeBorraLaUnicaVersionDeUnPeriodo() throws Exception {
         String periodo = idDe(mockMvc.perform(con(post("/api/periodos-academicos"), tokenAdmin())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nombre\":\"Período de prueba " + UUID.randomUUID() + "\","
+                .content("{\"anio\":2001,\"semestre\":1,"
                         + "\"fechaInicio\":\"2001-01-08\",\"fechaFin\":\"2001-06-30\"}")));
-        String unica = idDe(mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"periodoAcademicoId\":\"" + periodo + "\",\"numeroVersion\":99}")));
+        // El período crea solo su versión 1.
+        String versiones = mockMvc.perform(con(get("/api/horario-versiones").param("periodoId", periodo), coordinador))
+                .andReturn().getResponse().getContentAsString();
+        String unica = JsonPath.read(versiones, "$[0].id");
 
         mockMvc.perform(con(delete("/api/horario-versiones/" + unica), coordinador))
                 .andExpect(status().isConflict())
