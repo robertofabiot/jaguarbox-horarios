@@ -26,7 +26,7 @@ export default function Sidebar({
   const card = 'w-full rounded-xl bg-[#e8f6f7] p-3 text-left hover:bg-[#d5eef0]';
 
   return (
-    <aside className="flex w-full shrink-0 flex-col overflow-hidden border-gray-200 bg-white max-md:max-h-52 max-md:border-b md:w-64 md:border-r xl:w-72">
+    <aside className="flex w-full shrink-0 flex-col overflow-hidden border-gray-200 bg-white max-md:max-h-52 max-md:border-b md:w-72 md:border-r">
       <div className="flex shrink-0 border-b border-gray-200">
         {TABS.map(({ id, label, Icon }) => (
           <button type="button" key={id} aria-pressed={activeTab === id}

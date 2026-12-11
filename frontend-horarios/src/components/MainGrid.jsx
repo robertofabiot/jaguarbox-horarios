@@ -14,7 +14,9 @@ function classPreview(clase, session, state) {
     clase.docente,
     `${session.horaInicio} – ${session.horaFin} · Grupo ${clase.grupo} · ${clase.modalidad}`,
     clase.aula && `Aula: ${clase.aula}`,
-    state.label,
+    `Versión: ${state.label}`,
+    clase.estado && `Clase: ${clase.estado.toLowerCase()}`,
+    clase.estado === 'RECHAZADO' && clase.observaciones && `Observaciones: ${clase.observaciones}`,
   ];
   return lines.filter(Boolean).join('\n');
 }
@@ -48,7 +50,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
     setPreview({
       text: classPreview(session.clase, session.sesion, state),
       left: Math.max(8, Math.min(rect.left, window.innerWidth - 248)),
-      top: Math.min(rect.bottom + 6, window.innerHeight - 126),
+      top: Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 192)),
     });
   }
 
