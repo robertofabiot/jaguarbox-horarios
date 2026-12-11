@@ -244,8 +244,8 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
     }
 
     @Test
-    void noSeBorraUnaVersionConClasesQueNoPuedeEditar() throws Exception {
-        // Una clase compartida solo la edita quien la creó: aquí, otro coordinador de Sistemas.
+    void otroCoordinadorDeLaCarreraBorraLaVersionConClasesCompartidas() throws Exception {
+        // La clase compartida la crea otro coordinador de Sistemas (un asistente, por ejemplo).
         String otro = sesionCoordinador("SIS");
         mockMvc.perform(con(post("/api/clases-programadas"), otro)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -254,8 +254,7 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
                 .andExpect(status().isOk());
 
         mockMvc.perform(con(delete("/api/horario-versiones/" + version), coordinador))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$[0].codigo").value("VERSION_CON_CLASES_AJENAS"));
+                .andExpect(status().isNoContent());
     }
 
     private String nuevaVersion() throws Exception {
