@@ -233,7 +233,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   }, []);
 
   // Las versiones más recientes primero: por año y semestre del período y luego por número.
-  const fetchVersiones = useCallback(async signal => {
+  // irAlActivo: mostrar la versión más reciente del período activo aunque la elegida siga existiendo.
+  const fetchVersiones = useCallback(async (signal, { irAlActivo = false } = {}) => {
     try {
       const response = await apiRequest('/api/horario-versiones', { signal });
       if (response.ok) {
@@ -244,7 +245,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
             || b.numeroVersion - a.numeroVersion);
         if (signal?.aborted) return;
         setVersiones(sorted);
-        setSelectedVersionId(previous => sorted.some(version => version.id === previous)
+        setSelectedVersionId(previous => !irAlActivo && sorted.some(version => version.id === previous)
           ? previous
           : (sorted.find(version => version.periodoAcademico.id === periodoActivoRef.current) ?? sorted[0])?.id ?? null);
       }
@@ -647,9 +648,9 @@ function ScheduleWorkspace({ identity, onLogout }) {
           canSchedule={canSchedule}
           canEdit={canEdit}
           isAdmin={role === 'ADMINISTRADOR'}
-          onPeriodsChanged={async () => {
+          onPeriodsChanged={async ({ irAlActivo = false } = {}) => {
             await fetchPeriodoActivo();
-            await fetchVersiones();
+            await fetchVersiones(undefined, { irAlActivo });
           }}
           onLogout={onLogout}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}

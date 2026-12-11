@@ -15,11 +15,11 @@ const DEFAULT_CLASS_STYLE = { background: 'bg-[#009CA9]', text: 'text-white' };
 const DEFAULT_START_HOUR = 7;
 const DEFAULT_END_HOUR = 22;
 
-function classPreview(clase, session, versionLabel, claseLabel) {
+function classPreview(clase, session, { version: versionLabel, clase: claseLabel, modalidad: modalidadLabel }) {
   const lines = [
     clase.materia.nombre,
     clase.docente,
-    `${session.horaInicio} – ${session.horaFin} · Grupo ${clase.grupo} · ${clase.modalidad}`,
+    `${session.horaInicio} – ${session.horaFin} · Grupo ${clase.grupo} · ${modalidadLabel}`,
     clase.aula && `Aula: ${clase.aula}`,
     `Versión: ${versionLabel}`,
     clase.estado && `Clase: ${claseLabel.toLowerCase()}`,
@@ -42,6 +42,11 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
     label: etiqueta('estadosVersion', version?.estado ?? 'BORRADOR'),
     color: VERSION_COLORS[version?.estado] ?? BRAND,
   };
+  const previewLabels = clase => ({
+    version: state.label,
+    clase: etiqueta('estadosClase', clase.estado),
+    modalidad: etiqueta('modalidades', clase.modalidad),
+  });
   const today = (new Date().getDay() + 6) % 7;
   const sessions = clases.flatMap(clase => clase.sesiones);
   const firstHour = Math.min(DEFAULT_START_HOUR, ...sessions.map(session => Number(session.horaInicio.slice(0, 2))));
@@ -60,7 +65,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
   function showPreview(event, session) {
     const rect = event.currentTarget.getBoundingClientRect();
     setPreview({
-      text: classPreview(session.clase, session.sesion, state.label, etiqueta('estadosClase', session.clase.estado)),
+      text: classPreview(session.clase, session.sesion, previewLabels(session.clase)),
       left: Math.max(8, Math.min(rect.left, window.innerWidth - 248)),
       top: Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 192)),
     });
@@ -221,7 +226,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                             <div 
                               className="flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg bg-[#009ca9] p-2 text-left text-white shadow-sm transition-opacity hover:brightness-95"
                               style={{ opacity: group.sessions.every(session => isDimmed(session.clase)) ? 0.2 : 1 }}
-                              title={group.sessions.map(session => classPreview(session.clase, session.sesion, state.label, etiqueta('estadosClase', session.clase.estado))).join("\n\n")}
+                              title={group.sessions.map(session => classPreview(session.clase, session.sesion, previewLabels(session.clase))).join("\n\n")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setActivePopover(activePopover === groupId ? null : groupId);

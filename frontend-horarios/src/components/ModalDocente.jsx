@@ -75,6 +75,15 @@ function Disponibilidad({ docenteId }) {
   }
 
   async function save() {
+    // Se revisa aquí para no mostrar los mensajes técnicos de la validación del backend.
+    if (!form.horaInicio || !form.horaFin) {
+      setError('Indica la hora de inicio y la hora de fin.');
+      return;
+    }
+    if (form.horaInicio >= form.horaFin) {
+      setError('La hora de inicio debe ser anterior a la hora de fin.');
+      return;
+    }
     const ok = await send(
       editingId ? `/api/bloqueos-docente-externo/${editingId}` : '/api/bloqueos-docente-externo',
       editingId ? 'PUT' : 'POST',
