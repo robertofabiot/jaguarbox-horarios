@@ -2,7 +2,9 @@ package org.uam.sistemahorarios.exception;
 
 import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +26,17 @@ public class RestExceptionHandler {
     @ExceptionHandler(ReglaHorarioException.class)
     public ResponseEntity<Object> reglaHorario(ReglaHorarioException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMensajes());
+    }
+
+    @ExceptionHandler(DocenteExistenteException.class)
+    public ResponseEntity<Object> docenteExistente(DocenteExistenteException exception) {
+        Map<String, Object> mensaje = new LinkedHashMap<>();
+        mensaje.put("codigo", "DOCENTE_EXISTENTE");
+        mensaje.put("severidad", "ERROR");
+        mensaje.put("mensaje", exception.getMessage());
+        mensaje.put("docenteId", exception.getDocenteId());
+        mensaje.put("disponible", exception.isDisponible());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(List.of(mensaje));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

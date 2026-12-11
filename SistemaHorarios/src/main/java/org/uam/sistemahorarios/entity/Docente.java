@@ -42,6 +42,10 @@ public class Docente extends EntidadBase {
     private String correoInstitucional;
 
     @Size(max = 20)
+    @Column(length = 20, unique = true)
+    private String cedula;
+
+    @Size(max = 20)
     @Column(length = 20)
     private String telefono;
 
@@ -76,6 +80,14 @@ public class Docente extends EntidadBase {
     @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "El color debe tener el formato #RRGGBB.")
     @Column(length = 7)
     private String color;
+
+    /** Sin espacios y en mayúsculas. Una cédula vacía es lo mismo que no tenerla. */
+    public static String normalizarCedula(String cedula) {
+        if (cedula == null || cedula.isBlank()) {
+            return null;
+        }
+        return cedula.replaceAll("\\s+", "").toUpperCase();
+    }
 
     public String getEstadoCivilParaExcel() {
         return estadoCivil == null ? "" : estadoCivil.name();

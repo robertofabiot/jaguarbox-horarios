@@ -351,7 +351,7 @@ public class ExportacionService {
     }
 
     private ValidacionResultado validarExportacion(HorarioVersion version, List<ClaseProgramada> clases) {
-        ValidacionResultado contenido = validadorExportacionService.validar(clases);
+        ValidacionResultado contenido = validadorExportacionService.validar(version, clases);
         List<ValidacionMensaje> bloqueos = bloqueosDeEstado(version);
         if (bloqueos.isEmpty()) {
             return contenido;

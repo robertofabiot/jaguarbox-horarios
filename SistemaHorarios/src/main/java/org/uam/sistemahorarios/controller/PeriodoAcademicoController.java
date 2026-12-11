@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.DisponibilidadDocenteRequest;
 import org.uam.sistemahorarios.dto.PeriodoAcademicoRequest;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
+import org.uam.sistemahorarios.service.DocentesDelPeriodo;
 import org.uam.sistemahorarios.service.PeriodoAcademicoService;
 
 @RestController
@@ -22,6 +24,7 @@ import org.uam.sistemahorarios.service.PeriodoAcademicoService;
 @RequiredArgsConstructor
 public class PeriodoAcademicoController {
     private final PeriodoAcademicoService periodoAcademicoService;
+    private final DocentesDelPeriodo docentesDelPeriodo;
 
     @GetMapping
     public List<PeriodoAcademico> listar() {
@@ -46,6 +49,14 @@ public class PeriodoAcademicoController {
     @PutMapping("/{id}")
     public PeriodoAcademico actualizar(@PathVariable UUID id, @Valid @RequestBody PeriodoAcademicoRequest request) {
         return periodoAcademicoService.actualizar(id, request);
+    }
+
+    /** Marca a un docente disponible o no disponible en el período. Solo el administrador. */
+    @PutMapping("/{id}/docentes/{docenteId}")
+    public ResponseEntity<Void> marcarDisponibilidad(@PathVariable UUID id, @PathVariable UUID docenteId,
+                                                     @Valid @RequestBody DisponibilidadDocenteRequest request) {
+        docentesDelPeriodo.marcar(id, docenteId, request.disponible());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
