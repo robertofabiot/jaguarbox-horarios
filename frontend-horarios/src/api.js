@@ -1,15 +1,36 @@
 const API_ORIGIN = new URL(import.meta.env.VITE_API_URL || 'http://localhost:8080').origin;
+// sessionStorage: el token sobrevive a recargar la página, pero no a cerrar la pestaña
+// ni se comparte con otras pestañas.
+const TOKEN_KEY = 'jaguarbox.token';
 let session;
+
+export function savedToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export function startSession(token, onExpire) {
   session?.controller.abort();
   session = { token, onExpire, controller: new AbortController() };
+  try {
+    sessionStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // Sin almacenamiento disponible, la sesión dura hasta recargar la página.
+  }
 }
 
 export function endSession() {
   const previous = session;
   session = undefined;
   previous?.controller.abort();
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Nada que borrar.
+  }
 }
 
 export async function apiRequest(path, options = {}) {
