@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { X, Check, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
+import { useEnums } from '../enums';
 
 export default function ModalMateria({ isOpen, ...props }) {
   return isOpen ? <FormularioMateria {...props} /> : null;
 }
 
 function FormularioMateria({ onClose, initialData, onSave, onDelete }) {
+  const { opciones } = useEnums();
   const [initialFormData] = useState(() => ({
     codigo: initialData?.codigo || '',
     nombre: initialData?.nombre || '',
     horasSemanales: initialData?.horasSemanales || 1,
     horasTotales: initialData?.horasTotales || 64,
     nivelAcademico: initialData?.nivelAcademico || 1,
-    modalidadTentativa: initialData?.modalidadTentativa || 'PRESENCIAL',
+    modalidadTentativa: initialData?.modalidadTentativa || opciones('modalidades')[0]?.valor,
     esIntocable: initialData?.esIntocable || false,
   }));
   const [formData, setFormData] = useState(initialFormData);
@@ -129,9 +131,7 @@ function FormularioMateria({ onClose, initialData, onSave, onDelete }) {
                 onChange={e => setFormData({...formData, modalidadTentativa: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
               >
-                <option value="PRESENCIAL">PRESENCIAL</option>
-                <option value="VIRTUAL">VIRTUAL</option>
-                <option value="HIBRIDA">HÍBRIDA</option>
+                {opciones('modalidades').map(opcion => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
               </select>
             </div>
           </div>

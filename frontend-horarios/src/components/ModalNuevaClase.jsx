@@ -2,10 +2,11 @@ import { apiRequest } from '../api';
 import { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
+import { useEnums } from '../enums';
 
-function initialClassForm(initialData, clase, carreraId) {
+function initialClassForm(initialData, clase, carreraId, opciones) {
   const adicionales = (clase?.carrerasIds ?? []).filter(id => id !== carreraId);
-  const [dia = 'Lunes', horaInicio = '08:00'] = initialData?.initialCell?.split('-') ?? [];
+  const [dia = opciones('diasSemana')[0]?.valor, horaInicio = '08:00'] = initialData?.initialCell?.split('-') ?? [];
   const [hour, minutes] = horaInicio.split(':').map(Number);
   const stop = Math.min(23 * 60 + 30, (hour + 2) * 60 + minutes);
   const horaFin = `${String(Math.floor(stop / 60)).padStart(2, '0')}:${String(stop % 60).padStart(2, '0')}`;
@@ -18,7 +19,7 @@ function initialClassForm(initialData, clase, carreraId) {
       materiaId: clase?.materia?.id ?? initialData?.materia?.id ?? '',
       docenteId: clase?.docenteObj?.id ?? '',
       grupo: clase?.grupo ?? 1,
-      modalidad: clase?.modalidad ?? 'Presencial',
+      modalidad: clase?.modalidad ?? opciones('modalidades')[0]?.valor,
       fija: clase?.fija ?? false,
       sesiones,
     },
@@ -32,7 +33,8 @@ export default function ModalNuevaClase({ isOpen, ...props }) {
 }
 
 function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave, onDelete, onVersionLocked }) {
-  const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId));
+  const { opciones } = useEnums();
+  const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId, opciones));
   const [formData, setFormData] = useState(initialState.form);
   const [esCompartida, setEsCompartida] = useState(initialState.compartida);
   const [carrerasAdicionales, setCarrerasAdicionales] = useState(initialState.adicionales);
@@ -56,7 +58,7 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
   const handleAddSession = () => {
     setFormData({
       ...formData,
-      sesiones: [...formData.sesiones, { dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+      sesiones: [...formData.sesiones, { dia: opciones('diasSemana')[0].valor, horaInicio: '08:00', horaFin: '10:00' }]
     });
   };
 
@@ -91,10 +93,10 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       materiaId: formData.materiaId,
       docenteId: formData.docenteId,
       numeroGrupo: Number(formData.grupo) || 1,
-      modalidadAsignada: formData.modalidad.toUpperCase().replace('Í', 'I'),
+      modalidadAsignada: formData.modalidad,
       bloqueada: formData.fija,
       sesiones: formData.sesiones.map(s => ({
-        diaSemana: s.dia.toUpperCase().replace('É', 'E').replace('Á', 'A'),
+        diaSemana: s.dia,
         horaInicio: s.horaInicio,
         horaFin: s.horaFin
       }))
@@ -270,15 +272,15 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
             <div className="col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Modalidad</label>
               <div className="grid grid-cols-3 gap-3">
-                {['Presencial', 'Virtual', 'Híbrida'].map(mod => (
+                {opciones('modalidades').map(mod => (
                   <button
-                    key={mod}
+                    key={mod.valor}
                     type="button"
-                    onClick={() => setFormData({...formData, modalidad: mod})}
-                    className={`py-2 px-3 text-sm font-medium rounded-lg border transition-all flex justify-center items-center ${formData.modalidad === mod ? 'bg-teal-50 border-teal-500 text-teal-700 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}
+                    onClick={() => setFormData({...formData, modalidad: mod.valor})}
+                    className={`py-2 px-3 text-sm font-medium rounded-lg border transition-all flex justify-center items-center ${formData.modalidad === mod.valor ? 'bg-teal-50 border-teal-500 text-teal-700 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}
                   >
-                    {formData.modalidad === mod && <Check className="w-3.5 h-3.5 mr-1.5" />}
-                    {mod}
+                    {formData.modalidad === mod.valor && <Check className="w-3.5 h-3.5 mr-1.5" />}
+                    {mod.etiqueta}
                   </button>
                 ))}
               </div>
@@ -315,8 +317,8 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
                     }}
                     className="flex-1 min-w-[120px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                   >
-                    {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'].map(d => (
-                      <option key={d} value={d}>{d}</option>
+                    {opciones('diasSemana').map(d => (
+                      <option key={d.valor} value={d.valor}>{d.etiqueta}</option>
                     ))}
                   </select>
                   

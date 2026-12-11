@@ -3,6 +3,7 @@ import { Plus, BookOpen, Users, GraduationCap, Search } from 'lucide-react';
 import DraggableSubjectCard from './DraggableSubjectCard';
 import TeacherColor from './TeacherColor';
 import { searchText, teacherColor } from '../schedule';
+import { useEnums } from '../enums';
 
 const TABS = [
   { id: 'materias', label: 'Materias', singular: 'materia', Icon: BookOpen },
@@ -14,6 +15,7 @@ export default function Sidebar({
   materias, docentes, carreras, onAddDocente, onEditDocente, onAddMateria,
   onEditMateria, onAddCarrera, onEditCarrera, colors, onTeacherColor, canEdit = true, canSchedule = true,
 }) {
+  const { etiqueta } = useEnums();
   const [activeTab, setActiveTab] = useState('materias');
   const [searchTerm, setSearchTerm] = useState('');
   const active = TABS.find(tab => tab.id === activeTab);
@@ -52,7 +54,7 @@ export default function Sidebar({
           <div className="relative" key={docente.id}>
             <button type="button" onClick={canEdit ? () => onEditDocente(docente) : undefined} className={`${card} pr-12`}>
               <p className="text-xs font-semibold">{docente.nombres} {docente.apellidos}</p>
-              <p className="mt-0.5 text-[10px] text-gray-500">{docente.ultimoGradoAcad}</p>
+              <p className="mt-0.5 text-[10px] text-gray-500">{etiqueta('gradosAcademicos', docente.ultimoGradoAcad)}</p>
             </button>
             <TeacherColor label={`Color de ${docente.nombres} ${docente.apellidos}`}
               color={teacherColor(docente.id, colors)} onChange={color => onTeacherColor(docente.id, color)} />

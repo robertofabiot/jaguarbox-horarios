@@ -5,7 +5,8 @@ import Sidebar from './components/Sidebar';
 import MainGrid from './components/MainGrid';
 import LoginScreen from './components/LoginScreen';
 import ScheduleFilters from './components/ScheduleFilters';
-import { academicTerm, VERSION_STATES } from './schedule';
+import { academicTerm } from './schedule';
+import { useEnums } from './enums';
 import EnumsProvider from './components/EnumsProvider';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
@@ -103,6 +104,7 @@ function App() {
 
 function ScheduleWorkspace({ identity, onLogout }) {
   const { rol: role, facultadId, codigoCarrera } = identity;
+  const { etiqueta } = useEnums();
   const hasScheduleAccess = useCallback(carrera => {
     if (role === 'COORDINADOR') return Boolean(codigoCarrera && carrera.codigo?.toUpperCase() === codigoCarrera.toUpperCase());
     if (role === 'DECANO') return Boolean(facultadId && carrera.facultad?.id === facultadId);
@@ -253,22 +255,11 @@ function ScheduleWorkspace({ identity, onLogout }) {
           estado: c.estado,
           observaciones: c.observaciones,
           aula: c.ambiente,
-          sesiones: (c.sesiones || []).map(s => {
-            const dayMap = {
-              'LUNES': 'Lunes',
-              'MARTES': 'Martes',
-              'MIERCOLES': 'Miércoles',
-              'JUEVES': 'Jueves',
-              'VIERNES': 'Viernes',
-              'SABADO': 'Sábado',
-              'DOMINGO': 'Domingo'
-            };
-            return {
-              dia: dayMap[s.diaSemana] || s.diaSemana,
-              horaInicio: s.horaInicio.substring(0, 5),
-              horaFin: s.horaFin.substring(0, 5)
-            };
-          }),
+          sesiones: (c.sesiones || []).map(s => ({
+            dia: s.diaSemana,
+            horaInicio: s.horaInicio.substring(0, 5),
+            horaFin: s.horaFin.substring(0, 5)
+          })),
           docenteObj: c.docente,
           carrerasIds: c.carreras ? c.carreras.map(cr => cr.id) : []
         }));
@@ -667,7 +658,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           {canSchedule && currentVersion && !currentVersion.editable && (
             <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">
               <span className="mr-auto">
-                La versión {currentVersion.numeroVersion} está {(VERSION_STATES[currentVersion.estado]?.label ?? currentVersion.estado).toLowerCase()}: no se puede editar.
+                La versión {currentVersion.numeroVersion} está {etiqueta('estadosVersion', currentVersion.estado).toLowerCase()}: no se puede editar.
               </span>
               {currentVersion.estadosSiguientes?.includes('BORRADOR') && (
                 <button type="button" className="underline hover:no-underline" onClick={() => handleChangeVersionState(currentVersion, 'BORRADOR')}>
