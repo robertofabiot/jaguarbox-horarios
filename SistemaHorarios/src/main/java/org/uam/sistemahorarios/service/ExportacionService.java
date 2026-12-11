@@ -2,6 +2,7 @@ package org.uam.sistemahorarios.service;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.ExportacionRequest;
+import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Exportacion;
@@ -20,6 +22,7 @@ import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.EstadoClase;
 import org.uam.sistemahorarios.enums.EstadoExportacion;
+import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
@@ -28,7 +31,6 @@ import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.web.multipart.MultipartFile;
-import org.uam.sistemahorarios.enums.EstadoClase;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +43,7 @@ public class ExportacionService {
     private final ValidadorExportacionService validadorExportacionService;
     private final CarreraRepository carreraRepository;
     private final AccesoService accesoService;
+    private final HorarioVersionService horarioVersionService;
 
     public List<Exportacion> listar(UUID horarioVersionId) {
         if (horarioVersionId == null) {
@@ -68,17 +71,20 @@ public class ExportacionService {
 
     public ValidacionResultado validar(UUID horarioVersionId, UUID carreraId) {
         carreraRepository.findById(carreraId).ifPresent(accesoService::exigirVer);
-        return validadorExportacionService.validar(
-                clasesDeCarrera(horarioVersionId, carreraId),
-                configuracionService.obtenerConfiguracion()
-        );
+        HorarioVersion version = version(horarioVersionId);
+        return validarExportacion(version, clasesDeCarrera(version, carreraId));
     }
 
+    /**
+     * Genera el Excel de una carrera. Solo se exporta una versión cerrada: la primera descarga de
+     * una versión en revisión la deja exportada y marca sus clases como enviadas.
+     */
     @Transactional
     public byte[] generarArchivo(UUID horarioVersionId, UUID carreraId) {
         carreraRepository.findById(carreraId).ifPresent(accesoService::exigirEditar);
-        List<ClaseProgramada> clases = clasesDeCarrera(horarioVersionId, carreraId);
-        ValidacionResultado validacion = validadorExportacionService.validar(clases, configuracionService.obtenerConfiguracion());
+        HorarioVersion version = version(horarioVersionId);
+        List<ClaseProgramada> clases = clasesDeCarrera(version, carreraId);
+        ValidacionResultado validacion = validarExportacion(version, clases);
         if (!validacion.valido()) {
             throw new ReglaHorarioException(validacion.mensajes());
         }
@@ -315,12 +321,20 @@ public class ExportacionService {
 
             sheetCF.addConditionalFormatting(regions, ruleAprobado, ruleRechazado);
 
+            // Al exportar la versión por primera vez se envía todo lo que no está aprobado. Si ya
+            // estaba exportada (otra carrera la exportó antes, o se vuelve a descargar), solo se
+            // marcan las clases que nunca se enviaron: las rechazadas conservan la respuesta.
+            boolean primeraExportacion = version.getEstado() == EstadoVersion.EN_REVISION;
             for (ClaseProgramada clase : clases) {
-                if (clase.getEstado() != EstadoClase.APROBADO) {
+                boolean enviar = primeraExportacion
+                        ? clase.getEstado() != EstadoClase.APROBADO
+                        : clase.getEstado() == EstadoClase.REGISTRADO || clase.getEstado() == EstadoClase.MODIFICADO;
+                if (enviar) {
                     clase.setEstado(EstadoClase.ENVIADO);
                 }
             }
             claseProgramadaRepository.saveAll(clases);
+            horarioVersionService.marcarExportada(version);
 
             // Proteger hoja
             sheet.protectSheet("horarios-secret");
@@ -339,8 +353,35 @@ public class ExportacionService {
         }
     }
 
-    private List<ClaseProgramada> clasesDeCarrera(UUID horarioVersionId, UUID carreraId) {
-        HorarioVersion version = referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
+    private HorarioVersion version(UUID horarioVersionId) {
+        return referenciaService.obtener(horarioVersionRepository, horarioVersionId.toString(), "HorarioVersion");
+    }
+
+    private ValidacionResultado validarExportacion(HorarioVersion version, List<ClaseProgramada> clases) {
+        ValidacionResultado contenido = validadorExportacionService.validar(clases, configuracionService.obtenerConfiguracion());
+        List<ValidacionMensaje> bloqueos = bloqueosDeEstado(version);
+        if (bloqueos.isEmpty()) {
+            return contenido;
+        }
+        List<ValidacionMensaje> mensajes = new ArrayList<>(bloqueos);
+        mensajes.addAll(contenido.mensajes());
+        return new ValidacionResultado(false, mensajes);
+    }
+
+    /** Se exporta una versión en revisión, o una exportada para volver a descargarla. */
+    private static List<ValidacionMensaje> bloqueosDeEstado(HorarioVersion version) {
+        String laVersion = "La versión " + version.getNumeroVersion();
+        return switch (version.getEstado()) {
+            case EN_REVISION, EXPORTADA -> List.of();
+            case BORRADOR -> List.of(ValidacionMensaje.error("VERSION_EN_BORRADOR",
+                    laVersion + " está en borrador. Ciérrala para exportarla: después ya no se podrá editar."));
+            case APROBADA, RECHAZADA -> List.of(ValidacionMensaje.error("VERSION_FINALIZADA",
+                    laVersion + " ya está " + version.getEstado().getFrase()
+                            + ". Para enviar cambios, crea una versión nueva."));
+        };
+    }
+
+    private List<ClaseProgramada> clasesDeCarrera(HorarioVersion version, UUID carreraId) {
         return claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())
                 .stream()
                 .filter(c -> c.getCarreras().stream().anyMatch(carrera -> carrera.getId().equals(carreraId)))
@@ -370,6 +411,13 @@ public class ExportacionService {
                             .orElseThrow(() -> new RecursoNoEncontradoException("Clase no encontrada: " + claseId));
                     if (clase.getCarreras().stream().noneMatch(accesoService::puedeEditar)) {
                         throw new AccessDeniedException("La revisión incluye clases de una carrera que no coordinas.");
+                    }
+                    HorarioVersion version = clase.getHorarioVersion();
+                    if (version.getEstado() != EstadoVersion.EXPORTADA) {
+                        throw new ReglaHorarioException(List.of(ValidacionMensaje.error("REVISION_FUERA_DE_TIEMPO",
+                                "La revisión es de la versión " + version.getNumeroVersion() + ", que está "
+                                        + version.getEstado().getFrase()
+                                        + ". Solo se importa la revisión de una versión exportada.")));
                     }
 
                     if ("APROBADO".equalsIgnoreCase(estadoRevision)) {
@@ -407,7 +455,7 @@ public class ExportacionService {
                         }
                     }
                 }
-        } catch (AccessDeniedException | RecursoNoEncontradoException e) {
+        } catch (AccessDeniedException | RecursoNoEncontradoException | ReglaHorarioException e) {
             throw e;
         } catch (Exception e) {
           throw new IllegalStateException("No se pudo importar la revisión del archivo.", e);

@@ -24,6 +24,7 @@ import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.DiaSemana;
 import org.uam.sistemahorarios.enums.EstadoClase;
+import org.uam.sistemahorarios.enums.EstadoVersion;
 import org.uam.sistemahorarios.enums.Modalidad;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
@@ -37,6 +38,7 @@ class ExportacionServiceTest {
     private final ClaseProgramadaRepository claseProgramadaRepository = mock(ClaseProgramadaRepository.class);
     private final ReferenciaService referenciaService = mock(ReferenciaService.class);
     private final ConfiguracionService configuracionService = mock(ConfiguracionService.class);
+    private final HorarioVersionService horarioVersionService = mock(HorarioVersionService.class);
     private final ExportacionService service = new ExportacionService(
             mock(ExportacionRepository.class),
             horarioVersionRepository,
@@ -45,7 +47,8 @@ class ExportacionServiceTest {
             configuracionService,
             new ValidadorExportacionService(),
             mock(CarreraRepository.class),
-            new AccesoService(new UsuarioActualService())
+            new AccesoService(new UsuarioActualService()),
+            horarioVersionService
     );
 
     private final HorarioVersion version = new HorarioVersion();
@@ -54,6 +57,8 @@ class ExportacionServiceTest {
     @BeforeEach
     void setUp() {
         version.setId(UUID.randomUUID());
+        version.setNumeroVersion(2);
+        version.setEstado(EstadoVersion.EN_REVISION);
         carrera.setId(UUID.randomUUID());
         carrera.setNombre("Ingeniería en Sistemas");
         when(referenciaService.obtener(eq(horarioVersionRepository), anyString(), anyString())).thenReturn(version);
@@ -70,6 +75,29 @@ class ExportacionServiceTest {
                         assertThat(exception.getMensajes()).extracting(ValidacionMensaje::codigo).contains("SIN_DOCENTE"));
         verify(claseProgramadaRepository, never()).saveAll(any());
         assertThat(sinDocente.getEstado()).isEqualTo(EstadoClase.REGISTRADO);
+    }
+
+    @Test
+    void noExportaUnBorrador() {
+        version.setEstado(EstadoVersion.BORRADOR);
+        when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.generarArchivo(version.getId(), carrera.getId()))
+                .isInstanceOfSatisfying(ReglaHorarioException.class, exception ->
+                        assertThat(exception.getMensajes()).extracting(ValidacionMensaje::codigo)
+                                .containsExactly("VERSION_EN_BORRADOR"));
+        verify(horarioVersionService, never()).marcarExportada(any());
+    }
+
+    @Test
+    void laValidacionAvisaQueUnaVersionAprobadaNoSeVuelveAExportar() {
+        version.setEstado(EstadoVersion.APROBADA);
+        when(claseProgramadaRepository.findDistinctByHorarioVersionId(version.getId())).thenReturn(List.of());
+
+        var resultado = service.validar(version.getId(), carrera.getId());
+
+        assertThat(resultado.valido()).isFalse();
+        assertThat(resultado.mensajes()).extracting(ValidacionMensaje::codigo).containsExactly("VERSION_FINALIZADA");
     }
 
     @Test

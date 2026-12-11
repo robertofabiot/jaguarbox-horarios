@@ -8,12 +8,15 @@ function soloErrores(mensajes) {
   return (mensajes ?? []).filter(mensaje => mensaje.severidad === 'ERROR');
 }
 
-export default function ModalExportacion({ isOpen, onClose, versionId, carreras, initialCarreraId, onExportSuccess }) {
+export default function ModalExportacion({ isOpen, onClose, version, carreras, initialCarreraId, onExportSuccess, onCloseVersion }) {
+  const versionId = version?.id;
   const [carreraId, setSelectedCarreraId] = useState(initialCarreraId ?? '');
   const selectedCarreraId = carreras.some(carrera => carrera.id === carreraId) ? carreraId : carreras[0]?.id ?? '';
   const [validation, setValidation] = useState(null);
   const [downloading, setDownloading] = useState(false);
-  const validationKey = isOpen && versionId && selectedCarreraId ? `${versionId}/${selectedCarreraId}` : null;
+  const [closing, setClosing] = useState(false);
+  // El estado entra en la clave: al cerrar la versión desde aquí, se vuelve a validar.
+  const validationKey = isOpen && versionId && selectedCarreraId ? `${versionId}/${version.estado}/${selectedCarreraId}` : null;
   const loading = Boolean(validationKey && validation?.key !== validationKey);
   const errores = loading ? [] : validation?.errors ?? [];
 
@@ -36,6 +39,18 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
   }, [validationKey, versionId, selectedCarreraId]);
 
   if (!isOpen) return null;
+
+  // Un borrador no se exporta: hay que cerrarlo antes, y desde entonces ya no se edita.
+  const isDraft = !loading && errores.some(error => error.codigo === 'VERSION_EN_BORRADOR');
+
+  const handleCloseVersion = async () => {
+    setClosing(true);
+    try {
+      await onCloseVersion?.();
+    } finally {
+      setClosing(false);
+    }
+  };
 
   const handleDownload = async () => {
     if (!versionId || !selectedCarreraId || downloading) return;
@@ -128,13 +143,34 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
                   </div>
                 ))}
               </div>
-              <p className="text-sm text-slate-600 font-medium mt-6 text-center">
-                Debes corregir todas las inconsistencias antes de exportar el horario.
-              </p>
+              {isDraft ? (
+                <div className="mt-6 flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCloseVersion}
+                    disabled={closing}
+                    className="px-5 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {closing ? 'Cerrando…' : `Cerrar la versión ${version.numeroVersion}`}
+                  </button>
+                  {errores.length > 1 && (
+                    <p className="text-sm text-slate-600 font-medium text-center">
+                      Corrige también las demás inconsistencias antes de exportar.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-600 font-medium mt-6 text-center">
+                  Debes corregir todas las inconsistencias antes de exportar el horario.
+                </p>
+              )}
             </>
           ) : (
-            <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 flex items-center justify-center text-teal-800">
+            <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 flex flex-col items-center justify-center text-center text-teal-800">
               <span className="font-bold">Todo listo. No se encontraron inconsistencias en la carrera seleccionada.</span>
+              {version?.estado === 'EN_REVISION' && (
+                <span className="text-sm mt-1">Al descargar, la versión {version.numeroVersion} pasará a Exportada.</span>
+              )}
             </div>
           )}
         </div>
