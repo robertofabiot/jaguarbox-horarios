@@ -1,3 +1,88 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --jaguar-teal: #009ca9;
+  --jaguar-teal-dark: #008897;
+  --jaguar-tint: #e8f6f7;
+  --jaguar-ink: #1a2b33;
+}
+
+@layer components {
+  .jaguar-workspace {
+    @apply flex min-h-0 flex-col bg-white;
+    height: 100dvh;
+    color: var(--jaguar-ink);
+    font-family: Inter, system-ui, sans-serif;
+  }
+
+  .schedule-action {
+    @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-500 hover:bg-[#e8f6f7] hover:text-[#009ca9];
+  }
+
+  .schedule-primary {
+    @apply bg-[#009ca9] text-white hover:bg-[#008897] hover:text-white;
+  }
+
+  .schedule-filters {
+    @apply relative z-20 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#009ca9]/20 bg-[#e8f6f7] px-4 py-2.5 text-xs font-medium text-gray-500;
+  }
+
+  .schedule-filter-divider {
+    @apply hidden h-5 w-px shrink-0 bg-gray-300 xl:block;
+  }
+
+  .schedule-select {
+    @apply rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-[#1a2b33] hover:border-[#009ca9] disabled:opacity-60;
+  }
+
+  .semester-pill {
+    @apply whitespace-nowrap rounded-full border border-[#009ca9] bg-white px-3 py-1.5 text-xs font-semibold text-[#009ca9] aria-pressed:bg-[#009ca9] aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .schedule-dropdown {
+    @apply absolute top-full z-30 mt-1.5 w-56 rounded-xl border border-gray-200 bg-white shadow-xl;
+    inset-inline-start: 0;
+  }
+
+  .schedule-option {
+    @apply flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#1a2b33] hover:bg-[#e8f6f7] focus-visible:bg-[#e8f6f7];
+  }
+
+  .schedule-search {
+    @apply flex items-center gap-2 rounded-lg bg-[#e8f6f7] px-2.5 py-1.5 text-gray-500 focus-within:ring-1 focus-within:ring-[#009ca9];
+  }
+
+  .schedule-search input {
+    @apply min-w-0 flex-1 bg-transparent text-xs text-[#1a2b33] outline-none;
+  }
+
+  .schedule-dot {
+    @apply inline-block h-3 w-3 shrink-0 rounded-full;
+  }
+}
+
+.teacher-slider {
+  appearance: none;
+  height: 11px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.teacher-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #a0a7ab;
+  border-radius: 50%;
+  background-color: white;
+}
+
+.teacher-slider::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  border: 1px solid #a0a7ab;
+  border-radius: 50%;
+  background-color: white;
+}

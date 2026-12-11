@@ -1,75 +1,85 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Plus, CalendarX } from 'lucide-react';
 import DroppableCell from './DroppableCell';
+import { HOUR_HEIGHT, teacherColor, VERSION_STATES } from '../schedule';
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6:00 to 22:00
+const DEFAULT_START_HOUR = 7;
+const DEFAULT_END_HOUR = 22;
+const SHORT_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-export default function MainGrid({ clases, onCellClick, onClassClick }) {
+function classPreview(clase, session, state) {
+  const lines = [
+    clase.materia.nombre,
+    clase.docente,
+    `${session.horaInicio} – ${session.horaFin} · Grupo ${clase.grupo} · ${clase.modalidad}`,
+    clase.aula && `Aula: ${clase.aula}`,
+    state.label,
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+function textColor(hex) {
+  const [red, green, blue] = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16));
+  return (red * 299 + green * 587 + blue * 114) / 1000 >= 152 ? '#1a2b33' : '#fff';
+}
+
+export default function MainGrid({ clases, onCellClick, onClassClick, version, docenteId, colors, canSchedule = true }) {
   const [activePopover, setActivePopover] = useState(null);
+  const state = VERSION_STATES[version?.estado] ?? VERSION_STATES.BORRADOR;
+  const today = (new Date().getDay() + firstHour) % 7;
+  const sessions = clases.flatMap(clase => clase.sesiones);
+  const firstHour = Math.min(DEFAULT_START_HOUR, ...sessions.map(session => Number(session.horaInicio.slice(0, 2))));
+  const endHour = Math.max(DEFAULT_END_HOUR, ...sessions.map(session => {
+    const [hour, minute] = session.horaFin.split(':').map(Number);
+    return hour + Number(minute > 0);
+  }));
+  const hours = Array.from({ length: endHour - firstHour }, (_, index) => firstHour + index);
+  const isDimmed = clase => docenteId && clase.docenteObj?.id !== docenteId;
   const formatHour = (h) => {
     const ampm = h >= 12 ? 'pm' : 'am';
-    const hour12 = h > 12 ? h - 12 : h;
+    const hour12 = h % 12 || 12;
     return `${hour12}:00 ${ampm}`;
   };
 
   return (
-    <main className="flex-1 bg-slate-50 dark:bg-slate-900 overflow-hidden flex flex-col relative z-0 transition-colors" onClick={() => setActivePopover(null)}>
-      {/* Calendar Header */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shrink-0 pr-[15px] shadow-sm relative z-10 transition-colors">
-        <div className="w-16 shrink-0 border-r border-slate-200 dark:border-slate-800"></div>
-        {DAYS.map(day => (
-          <div key={day} className="flex-1 py-3 text-center text-sm font-bold text-slate-700 dark:text-slate-200 border-r border-slate-100 dark:border-slate-800 last:border-r-0">
-            {day}
-          </div>
-        ))}
-      </div>
-
-      {/* Calendar Body */}
-      <div className="flex-1 overflow-y-auto relative bg-slate-50 dark:bg-slate-900 transition-colors">
-        <div className="flex min-h-max">
-          {/* Time Column */}
-          <div className="w-16 shrink-0 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col relative z-10 transition-colors">
-            {HOURS.map(hour => (
-              <div key={hour} className="h-20 border-b border-slate-100 dark:border-slate-800 flex items-start justify-center pt-2">
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">{formatHour(hour)}</span>
+    <main className="min-h-0 flex-1 overflow-auto bg-white" onClick={() => setActivePopover(null)}>
+      <div className="min-w-[680px]">
+        <div className="sticky top-0 z-[25] flex shrink-0 border-b border-gray-200 bg-white" style={{ borderTop: `3px solid ${state.color}` }}>
+          <div className="w-16 shrink-0 border-r border-gray-100" />
+          {DAYS.map((day, index) => (
+            <div key={day} className="flex-1 py-2.5 text-center text-xs font-bold uppercase tracking-widest text-gray-500">
+              <span title={day} className={`rounded-lg px-2 py-1 ${today === index ? 'bg-[#009ca9] text-white' : ''}`}>{SHORT_DAYS[index]}</span>
+            </div>
+          ))}
+        </div>
+        <div className="relative flex">
+          <div className="w-16 shrink-0 border-r border-gray-100">
+            {hours.map(hour => (
+              <div key={hour} className="pr-2 text-right" style={{ height: HOUR_HEIGHT }}>
+                <span className="font-mono text-[10px] text-gray-500">{formatHour(hour)}</span>
               </div>
             ))}
           </div>
-
-          {/* Days Columns Grid */}
-          <div className="flex-1 flex relative">
-             {/* Background Grid Cells */}
-             {DAYS.map(day => (
-                <div key={day} className="flex-1 border-r border-slate-200 dark:border-slate-800 last:border-r-0 flex flex-col relative">
-                  {HOURS.map(hour => {
-                    const timeString = `${hour.toString().padStart(2, '0')}:00`;
-                    const cellId = `${day}-${timeString}`;
-                    return (
-                      <DroppableCell 
-                        key={cellId} 
-                        id={cellId} 
-                        onClick={() => onCellClick(day, timeString)}
-                      />
-                    );
-                  })}
+          <div className="relative flex flex-1">
+            {DAYS.map((day, index) => (
+              <div key={day} className={`relative flex-1 border-r border-gray-100 last:border-r-0 ${today === index ? 'bg-[#009ca9]/[0.035]' : ''}`}>
+                {hours.map(hour => {
+                  const time = `${String(hour).padStart(2, '0')}:00`;
+                  const cellId = `${day}-${time}`;
+                  return <DroppableCell key={cellId} id={cellId} disabled={!canSchedule} onClick={() => onCellClick(day, time)} />;
+                })}
+              </div>
+            ))}
+            {clases.length === 0 && (
+              <div className="pointer-events-none absolute inset-x-0 top-24 z-10 flex flex-col items-center gap-3 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#e8f6f7]">
+                  <CalendarX size={28} className="text-[#009ca9]" />
                 </div>
-             ))}
-
-             {/* Empty State */}
-             {(!clases || clases.length === 0) && (
-               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20">
-                 <div className="w-16 h-16 mb-4 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center shadow-md border border-slate-200 dark:border-slate-700">
-                   <CalendarX className="w-8 h-8 text-slate-400 dark:text-slate-500" />
-                 </div>
-                 <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2 bg-slate-50/80 dark:bg-slate-900/80 px-4 py-1 rounded-lg backdrop-blur-sm shadow-sm">
-                   Sin clases programadas
-                 </h2>
-                 <p className="text-slate-500 dark:text-slate-400 text-center max-w-md bg-slate-50/80 dark:bg-slate-900/80 px-4 py-2 rounded-lg backdrop-blur-sm shadow-sm">
-                   Arrastra una materia para comenzar
-                 </p>
-               </div>
-             )}
+                <h2 className="text-sm font-semibold text-gray-600">Sin clases programadas</h2>
+                {canSchedule && <p className="text-xs text-gray-500">Arrastra una materia para comenzar</p>}
+              </div>
+            )}
 
              {/* Overlaid Classes Container */}
              <div className="absolute inset-0 pointer-events-none flex">
@@ -81,7 +91,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                      if (sesion.dia === day) {
                        const [startH, startM] = sesion.horaInicio.split(':').map(Number);
                        const [endH, endM] = sesion.horaFin.split(':').map(Number);
-                       const startOffset = (startH - 6) + (startM / 60);
+                       const startOffset = (startH - firstHour) + (startM / 60);
                        const duration = (endH - startH) + ((endM - startM) / 60);
                        daySessions.push({
                          clase,
@@ -120,81 +130,38 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                  return (
                    <div key={`overlay-${day}`} className="flex-1 relative border-r border-transparent last:border-r-0">
                      {groups.map((group, idx) => {
-                        const top = group.start * 80;
-                        const height = (group.end - group.start) * 80;
+                        const top = group.start * HOUR_HEIGHT;
+                        const height = (group.end - group.start) * HOUR_HEIGHT;
                         const isGroup = group.sessions.length > 1;
                         const groupId = `${day}-${idx}`;
-
-                        const formatTimeRange = (startOff, endOff) => {
-                          const sH = Math.floor(startOff + 6);
-                          const sM = Math.round((startOff - Math.floor(startOff)) * 60);
-                          const eH = Math.floor(endOff + 6);
-                          const eM = Math.round((endOff - Math.floor(endOff)) * 60);
-                          return `${sH.toString().padStart(2,'0')}:${sM.toString().padStart(2,'0')} - ${eH.toString().padStart(2,'0')}:${eM.toString().padStart(2,'0')}`;
-                        };
 
                         if (!isGroup) {
                            const s = group.sessions[0];
                            const clase = s.clase;
-                           let customBg = '';
-                           let customText = '';
-
-                           if (clase.fija) {
-                             customBg = 'bg-slate-700';
-                             customText = 'text-slate-200';
-                           } else if (clase.estado === 'APROBADO') {
-                             customBg = 'bg-[#CCF1CC]';
-                             customText = 'text-emerald-900';
-                           } else if (clase.estado === 'RECHAZADO') {
-                             customBg = 'bg-[#D32F2F]';
-                             customText = 'text-white';
-                           } else if (clase.estado === 'ENVIADO') {
-                             customBg = 'bg-[#66D19B]';
-                             customText = 'text-emerald-900';
-                           } else if (clase.estado === 'MODIFICADO') {
-                             customBg = 'bg-[#004A9A]';
-                             customText = 'text-white';
-                           } else { // REGISTRADO / BORRADOR
-                             customBg = 'bg-[#009CA9]';
-                             customText = 'text-white';
-                           }
+                           const fixed = clase.fija || clase.materia.esIntocable;
+                           const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj?.id, colors);
 
                            return (
-                              <div 
-                                key={groupId}
-                                className={`group absolute left-1.5 right-1.5 rounded-xl border border-black/10 p-2.5 transition-all shadow-sm ${customBg} ${customText} cursor-pointer pointer-events-auto hover:shadow-lg hover:-translate-y-0.5`}
-                                style={{ top: `${top}px`, height: `${height}px`, zIndex: 10 }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (!clase.fija) {
-                                    onClassClick(clase);
-                                  }
-                                }}
-                              >
-                                {clase.estado === 'RECHAZADO' && clase.observaciones && (
-                                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-50 w-56 bg-slate-900 text-white text-xs rounded-xl p-3 shadow-2xl border border-slate-700 pointer-events-none">
-                                    <p className="font-bold text-rose-400 mb-1">Motivo de Rechazo:</p>
-                                    <p className="whitespace-pre-wrap leading-relaxed opacity-90">{clase.observaciones}</p>
-                                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-slate-900 rotate-45 border-r border-b border-slate-700"></div>
-                                  </div>
-                                )}
-                                <p className="font-bold text-xs mb-1.5 truncate leading-tight tracking-tight">{clase.materia.nombre}</p>
-                                <div className="flex flex-col gap-1">
-                                  <p className="text-[11px] truncate font-semibold flex items-center">
-                                    {clase.docente}
-                                  </p>
-                                  <div className="flex items-center justify-between mt-0.5">
-                                    <p className="text-[10px] truncate opacity-90 font-medium">
-                                      {clase.grupo} • {clase.modalidad}
-                                    </p>
-                                    {clase.aula && (
-                                      <span className="text-xs font-black px-2 py-0.5 rounded-md border-2 shrink-0 ml-2 tracking-wide uppercase" style={{borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(0,0,0,0.15)', boxShadow: '0 2px 4px rgba(0,0,0,0.1)'}}>
-                                        {clase.aula}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
+                             <button
+                               type="button"
+                               key={groupId}
+                               className="group absolute left-1 right-1 z-10 flex flex-col overflow-hidden rounded-lg p-1.5 text-left shadow-sm transition-opacity hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9] pointer-events-auto"
+                               style={{ top: top + 2, height: Math.max(height - 4, 1), backgroundColor: color, color: textColor(color), opacity: isDimmed(clase) ? 0.2 : 1 }}
+                               title={classPreview(clase, s.sesion, state)}
+                               onClick={event => {
+                                 event.stopPropagation();
+                                 if (canSchedule && !clase.fija) onClassClick(clase);
+                               }}
+                             >
+                               <span className="line-clamp-2 text-[11px] font-bold leading-tight">{clase.materia.nombre}</span>
+                               {height > 46 && <span className="truncate text-[10px] opacity-80">{clase.docente}</span>}
+                               {height > 72 && (
+                                 <span className="mt-auto flex w-full items-center justify-between gap-1 border-t border-current/25 pt-1 text-[9px] font-medium uppercase opacity-80">
+                                   <span className="truncate">{state.label}</span>
+                                   {fixed && <span className="rounded bg-white/15 px-1">Fijo</span>}
+                                 </span>
+                               )}
+                             </button>
                            );
                         }
 
@@ -208,7 +175,9 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                             style={{ top: `${top}px`, height: `${height}px` }}
                           >
                             <div 
-                              className="w-full h-full bg-teal-500 rounded-xl p-2.5 cursor-pointer shadow-md text-white relative overflow-hidden flex flex-col hover:bg-teal-600 transition-colors border border-teal-600"
+                              className="flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg bg-[#009ca9] p-2 text-left text-white shadow-sm transition-opacity hover:brightness-95"
+                              style={{ opacity: group.sessions.every(session => isDimmed(session.clase)) ? 0.2 : 1 }}
+                              title={group.sessions.map(session => classPreview(session.clase, session.sesion, state)).join("\n\n")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setActivePopover(activePopover === groupId ? null : groupId);
@@ -219,15 +188,13 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                </div>
                                <p className="font-bold text-xs mb-1.5 truncate pr-6">{firstClase.materia.nombre}</p>
                                <p className="text-[11px] text-teal-50/90 truncate">{firstClase.docente}</p>
-                               <p className="text-[10px] text-teal-100 font-mono mt-auto truncate">
-                                 {formatTimeRange(group.start, group.end)}
-                               </p>
+                               <p className="mt-auto w-full truncate border-t border-white/25 pt-1 text-[9px] font-medium uppercase">{state.label}</p>
                             </div>
 
                             {/* Popover */}
                             {activePopover === groupId && (
                                <div 
-                                 className="absolute left-[calc(100%+0.5rem)] top-0 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-[100] flex flex-col transition-colors"
+                                 className={`absolute ${DAYS.indexOf(day) >= 3 ? "right-[calc(100%+0.5rem)]" : "left-[calc(100%+0.5rem)]"} top-0 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 z-[100] flex flex-col transition-colors`}
                                  onClick={e => e.stopPropagation()}
                                >
                                  <div className="p-3 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 rounded-t-xl transition-colors">
@@ -238,8 +205,8 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                  </div>
                                  <div className="p-2 flex-1 space-y-2 bg-white dark:bg-slate-800 transition-colors">
                                     {group.sessions.map((s, i) => {
-                                       let pCustomBg = '';
-                                       let pCustomText = '';
+                                       let pCustomBg;
+                                       let pCustomText;
                                        
                                        if (s.clase.fija) {
                                          pCustomBg = 'bg-slate-700';
@@ -266,7 +233,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                            key={i} 
                                            className={`group relative rounded-lg p-2.5 border border-transparent cursor-pointer transition-colors shadow-sm ${pCustomBg} ${pCustomText} hover:opacity-90`}
                                            onClick={() => {
-                                             if (!s.clase.fija) {
+                                             if (canSchedule && !s.clase.fija) {
                                                 setActivePopover(null);
                                                 onClassClick(s.clase);
                                              }
@@ -295,10 +262,10 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                        );
                                     })}
                                  </div>
-                                 <div className="p-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 rounded-b-xl transition-colors">
+                                 {canSchedule && <div className="p-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 rounded-b-xl transition-colors">
                                    <button 
                                       onClick={() => {
-                                        const sH = Math.floor(group.start + 6).toString().padStart(2,'0');
+                                        const sH = Math.floor(group.start + firstHour).toString().padStart(2,'0');
                                         const sM = Math.round((group.start - Math.floor(group.start)) * 60).toString().padStart(2,'0');
                                         onCellClick(day, `${sH}:${sM}`);
                                         setActivePopover(null);
@@ -307,7 +274,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick }) {
                                    >
                                      <Plus className="w-4 h-4 stroke-[3]" /> Añadir clase en este bloque
                                    </button>
-                                 </div>
+                                 </div>}
                                </div>
                             )}
                           </div>

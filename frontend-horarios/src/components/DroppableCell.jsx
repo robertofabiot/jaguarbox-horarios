@@ -1,22 +1,20 @@
-import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
+import { HOUR_HEIGHT } from '../schedule';
 
-export default function DroppableCell({ id, onClick }) {
-  const { isOver, setNodeRef } = useDroppable({
-    id: id,
-  });
+export default function DroppableCell({ id, onClick, disabled }) {
+  const { isOver, setNodeRef } = useDroppable({ id, disabled });
 
   return (
-    <div 
-      ref={setNodeRef} 
+    <button
+      type="button"
+      ref={setNodeRef}
       onClick={onClick}
-      className={`h-20 border-b border-slate-100 dark:border-slate-800 transition-colors ${isOver ? 'bg-teal-50 dark:bg-teal-900/20' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/50'} relative cursor-pointer group`}
+      disabled={disabled}
+      aria-label={`Añadir clase ${id.replace('-', ' ')}`}
+      style={{ height: HOUR_HEIGHT }}
+      className={`group block w-full border-b border-gray-100 transition-colors enabled:hover:bg-[#e8f6f7] ${isOver ? 'bg-[#d5eef0] ring-1 ring-inset ring-[#009ca9]' : ''}`}
     >
-      <div className={`absolute inset-0 border-2 pointer-events-none transition-colors ${isOver ? 'border-teal-400 dark:border-teal-500' : 'border-transparent group-hover:border-slate-200 dark:group-hover:border-slate-700'}`}>
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-          <span className="text-xl font-light text-slate-300 dark:text-slate-600">+</span>
-        </div>
-      </div>
-    </div>
+      <span className={`text-xl text-[#009ca9] opacity-0 ${disabled ? '' : 'group-hover:opacity-100'}`} aria-hidden="true">+</span>
+    </button>
   );
 }

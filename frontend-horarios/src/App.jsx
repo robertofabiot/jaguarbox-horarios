@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
 import MainGrid from './components/MainGrid';
+import ScheduleFilters from './components/ScheduleFilters';
+import { academicTerm } from './schedule';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
 import ModalMateria from './components/ModalMateria';
@@ -11,10 +13,6 @@ import PanelVersiones from './components/PanelVersiones';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Calendar, X } from 'lucide-react';
 
-
-
-
-
 function App() {
   const [materias, setMaterias] = useState([]);
   const [clasesProgramadas, setClasesProgramadas] = useState([]);
@@ -22,6 +20,10 @@ function App() {
   const [carreras, setCarreras] = useState([]);
   const [selectedCarreraId, setSelectedCarreraId] = useState(null);
   const [versiones, setVersiones] = useState([]);
+  const [filterDocente, setFilterDocente] = useState('');
+  const [teacherColors, setTeacherColors] = useState({});
+  const activeRequest = useRef(null);
+  const undoTimer = useRef(null);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null); 
@@ -51,6 +53,7 @@ function App() {
       onCommit();
       setActiveToast(current => current?.id === id ? null : current);
     }, 5000);
+    undoTimer.current = timerId;
     setActiveToast({ id, message, onUndo, onCommit, timerId });
   };
 
@@ -62,42 +65,47 @@ function App() {
     }
   };
   
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+
   const [activeDragId, setActiveDragId] = useState(null);
   const [selectedVersionId, setSelectedVersionId] = useState(null);
 
-  const fetchMaterias = async () => {
+  const fetchMaterias = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/materias');
+      const response = await fetch('http://localhost:8080/api/materias', { signal });
       if (response.ok) {
         const data = await response.json();
+        if (signal?.aborted) return;
         setMaterias(data);
       } else {
         console.error("Error al obtener materias", response.status);
       }
     } catch (error) {
-      console.error("Error de red al obtener materias:", error);
+      if (error.name !== 'AbortError') console.error("Error de red al obtener materias.");
     }
-  };
+  }, []);
 
-  const fetchDocentes = async () => {
+  const fetchDocentes = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/docentes');
+      const response = await fetch('http://localhost:8080/api/docentes', { signal });
       if (response.ok) {
         const data = await response.json();
+        if (signal?.aborted) return;
         setDocentes(data);
       } else {
         console.error("Error al obtener docentes", response.status);
       }
     } catch (error) {
-      console.error("Error de red al obtener docentes:", error);
+      if (error.name !== 'AbortError') console.error("Error de red al obtener docentes.");
     }
-  };
+  }, []);
 
-  const fetchCarreras = async () => {
+  const fetchCarreras = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/carreras');
+      const response = await fetch('http://localhost:8080/api/carreras', { signal });
       if (response.ok) {
         const data = await response.json();
+        if (signal?.aborted) return;
         setCarreras(data);
         if (data && data.length > 0) {
           setSelectedCarreraId(prev => {
@@ -111,31 +119,36 @@ function App() {
         console.error("Error al obtener carreras", response.status);
       }
     } catch (error) {
-      console.error("Error de red al obtener carreras:", error);
+      if (error.name !== 'AbortError') console.error("Error de red al obtener carreras.");
     }
-  };
+  }, []);
 
-  const fetchVersiones = async () => {
+  const fetchVersiones = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/horario-versiones');
+      const response = await fetch('http://localhost:8080/api/horario-versiones', { signal });
       if (response.ok) {
         const data = await response.json();
         // Ordenar descendentemente por numeroVersion
-        const sorted = data.sort((a, b) => b.numeroVersion - a.numeroVersion);
+        const sorted = data.map(version => ({ ...version, term: academicTerm(version.periodoAcademico) }))
+          .sort((a, b) => b.numeroVersion - a.numeroVersion);
+        if (signal?.aborted) return;
         setVersiones(sorted);
-        if (sorted.length > 0 && !selectedVersionId) {
-          setSelectedVersionId(sorted[0].id);
-        }
+        setSelectedVersionId(previous => sorted.some(version => version.id === previous)
+          ? previous
+          : sorted[0]?.id ?? null);
       }
     } catch (error) {
-      console.error("Error al obtener versiones:", error);
+      if (error.name !== 'AbortError') console.error('Error al obtener versiones.');
     }
-  };
+  }, []);
 
-  const fetchClases = async (versionId, carreraId) => {
-    if (!versionId || !carreraId) return setClasesProgramadas([]);
+  const fetchClases = useCallback(async (versionId, carreraId) => {
+    if (!versionId || !carreraId) return;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     try {
-      const response = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`);
+      const response = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`, { signal: controller.signal });
       if (response.ok) {
         const data = await response.json();
         const mappedData = data.map(c => ({
@@ -167,27 +180,41 @@ function App() {
           docenteObj: c.docente,
           carrerasIds: c.carreras ? c.carreras.map(cr => cr.id) : []
         }));
-        setClasesProgramadas(mappedData);
+        if (!controller.signal.aborted) setClasesProgramadas(mappedData);
       }
     } catch (error) {
-      console.error("Error al obtener clases programadas:", error);
+      if (error.name !== 'AbortError') console.error("Error al obtener clases programadas.");
     }
-  };
-
-  React.useEffect(() => {
-    fetchVersiones();
-    fetchMaterias();
-    fetchDocentes();
-    fetchCarreras();
   }, []);
 
-  const currentVersion = (versiones || []).find(v => v.id === selectedVersionId) || (versiones && versiones.length > 0 ? versiones[0] : null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchVersiones(controller.signal);
+    fetchMaterias(controller.signal);
+    fetchDocentes(controller.signal);
+    fetchCarreras(controller.signal);
+    return () => controller.abort();
+  }, [fetchVersiones, fetchMaterias, fetchDocentes, fetchCarreras]);
 
-  React.useEffect(() => {
-    if (currentVersion && selectedCarreraId) {
-      fetchClases(currentVersion.id, selectedCarreraId);
-    }
-  }, [currentVersion, selectedCarreraId]);
+  const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
+  const currentVersionId = currentVersion?.id;
+
+  useEffect(() => {
+    fetchClases(currentVersionId, selectedCarreraId);
+    return () => activeRequest.current?.abort();
+  }, [currentVersionId, selectedCarreraId, fetchClases]);
+
+  function selectVersion(id) {
+    if (id === currentVersionId) return;
+    setClasesProgramadas([]);
+    setSelectedVersionId(id);
+  }
+
+  function selectCarrera(id) {
+    if (id === selectedCarreraId) return;
+    setClasesProgramadas([]);
+    setSelectedCarreraId(id);
+  }
 
   const handleClonarVersion = async () => {
     if (!currentVersion) return;
@@ -422,21 +449,24 @@ function App() {
   };
 
   return (
-    <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex flex-col h-screen bg-white text-slate-900 font-sans selection:bg-teal-200">
+    <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveDragId(null)}>
+      <div className="jaguar-workspace selection:bg-teal-200">
         <TopBar 
           currentVersion={currentVersion}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}
           carreras={carreras}
           selectedCarreraId={selectedCarreraId}
-          onCarreraChange={setSelectedCarreraId}
+          onCarreraChange={selectCarrera}
+          onImportSuccess={() => fetchClases(currentVersionId, selectedCarreraId)}
         />
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           <Sidebar 
             materias={materias} 
             docentes={docentes}
             carreras={carreras}
+            colors={teacherColors}
+            onTeacherColor={(id, color) => setTeacherColors(current => ({ ...current, [id]: color }))}
             onAddDocente={() => {
               setDocenteSeleccionado(null);
               setIsModalDocenteOpen(true);
@@ -462,7 +492,11 @@ function App() {
               setIsModalCarreraOpen(true);
             }}
           />
-          {!selectedCarreraId ? (
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Horario">
+            <ScheduleFilters versions={versiones} version={currentVersion} onVersionChange={selectVersion}
+              docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente} colors={teacherColors}
+              onClear={() => { setFilterDocente(''); selectVersion(versiones[0]?.id); }} />
+          {!selectedCarreraId || !currentVersionId ? (
             <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900 transition-colors">
               <div className="w-16 h-16 mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-inner">
                 <Calendar className="w-8 h-8 text-slate-400 dark:text-slate-500" />
@@ -474,11 +508,15 @@ function App() {
             </div>
           ) : (
             <MainGrid 
-              clases={clasesProgramadas} 
+              clases={clasesProgramadas}
+              version={currentVersion}
+              docenteId={filterDocente}
+              colors={teacherColors}
               onCellClick={handleCellClick} 
               onClassClick={handleClassClick}
             />
           )}
+          </section>
         </div>
         
         <ModalNuevaClase 
@@ -609,7 +647,7 @@ function App() {
           onClose={() => setIsPanelVersionesOpen(false)}
           versiones={versiones}
           selectedVersionId={selectedVersionId}
-          onSelectVersion={setSelectedVersionId}
+          onSelectVersion={selectVersion}
           onClonarVersion={handleClonarVersion}
           onUpdateVersion={handleUpdateVersion}
         />
@@ -625,7 +663,7 @@ function App() {
         />
 
         {activeToast && (
-          <div className="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-4 z-[300] animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto">
+          <div className="fixed bottom-6 right-6 w-96 max-w-[calc(100%-3rem)] bg-[#1a2b33] text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-4 z-[300] animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto">
             <span className="text-sm font-medium">{activeToast.message}</span>
             <div className="w-px h-4 bg-slate-700"></div>
             <button onClick={handleUndoToast} className="text-teal-400 hover:text-teal-300 text-sm font-bold transition-colors">

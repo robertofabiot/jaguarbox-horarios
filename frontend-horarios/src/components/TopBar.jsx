@@ -1,33 +1,36 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Download, History, Upload, Bell, Settings } from 'lucide-react';
+import { useRef, useState, useEffect } from 'react';
+import { Download, Layers, Upload, Bell, Settings, ChevronDown } from 'lucide-react';
 import ModalConfiguracion from './ModalConfiguracion';
 
-export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange }) {
+export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess }) {
   const fileInputRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
 
   useEffect(() => {
-    fetchNotifications();
-  }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      const res = await fetch('http://localhost:8080/api/notificaciones');
-      if (res.ok) {
-        setNotifications(await res.json());
+    const controller = new AbortController();
+    async function fetchNotifications() {
+      try {
+        const response = await fetch('http://localhost:8080/api/notificaciones', { signal: controller.signal });
+        if (response.ok) setNotifications(await response.json());
+      } catch (error) {
+        if (error.name !== 'AbortError') console.error('No se pudieron cargar las notificaciones.');
       }
-    } catch(e) {}
-  };
+    }
+    fetchNotifications();
+    return () => controller.abort();
+  }, []);
 
   const unreadCount = notifications.filter(n => !n.leida).length;
 
   const markAsRead = async (id) => {
     try {
-      await fetch(`http://localhost:8080/api/notificaciones/${id}/leer`, { method: 'PUT' });
-      setNotifications(notifications.map(n => n.id === id ? {...n, leida: true} : n));
-    } catch(e) {}
+      const response = await fetch(`http://localhost:8080/api/notificaciones/${id}/leer`, { method: 'PUT' });
+      if (response.ok) setNotifications(current => current.map(n => n.id === id ? { ...n, leida: true } : n));
+    } catch {
+      console.error('No se pudo actualizar la notificación.');
+    }
   };
 
   const handleImport = async (event) => {
@@ -45,59 +48,59 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
 
       if (response.ok) {
         alert('Revisión importada exitosamente. Se han actualizado los estados de las clases.');
-        // Para recargar los datos, la app principal debe encargarse, pero con window.location.reload() basta por ahora
-        // o si prefieres evitar el reload forzado, avísame y pasamos un callback onImportSuccess.
-        window.location.reload(); 
+        await onImportSuccess();
       } else {
         alert('Error al importar la revisión.');
       }
-    } catch (error) {
-      console.error('Error uploading file:', error);
+    } catch {
       alert('Error de red al importar.');
     } finally {
       // Limpiar input
       event.target.value = null;
     }
   };
-  const formatEstado = (estado) => {
-    switch(estado) {
-      case 'BORRADOR': return 'Borrador';
-      case 'EN_REVISION': return 'En Revisión';
-      case 'APROBADA': return 'Aprobada';
-      case 'RECHAZADA': return 'Rechazada';
-      case 'EXPORTADA': return 'Exportada';
-      default: return estado;
-    }
-  };
-  const versionText = currentVersion ? `Versión ${currentVersion.numeroVersion} (${formatEstado(currentVersion.estado)})` : 'Versiones';
+  const selectedCarrera = carreras.find(carrera => carrera.id === selectedCarreraId);
+  const carreraMenu = useRef(null);
 
   return (
-    <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-6 shrink-0 shadow-sm z-20 relative transition-colors">
-      <div className="flex items-center">
-        <div className="w-8 h-8 bg-teal-600 rounded-lg flex items-center justify-center mr-3 shadow-sm">
-          <span className="text-white font-bold text-lg leading-none tracking-tighter">J</span>
-        </div>
-        <span className="text-xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent">
-          JaguarBox
-        </span>
+    <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-white px-4 py-2.5 shadow-sm sm:min-h-14">
+      <div className="mr-2 flex items-center gap-2.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#009ca9] text-white shadow-sm"><Layers size={15} /></span>
+        <span className="text-base font-bold tracking-tight">JaguarBox</span>
       </div>
-      
-      <div className="flex-1 max-w-md mx-8">
-        <select 
-          value={selectedCarreraId || ''}
-          onChange={(e) => onCarreraChange(e.target.value)}
-          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all shadow-inner"
-        >
-          {carreras && carreras.map(c => (
-             <option key={c.id} value={c.id}>{c.nombre} - {c.semestre} Semestre</option>
+      <div className="h-6 w-px bg-gray-200" />
+      <details ref={carreraMenu} className="relative" onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }} onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary').focus();
+        }
+      }}>
+        <summary className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#009ca9]/25 bg-[#e8f6f7] px-3 py-1.5 text-xs">
+          <span className="font-mono font-semibold text-[#009ca9]">{selectedCarrera?.codigo || 'Carreras'}</span>
+          {selectedCarrera && <span className="text-gray-500">· {Math.ceil(selectedCarrera.semestre / 2)}° año</span>}
+          <ChevronDown size={13} className="text-gray-400" />
+        </summary>
+        <div className="schedule-dropdown max-h-72 overflow-y-auto p-1.5">
+          {carreras.map(carrera => (
+            <button className="schedule-option flex-col items-start" key={carrera.id} type="button" onClick={() => {
+              onCarreraChange(carrera.id);
+              carreraMenu.current.open = false;
+              carreraMenu.current.querySelector('summary').focus();
+            }}>
+              <span className="font-mono font-bold text-[#009ca9]">{carrera.codigo}</span>
+              <span>{carrera.nombre} · {Math.ceil(carrera.semestre / 2)}° año · Nivel {carrera.semestre}</span>
+            </button>
           ))}
-        </select>
-      </div>
+          {carreras.length === 0 && <p className="px-3 py-2 text-xs text-gray-500">Sin carreras disponibles</p>}
+        </div>
+      </details>
 
-      <div className="flex items-center space-x-3">
+      <div className="ml-auto flex flex-wrap items-center gap-1.5 sm:gap-2.5">
         {/* Notificaciones */}
         <div className="relative">
-          <button onClick={() => setShowNotifications(!showNotifications)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative flex items-center justify-center">
+          <button aria-label="Notificaciones" aria-expanded={showNotifications} onClick={() => setShowNotifications(!showNotifications)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative flex items-center justify-center">
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full shadow-sm ring-2 ring-white dark:ring-slate-900"></span>
@@ -129,20 +132,16 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
         </div>
 
         {/* Configuración */}
-        <button onClick={() => setShowConfig(true)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors mr-2">
+        <button aria-label="Configuración" onClick={() => setShowConfig(true)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors mr-2">
           <Settings className="w-5 h-5" />
         </button>
 
         <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></div>
 
-        <button 
-          onClick={onOpenVersiones}
-          className="flex items-center px-4 py-2 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 shadow-sm"
-        >
-          <History className="w-4 h-4 mr-2 text-slate-400 dark:text-slate-500" />
-          {versionText}
+        <button onClick={onOpenVersiones} className="schedule-action" title={currentVersion ? `Versión ${currentVersion.numeroVersion}` : undefined}>
+          <Layers size={13} /> Versiones
         </button>
-        
+
         <input 
           type="file" 
           accept=".xlsx, .xls"
@@ -153,18 +152,18 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
         
         <button 
           onClick={() => fileInputRef.current.click()}
-          className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition-colors shadow-sm"
+          className="schedule-action schedule-primary"
           title="Importar Excel con las revisiones de Sala Docente"
         >
-          <Upload className="w-4 h-4 mr-2" />
+          <Upload size={13} />
           Importar
         </button>
 
         <button 
           onClick={onExportar}
-          className="flex items-center px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-md hover:shadow-lg transform hover:-translate-y-px"
+          className="schedule-action schedule-primary"
         >
-          <Download className="w-4 h-4 mr-2" />
+          <Download size={13} />
           Exportar
         </button>
       </div>
