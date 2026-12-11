@@ -94,6 +94,14 @@ public class ClaseProgramada extends EntidadBase {
     private Usuario creadoPor;
 
     /**
+     * Por qué la clase se asigna en un horario que el docente tiene bloqueado (por ejemplo, el
+     * docente lo aceptó). Solo tiene valor mientras alguna sesión choca con un bloqueo.
+     */
+    @Size(max = 255)
+    @Column(name = "justificacion_bloqueo", length = 255)
+    private String justificacionBloqueo;
+
+    /**
      * Último que creó o cambió la clase, y cuándo. Solo se guarda el último cambio: las versiones
      * del horario ya sirven de historial. No cuenta los cambios de estado de la exportación ni de
      * la revisión de la sala docente. Nulo sin sesión (seguridad apagada).

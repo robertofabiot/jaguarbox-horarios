@@ -174,6 +174,7 @@ public class HorarioVersionService {
             copia.setModalidadAsignada(clase.getModalidadAsignada());
             copia.setBloqueada(clase.getBloqueada());
             copia.setObservaciones(clase.getObservaciones());
+            copia.setJustificacionBloqueo(clase.getJustificacionBloqueo());
             copia.setEstado(clase.getEstado());
             copia.setAmbiente(clase.getAmbiente());
             copia.setCreadoPor(clase.getCreadoPor());

@@ -1,5 +1,6 @@
 package org.uam.sistemahorarios.service;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalTime;
@@ -16,7 +17,7 @@ import org.uam.sistemahorarios.enums.DiaSemana;
 
 class ValidadorExportacionServiceTest {
 
-    private final ValidadorExportacionService validador = new ValidadorExportacionService();
+    private final ValidadorExportacionService validador = new ValidadorExportacionService(mock(ValidadorHorarioService.class));
 
     @Test
     void horarioCompletoEsValido() {

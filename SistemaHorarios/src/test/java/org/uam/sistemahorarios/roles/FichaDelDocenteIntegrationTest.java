@@ -1,6 +1,8 @@
 package org.uam.sistemahorarios.roles;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -123,18 +125,85 @@ class FichaDelDocenteIntegrationTest extends PruebaConSesion {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$[0].codigo").value("BLOQUEO_DOCENTE_EXTERNO"))
                 .andExpect(jsonPath("$[0].mensaje", containsString(
-                        "no está disponible el lunes de 08:00 a 10:00 (da clases en Ingeniería Industrial)")));
+                        "no está disponible el lunes de 08:00 a 10:00 (da clases en Ingeniería Industrial)")))
+                .andExpect(jsonPath("$[0].mensaje", containsString("escribe la justificación de la excepción")));
         mockMvc.perform(con(post("/api/clases-programadas"), coordinador)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(clase(version, "LUNES", "10:00", "12:00")))
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void unaExcepcionJustificadaSeGuardaYSeVeAlExportar() throws Exception {
+        bloquear("MARTES", "08:00", "10:00");
+        String version = nuevaVersion();
+        String justificada = clase(version, 5, "MARTES", "09:00", "11:00", "El docente aceptó el cambio");
+
+        String id = JsonPath.read(mockMvc.perform(con(post("/api/clases-programadas"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(justificada))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.justificacionBloqueo").value("El docente aceptó el cambio"))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(con(put("/api/clases-programadas/" + id + "/validar"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(justificada))
+                .andExpect(jsonPath("$.valido").value(true))
+                .andExpect(jsonPath("$.mensajes[?(@.codigo == 'BLOQUEO_DOCENTE_EXTERNO')].severidad",
+                        hasItem("ADVERTENCIA")))
+                .andExpect(jsonPath("$.mensajes[?(@.codigo == 'BLOQUEO_DOCENTE_EXTERNO')].mensaje",
+                        hasItem(containsString("Excepción justificada: El docente aceptó el cambio"))));
+        mockMvc.perform(con(get("/api/exportaciones/" + version + "/validacion"), coordinador))
+                .andExpect(jsonPath("$.mensajes[?(@.codigo == 'BLOQUEO_DOCENTE_EXTERNO')].mensaje",
+                        hasItem(containsString("Justificación: El docente aceptó el cambio"))))
+                .andExpect(jsonPath("$.mensajes[?(@.codigo == 'BLOQUEO_DOCENTE_EXTERNO')].severidad",
+                        hasItem("ADVERTENCIA")));
+
+        // Fuera del horario bloqueado, la justificación ya no aplica y se descarta.
+        mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clase(version, 5, "MARTES", "10:00", "12:00", "El docente aceptó el cambio")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.justificacionBloqueo").value(nullValue()));
+
+        // Un bloqueo nuevo sobre una clase ya armada impide exportar hasta justificarla.
+        bloquear("MARTES", "11:00", "12:00");
+        mockMvc.perform(con(get("/api/exportaciones/" + version + "/validacion"), coordinador))
+                .andExpect(jsonPath("$.mensajes[?(@.codigo == 'BLOQUEO_DOCENTE_EXTERNO')].severidad",
+                        hasItem("ERROR")))
+                .andExpect(jsonPath("$.mensajes[?(@.codigo == 'BLOQUEO_DOCENTE_EXTERNO')].mensaje",
+                        hasItem(containsString("Falta la justificación de la excepción."))));
+    }
+
+    private void bloquear(String dia, String inicio, String fin) throws Exception {
+        mockMvc.perform(con(post("/api/bloqueos-docente-externo"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"docenteId\":\"" + docenteId + "\",\"diaSemana\":\"" + dia + "\","
+                                + "\"horaInicio\":\"" + inicio + "\",\"horaFin\":\"" + fin + "\"}"))
+                .andExpect(status().isOk());
+    }
+
+    private String nuevaVersion() throws Exception {
+        return JsonPath.read(mockMvc.perform(con(post("/api/horario-versiones"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"periodoAcademicoId\":\"" + idPeriodoActivo() + "\",\"carreraId\":\""
+                                + idCarrera("SIS", 1) + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
     private String clase(String version, String dia, String inicio, String fin) throws Exception {
+        return clase(version, 1, dia, inicio, fin, null);
+    }
+
+    private String clase(String version, int grupo, String dia, String inicio, String fin, String justificacion)
+            throws Exception {
         return "{\"horarioVersionId\":\"" + version + "\",\"materiaId\":\"" + materiaId + "\","
                 + "\"docenteId\":\"" + docenteId + "\",\"carreraIds\":[\"" + idCarrera("SIS", 1) + "\"],"
-                + "\"numeroGrupo\":1,\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\""
-                + dia + "\",\"horaInicio\":\"" + inicio + "\",\"horaFin\":\"" + fin + "\"}]}";
+                + "\"numeroGrupo\":" + grupo + ",\"modalidadAsignada\":\"PRESENCIAL\","
+                + (justificacion == null ? "" : "\"justificacionBloqueo\":\"" + justificacion + "\",")
+                + "\"sesiones\":[{\"diaSemana\":\"" + dia + "\",\"horaInicio\":\"" + inicio
+                + "\",\"horaFin\":\"" + fin + "\"}]}";
     }
 
     private ResultActions cambiarColor(String token, String json) throws Exception {

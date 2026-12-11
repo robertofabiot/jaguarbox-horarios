@@ -96,6 +96,7 @@ public class ClaseProgramadaService {
         if (!resultado.valido()) {
             throw new ReglaHorarioException(resultado.mensajes());
         }
+        clase.setJustificacionBloqueo(justificacionVigente(clase));
         clase.setEstado(EstadoClase.REGISTRADO);
         Usuario autor = autor();
         clase.setCreadoPor(autor);
@@ -129,6 +130,7 @@ public class ClaseProgramadaService {
         existente.setModalidadAsignada(actualizada.getModalidadAsignada());
         existente.setBloqueada(actualizada.getBloqueada());
         existente.setObservaciones(actualizada.getObservaciones());
+        existente.setJustificacionBloqueo(justificacionVigente(actualizada));
         existente.reemplazarSesiones(actualizada.getSesiones());
         existente.registrarEdicion(autor());
         if (existente.getEstado() == EstadoClase.REGISTRADO || existente.getEstado() == EstadoClase.RECHAZADO) {
@@ -169,6 +171,11 @@ public class ClaseProgramadaService {
         });
     }
 
+    /** La justificación solo se guarda si alguna sesión todavía choca con un horario bloqueado. */
+    private String justificacionVigente(ClaseProgramada clase) {
+        return validadorHorarioService.bloqueoQueChoca(clase).isPresent() ? clase.getJustificacionBloqueo() : null;
+    }
+
     /** El usuario de la sesión, o nulo sin sesión (seguridad apagada). */
     private Usuario autor() {
         return accesoService.usuario()
@@ -207,6 +214,9 @@ public class ClaseProgramadaService {
         clase.setModalidadAsignada(request.modalidadAsignada());
         clase.setBloqueada(request.bloqueada() == null ? false : request.bloqueada());
         clase.setObservaciones(request.observaciones());
+        clase.setJustificacionBloqueo(request.justificacionBloqueo() == null || request.justificacionBloqueo().isBlank()
+                ? null
+                : request.justificacionBloqueo().trim());
         for (SesionClaseRequest sesionRequest : request.sesiones()) {
             SesionClase sesion = new SesionClase();
             sesion.setDiaSemana(sesionRequest.diaSemana());

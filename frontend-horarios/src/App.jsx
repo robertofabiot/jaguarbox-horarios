@@ -294,6 +294,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           fija: c.bloqueada,
           estado: c.estado,
           observaciones: c.observaciones,
+          justificacionBloqueo: c.justificacionBloqueo ?? '',
           aula: c.ambiente,
           sesiones: (c.sesiones || []).map(s => ({
             dia: s.diaSemana,

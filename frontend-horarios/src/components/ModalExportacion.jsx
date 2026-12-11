@@ -17,6 +17,8 @@ export default function ModalExportacion({ isOpen, onClose, version, onExportSuc
   const validationKey = isOpen && versionId ? `${versionId}/${version.estado}` : null;
   const loading = Boolean(validationKey && validation?.key !== validationKey);
   const errores = loading ? [] : validation?.errors ?? [];
+  // Avisos que no bloquean, como las excepciones justificadas a los horarios bloqueados.
+  const advertencias = loading ? [] : validation?.warnings ?? [];
 
   // Las reglas las aplica el backend: el mismo validador bloquea la descarga con un 409.
   useEffect(() => {
@@ -28,7 +30,11 @@ export default function ModalExportacion({ isOpen, onClose, version, onExportSuc
         return response.json();
       })
       .then(resultado => {
-        if (!controller.signal.aborted) setValidation({ key: validationKey, errors: soloErrores(resultado.mensajes) });
+        if (!controller.signal.aborted) setValidation({
+          key: validationKey,
+          errors: soloErrores(resultado.mensajes),
+          warnings: (resultado.mensajes ?? []).filter(mensaje => mensaje.severidad === 'ADVERTENCIA'),
+        });
       })
       .catch(() => {
         if (!controller.signal.aborted) setValidation({ key: validationKey, errors: [ERROR_DE_CONSULTA] });
@@ -159,6 +165,15 @@ export default function ModalExportacion({ isOpen, onClose, version, onExportSuc
               {version?.estado === 'EN_REVISION' && (
                 <span className="text-sm mt-1">Al descargar, la versión {version.numeroVersion} pasará a Exportada.</span>
               )}
+            </div>
+          )}
+          {advertencias.length > 0 && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <h3 className="text-sm font-bold text-amber-800">Para revisar antes de enviar</h3>
+              <p className="mt-1 text-xs text-amber-700/90">No impiden exportar, pero Sala Docente puede preguntar por ellas.</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">
+                {advertencias.map((advertencia, index) => <li key={`${advertencia.codigo}-${index}`}>{advertencia.mensaje}</li>)}
+              </ul>
             </div>
           )}
         </div>
