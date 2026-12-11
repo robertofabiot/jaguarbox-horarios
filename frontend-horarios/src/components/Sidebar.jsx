@@ -12,17 +12,21 @@ const TABS = [
 ];
 
 export default function Sidebar({
-  materias, docentes, carreras, onAddDocente, onEditDocente, onAddMateria,
+  materias, docentes, docentesDelPeriodo, isAdmin = false, carreras, onAddDocente, onEditDocente, onAddMateria,
   onEditMateria, onAddCarrera, onEditCarrera, onTeacherColor, canEdit = true, canSchedule = true,
 }) {
   const { etiqueta } = useEnums();
   const [activeTab, setActiveTab] = useState('materias');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showAllDocentes, setShowAllDocentes] = useState(false);
   const active = TABS.find(tab => tab.id === activeTab);
   const add = { materias: onAddMateria, docentes: onAddDocente, carreras: onAddCarrera }[activeTab];
   const filter = (list, getLabel) => list.filter(item => searchText(getLabel(item)).includes(searchText(searchTerm)));
   const filteredMaterias = filter(materias, materia => `${materia.nombre} ${materia.codigo}`);
-  const filteredDocentes = filter(docentes, docente => `${docente.nombres} ${docente.apellidos} ${docente.ultimoGradoAcad ?? ''}`);
+  // El catálogo muestra a los del semestre. Sin la lista del período todavía, muestra a todos.
+  const delSemestre = docente => !docentesDelPeriodo || docentesDelPeriodo.has(docente.id);
+  const visibleDocentes = isAdmin && showAllDocentes ? docentes : docentes.filter(delSemestre);
+  const filteredDocentes = filter(visibleDocentes, docente => `${docente.nombres} ${docente.apellidos} ${docente.ultimoGradoAcad ?? ''}`);
   const filteredCarreras = filter(carreras, carrera => `${carrera.nombre} ${carrera.codigo} ${carrera.semestre}`);
   const count = { materias: filteredMaterias.length, docentes: filteredDocentes.length, carreras: filteredCarreras.length }[activeTab];
   const card = 'w-full rounded-xl bg-[#e8f6f7] p-3 text-left hover:bg-[#d5eef0]';
@@ -44,6 +48,12 @@ export default function Sidebar({
           <Search size={13} />
           <input type="search" placeholder={`Buscar ${active.singular}…`} aria-label={`Buscar ${active.singular} en catálogo`} value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
         </label>
+        {activeTab === 'docentes' && isAdmin && (
+          <label className="flex items-center gap-2 text-xs text-gray-600">
+            <input type="checkbox" checked={showAllDocentes} onChange={event => setShowAllDocentes(event.target.checked)} />
+            Mostrar todos
+          </label>
+        )}
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 pb-3">
         {count === 0 && <p className="py-4 text-center text-xs text-gray-500">Sin resultados</p>}
@@ -53,7 +63,10 @@ export default function Sidebar({
         {activeTab === 'docentes' && filteredDocentes.map(docente => (
           <div className="relative" key={docente.id}>
             <button type="button" onClick={canEdit ? () => onEditDocente(docente) : undefined} className={`${card} pr-12`}>
-              <p className="text-xs font-semibold">{docente.nombres} {docente.apellidos}</p>
+              <p className="text-xs font-semibold">
+                {docente.nombres} {docente.apellidos}
+                {!delSemestre(docente) && <span className="ml-1.5 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">No disponible</span>}
+              </p>
               <p className="mt-0.5 text-[10px] text-gray-500">{etiqueta('gradosAcademicos', docente.ultimoGradoAcad)}</p>
             </button>
             {canEdit

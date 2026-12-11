@@ -34,7 +34,7 @@ export default function ModalNuevaClase({ isOpen, ...props }) {
   return isOpen ? <FormularioClase {...props} /> : null;
 }
 
-function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, carreraId, carreras, onSave, onDelete, onVersionLocked }) {
+function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, periodoId, carreraId, carreras, onSave, onDelete, onVersionLocked }) {
   const { opciones, etiqueta } = useEnums();
   const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId, opciones));
   const [formData, setFormData] = useState(initialState.form);
@@ -50,13 +50,19 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest('/api/docentes/activos', { signal: controller.signal })
+    apiRequest(periodoId ? `/api/docentes/activos?periodoId=${periodoId}` : '/api/docentes/activos', { signal: controller.signal })
       .then(response => response.ok ? response.json() : [])
       .then(data => { if (!controller.signal.aborted) setDocentes(data); })
       .catch(() => { if (!controller.signal.aborted) setDocentes([]); })
       .finally(() => { if (!controller.signal.aborted) setLoadingCatalogos(false); });
     return () => controller.abort();
-  }, []);
+  }, [periodoId]);
+
+  // El docente de la clase que se edita puede haber salido del semestre: se muestra igual, marcado.
+  const docenteDeLaClase = claseSeleccionada?.docenteObj;
+  const docenteFueraDelSemestre = !loadingCatalogos && docenteDeLaClase && !docentes.some(d => d.id === docenteDeLaClase.id)
+    ? docenteDeLaClase
+    : null;
 
   // Los bloqueos del docente elegido, para armar la clase fuera de ellos.
   useEffect(() => {
@@ -273,10 +279,20 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
                 >
                   <option value="">Seleccione docente...</option>
+                {docenteFueraDelSemestre && (
+                  <option value={docenteFueraDelSemestre.id}>
+                    {docenteFueraDelSemestre.nombres} {docenteFueraDelSemestre.apellidos} (no disponible)
+                  </option>
+                )}
                 {(docentes || []).map(d => (
                   <option key={d.id} value={d.id}>{d.nombres} {d.apellidos}</option>
                 ))}
               </select>
+              {docenteFueraDelSemestre && formData.docenteId === docenteFueraDelSemestre.id && (
+                <p className="mt-1.5 text-xs text-rose-600">
+                  Este docente no está disponible en el período. Elige otro para poder guardar.
+                </p>
+              )}
               {formData.docenteId && bloqueosDelDocente.length > 0 && (
                 <p className="mt-1.5 text-xs text-slate-500">
                   No disponible: {bloqueosDelDocente

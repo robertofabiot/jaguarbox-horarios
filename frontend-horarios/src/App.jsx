@@ -131,6 +131,10 @@ function ScheduleWorkspace({ identity, onLogout }) {
   const [selectedCarreraId, setSelectedCarreraId] = useState(null);
   const [versiones, setVersiones] = useState([]);
   const [periodoActivoId, setPeriodoActivoId] = useState(null);
+  const [periodoActivo, setPeriodoActivo] = useState(null);
+  // Los ids de los docentes disponibles en el período del horario que se ve. null mientras no carga.
+  const [docentesDelPeriodo, setDocentesDelPeriodo] = useState(null);
+  const periodoVistoRef = useRef(null);
   const periodoActivoRef = useRef(null);
   const [periodoActivoCargado, setPeriodoActivoCargado] = useState(false);
   const carreraRef = useRef(null);
@@ -198,6 +202,14 @@ function ScheduleWorkspace({ identity, onLogout }) {
     }
   }, []);
 
+  const fetchDocentesDelPeriodo = useCallback((periodoId, signal) => {
+    if (!periodoId) return Promise.resolve();
+    return apiRequest(`/api/docentes/activos?periodoId=${periodoId}`, { signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (data && !signal?.aborted) setDocentesDelPeriodo(new Set(data.map(docente => docente.id))); })
+      .catch(error => { if (error.name !== 'AbortError') console.error('Error de red al obtener los docentes del período.'); });
+  }, []);
+
   const fetchDocentes = useCallback(async signal => {
     try {
       const response = await apiRequest('/api/docentes', { signal });
@@ -205,13 +217,14 @@ function ScheduleWorkspace({ identity, onLogout }) {
         const data = await response.json();
         if (signal?.aborted) return;
         setDocentes(data);
+        fetchDocentesDelPeriodo(periodoVistoRef.current, signal);
       } else {
         console.error("Error al obtener docentes", response.status);
       }
     } catch (error) {
       if (error.name !== 'AbortError') console.error("Error de red al obtener docentes.");
     }
-  }, []);
+  }, [fetchDocentesDelPeriodo]);
 
   const fetchCarreras = useCallback(async signal => {
     try {
@@ -236,9 +249,11 @@ function ScheduleWorkspace({ identity, onLogout }) {
     try {
       const response = await apiRequest('/api/periodos-academicos/activo', { signal });
       if (signal?.aborted) return null;
-      const activo = response.ok ? (await response.json()).id : null;
+      const periodo = response.ok ? await response.json() : null;
+      const activo = periodo?.id ?? null;
       periodoActivoRef.current = activo;
       setPeriodoActivoId(activo);
+      setPeriodoActivo(periodo);
       return activo;
     } catch (error) {
       if (error.name !== 'AbortError') console.error('Error al obtener el período activo.');
@@ -341,6 +356,15 @@ function ScheduleWorkspace({ identity, onLogout }) {
 
   const currentVersion = versiones.find(version => version.id === selectedVersionId) ?? versiones[0];
   const currentVersionId = currentVersion?.id;
+
+  // El catálogo de la barra lateral es el del período del horario que se ve.
+  const periodoVistoId = currentVersion?.periodoAcademico?.id;
+  useEffect(() => {
+    periodoVistoRef.current = periodoVistoId ?? null;
+    const controller = new AbortController();
+    fetchDocentesDelPeriodo(periodoVistoId, controller.signal);
+    return () => controller.abort();
+  }, [periodoVistoId, fetchDocentesDelPeriodo]);
   const visibleCareers = carreras.filter(hasScheduleAccess);
   // Solo un borrador se edita: las demás versiones quedan intactas y se cambian creando una nueva.
   const canEditSchedule = canSchedule && Boolean(currentVersion?.editable);
@@ -694,6 +718,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
           <Sidebar 
             materias={materias} 
             docentes={docentes}
+            docentesDelPeriodo={docentesDelPeriodo}
+            isAdmin={role === 'ADMINISTRADOR'}
             carreras={carreras}
             canEdit={canEdit}
             canSchedule={canEditSchedule}
@@ -781,6 +807,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           claseSeleccionada={claseSeleccionada}
           materias={materias}
           versionId={currentVersion?.id}
+          periodoId={currentVersion?.periodoAcademico?.id}
           carreraId={selectedCarreraId}
           carreras={carreras}
           onVersionLocked={() => fetchVersiones()}
@@ -797,11 +824,15 @@ function ScheduleWorkspace({ identity, onLogout }) {
           isOpen={isModalDocenteOpen}
           onClose={() => setIsModalDocenteOpen(false)}
           initialData={docenteSeleccionado}
+          periodoActivo={periodoActivo}
+          isAdmin={role === 'ADMINISTRADOR'}
+          onDisponibilidadChange={() => fetchDocentes()}
           onSave={async (docenteData) => {
             try {
+              const periodoId = currentVersion?.periodoAcademico?.id;
               const url = docenteSeleccionado 
                 ? `/api/docentes/${docenteSeleccionado.id}`
-                : '/api/docentes';
+                : `/api/docentes${periodoId ? `?periodoId=${periodoId}` : ''}`;
               const method = docenteSeleccionado ? 'PUT' : 'POST';
 
               const response = await apiRequest(url, {
@@ -815,8 +846,28 @@ function ScheduleWorkspace({ identity, onLogout }) {
               if (response.ok) {
                 await fetchDocentes();
                 setIsModalDocenteOpen(false);
-              } else {
-                console.error("Error al guardar docente", response.status);
+              } else if (response.status !== 401) {
+                // Un correo que ya existe no se duplica: si falta en el semestre, se ofrece agregarlo.
+                const body = await response.clone().json().catch(() => null);
+                const existente = response.status === 409 && Array.isArray(body)
+                  ? body.find(mensaje => mensaje.codigo === 'DOCENTE_EXISTENTE')
+                  : null;
+                if (existente && !existente.disponible) {
+                  if (window.confirm(`${existente.mensaje} ¿Agregarlo a este semestre?`)) {
+                    const agregado = await apiRequest(`/api/docentes/${existente.docenteId}/periodos/${periodoId}`, { method: 'POST' });
+                    if (agregado.ok) {
+                      await fetchDocentes();
+                      setIsModalDocenteOpen(false);
+                    } else if (agregado.status !== 401) {
+                      alert((await reasonsFrom(agregado)).join('\n') || 'No se pudo agregar el docente al semestre.');
+                    }
+                  }
+                } else if (existente) {
+                  alert(existente.mensaje);
+                } else {
+                  const reasons = await reasonsFrom(response);
+                  alert(reasons.length ? reasons.join('\n') : 'No se pudo guardar el docente.');
+                }
               }
             } catch (error) {
               console.error("Error de red al guardar docente:", error);
