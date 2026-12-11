@@ -16,17 +16,22 @@ import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Calendar, X } from 'lucide-react';
 
 // Borra y falla si el backend no lo hizo (un 404 cuenta como ya borrado).
+// Si falla, el error lleva el motivo que dio el backend: una lista de mensajes (409, por
+// ejemplo "La materia tiene 2 clases programadas") o los detalles de un ErrorResponse.
 async function deleteOrThrow(path) {
   const response = await apiRequest(path, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) {
-    throw Object.assign(new Error('No se pudo eliminar.'), { status: response.status });
+    const body = await response.json().catch(() => null);
+    const reasons = Array.isArray(body) ? body.map(item => item.mensaje) : body?.detalles ?? [];
+    throw Object.assign(new Error('No se pudo eliminar.'), { status: response.status, reasons: reasons.filter(Boolean) });
   }
 }
 
 // Devuelve false si no hay que hacer nada más: la petición se canceló o la sesión venció.
 function reportDeleteFailure(error, what) {
   if (error.name === 'AbortError' || error.status === 401) return false;
-  alert(error.status === 403 ? `No tienes permiso para eliminar ${what}.`
+  if (error.status === 409 && error.reasons?.length) alert(`No se pudo eliminar ${what}:\n${error.reasons.join('\n')}`);
+  else alert(error.status === 403 ? `No tienes permiso para eliminar ${what}.`
     : error.status ? `No se pudo eliminar ${what}.` : `Error de red al eliminar ${what}.`);
   return true;
 }

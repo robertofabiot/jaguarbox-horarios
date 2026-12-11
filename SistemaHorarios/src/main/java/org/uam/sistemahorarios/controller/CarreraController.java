@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Facultad;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
+import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
+import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.FacultadRepository;
 import org.uam.sistemahorarios.service.AccesoService;
 
@@ -26,6 +28,7 @@ import org.uam.sistemahorarios.service.AccesoService;
 public class CarreraController {
     private final CarreraRepository repository;
     private final FacultadRepository facultadRepository;
+    private final ClaseProgramadaRepository claseProgramadaRepository;
     private final AccesoService accesoService;
 
     @GetMapping
@@ -73,6 +76,11 @@ public class CarreraController {
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
         Carrera entity = obtener(id);
         accesoService.exigirEditarSemestresDe(entity.getCodigo());
+        long clases = claseProgramadaRepository.countByCarrerasId(id);
+        if (clases > 0) {
+            throw ReglaHorarioException.enUso("CARRERA_CON_CLASES",
+                    "El semestre " + entity.getSemestre() + " de " + entity.getNombre(), clases);
+        }
         repository.delete(entity);
         return ResponseEntity.noContent().build();
     }

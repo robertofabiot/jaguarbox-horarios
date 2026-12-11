@@ -42,6 +42,13 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
     })
     List<ClaseProgramada> findDistinctByHorarioVersionIdAndDocenteId(UUID horarioVersionId, UUID docenteId);
 
+    // Cuentan solo clases activas: las borradas quedan fuera por el borrado lógico.
+    long countByMateriaId(UUID materiaId);
+
+    long countByDocenteId(UUID docenteId);
+
+    long countByCarrerasId(UUID carreraId);
+
     @Query("select distinct d.id from ClaseProgramada c join c.docente d")
     List<UUID> idsDeDocentesConClases();
 

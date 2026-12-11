@@ -13,7 +13,9 @@ import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
+import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
+import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.MateriaRepository;
 
 /**
@@ -25,6 +27,7 @@ import org.uam.sistemahorarios.repository.MateriaRepository;
 public class MateriaService {
     private final MateriaRepository materiaRepository;
     private final CarreraRepository carreraRepository;
+    private final ClaseProgramadaRepository claseProgramadaRepository;
     private final AccesoService accesoService;
 
     @Transactional(readOnly = true)
@@ -68,6 +71,10 @@ public class MateriaService {
     public void eliminar(UUID id) {
         Materia entity = obtener(id);
         accesoService.exigirEditar(entity);
+        long clases = claseProgramadaRepository.countByMateriaId(id);
+        if (clases > 0) {
+            throw ReglaHorarioException.enUso("MATERIA_CON_CLASES", "La materia " + entity.getNombre(), clases);
+        }
         materiaRepository.delete(entity);
     }
 
