@@ -177,6 +177,9 @@ public class HorarioVersionService {
             copia.setEstado(clase.getEstado());
             copia.setAmbiente(clase.getAmbiente());
             copia.setCreadoPor(clase.getCreadoPor());
+            // La copia no es un cambio: conserva quién editó la clase por última vez y cuándo.
+            copia.setModificadoPor(clase.getModificadoPor());
+            copia.setFechaModificacion(clase.getFechaModificacion());
             for (SesionClase sesion : clase.getSesiones()) {
                 SesionClase sesionCopia = new SesionClase();
                 sesionCopia.setDiaSemana(sesion.getDiaSemana());

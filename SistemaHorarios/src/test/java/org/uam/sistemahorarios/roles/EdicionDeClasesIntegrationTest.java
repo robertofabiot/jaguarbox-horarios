@@ -72,14 +72,21 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
                         "Esta clase es del horario de Ingeniería en Sistemas (semestre 1): solo su coordinador puede modificarla."));
         // Otro coordinador de Sistemas, que no la creó, también la edita y la borra.
         String asistente = sesionCoordinador("SIS");
-        mockMvc.perform(con(put("/api/clases-programadas/" + id), asistente)
+        String editada = mockMvc.perform(con(put("/api/clases-programadas/" + id), asistente)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(clase(grupo, "MIERCOLES", sis, ind)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fechaModificacion").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        // Se guarda el último que la editó, sin perder quién la creó.
+        String creador = JsonPath.read(editada, "$.creadoPor.id");
+        String editor = JsonPath.read(editada, "$.modificadoPor.id");
+        org.junit.jupiter.api.Assertions.assertNotEquals(creador, editor);
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorSis)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(clase(grupo, "MARTES", sis, ind)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modificadoPor.id").value(creador));
         mockMvc.perform(con(delete("/api/clases-programadas/" + id), asistente))
                 .andExpect(status().isNoContent());
     }

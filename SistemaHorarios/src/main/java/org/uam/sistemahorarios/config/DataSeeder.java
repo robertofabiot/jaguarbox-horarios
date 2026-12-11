@@ -235,6 +235,7 @@ public class DataSeeder implements CommandLineRunner {
             clase1.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase1.setBloqueada(false);
             clase1.setCreadoPor(coordinadorSis);
+            clase1.registrarEdicion(coordinadorSis);
             clase1.getCarreras().add(ind);
             clase1.getCarreras().add(sis);
             
@@ -261,6 +262,7 @@ public class DataSeeder implements CommandLineRunner {
             clase2.setModalidadAsignada(Modalidad.VIRTUAL);
             clase2.setBloqueada(false);
             clase2.setCreadoPor(coordinadorSis);
+            clase2.registrarEdicion(coordinadorSis);
             clase2.getCarreras().add(sis);
 
             SesionClase s3 = new SesionClase();
@@ -286,6 +288,7 @@ public class DataSeeder implements CommandLineRunner {
             clase3.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase3.setBloqueada(false);
             clase3.setCreadoPor(coordinadorInd);
+            clase3.registrarEdicion(coordinadorInd);
             clase3.getCarreras().add(ind);
 
             SesionClase s4 = new SesionClase();
@@ -311,6 +314,7 @@ public class DataSeeder implements CommandLineRunner {
             clase4.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase4.setBloqueada(false);
             clase4.setCreadoPor(coordinadorInd);
+            clase4.registrarEdicion(coordinadorInd);
             clase4.getCarreras().add(ind);
             clase4.getCarreras().add(sis);
 
