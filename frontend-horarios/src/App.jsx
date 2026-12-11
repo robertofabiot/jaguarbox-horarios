@@ -1,7 +1,9 @@
+import { apiRequest, endSession, startSession } from './api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
 import MainGrid from './components/MainGrid';
+import LoginScreen from './components/LoginScreen';
 import ScheduleFilters from './components/ScheduleFilters';
 import { academicTerm } from './schedule';
 import ModalNuevaClase from './components/ModalNuevaClase';
@@ -14,6 +16,29 @@ import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { Calendar, X } from 'lucide-react';
 
 function App() {
+  const [role, setRole] = useState('');
+  const [expired, setExpired] = useState(false);
+
+  function signOut(sessionExpired = false) {
+    endSession();
+    setRole('');
+    setExpired(sessionExpired);
+  }
+
+  if (!role) {
+    return <LoginScreen expired={expired} onLogin={(token, userRole) => {
+      startSession(token, () => signOut(true));
+      setExpired(false);
+      setRole(userRole);
+    }} />;
+  }
+
+  return <ScheduleWorkspace role={role} onLogout={() => signOut()} />;
+}
+
+function ScheduleWorkspace({ role, onLogout }) {
+  const canSchedule = role === 'COORDINADOR';
+  const canEdit = role === 'COORDINADOR' || role === 'ADMINISTRADOR';
   const [materias, setMaterias] = useState([]);
   const [clasesProgramadas, setClasesProgramadas] = useState([]);
   const [docentes, setDocentes] = useState([]);
@@ -72,7 +97,7 @@ function App() {
 
   const fetchMaterias = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/materias', { signal });
+      const response = await apiRequest('/api/materias', { signal });
       if (response.ok) {
         const data = await response.json();
         if (signal?.aborted) return;
@@ -87,7 +112,7 @@ function App() {
 
   const fetchDocentes = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/docentes', { signal });
+      const response = await apiRequest('/api/docentes', { signal });
       if (response.ok) {
         const data = await response.json();
         if (signal?.aborted) return;
@@ -102,7 +127,7 @@ function App() {
 
   const fetchCarreras = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/carreras', { signal });
+      const response = await apiRequest('/api/carreras', { signal });
       if (response.ok) {
         const data = await response.json();
         if (signal?.aborted) return;
@@ -125,7 +150,7 @@ function App() {
 
   const fetchVersiones = useCallback(async signal => {
     try {
-      const response = await fetch('http://localhost:8080/api/horario-versiones', { signal });
+      const response = await apiRequest('/api/horario-versiones', { signal });
       if (response.ok) {
         const data = await response.json();
         // Ordenar descendentemente por numeroVersion
@@ -148,7 +173,7 @@ function App() {
     const controller = new AbortController();
     activeRequest.current = controller;
     try {
-      const response = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`, { signal: controller.signal });
+      const response = await apiRequest(`/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${carreraId}`, { signal: controller.signal });
       if (response.ok) {
         const data = await response.json();
         const mappedData = data.map(c => ({
@@ -219,7 +244,7 @@ function App() {
   const handleClonarVersion = async () => {
     if (!currentVersion) return;
     try {
-      const res = await fetch(`http://localhost:8080/api/horario-versiones/${currentVersion.id}/duplicar`, {
+      const res = await apiRequest(`/api/horario-versiones/${currentVersion.id}/duplicar`, {
         method: 'POST'
       });
       if (res.ok) {
@@ -247,7 +272,7 @@ function App() {
     };
 
     try {
-      const res = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}`, {
+      const res = await apiRequest(`/api/horario-versiones/${versionId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -284,7 +309,7 @@ function App() {
       async () => {
         // Commit
         try {
-          await fetch(`http://localhost:8080/api/clases-programadas/${id}`, { method: 'DELETE' });
+          await apiRequest(`/api/clases-programadas/${id}`, { method: 'DELETE' });
         } catch (e) { console.error(e); }
       }
     );
@@ -292,7 +317,7 @@ function App() {
 
   const handleDeleteDocente = async (id) => {
     try {
-      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      const resClases = await apiRequest(`/api/clases-programadas`);
       if (resClases.ok) {
         const clases = await resClases.json();
         const docenteClases = clases.filter(c => c.docente && c.docente.id === id);
@@ -318,7 +343,7 @@ function App() {
       },
       async () => {
         try {
-          await fetch(`http://localhost:8080/api/docentes/${id}`, { method: 'DELETE' });
+          await apiRequest(`/api/docentes/${id}`, { method: 'DELETE' });
         } catch (e) { console.error(e); }
       }
     );
@@ -326,7 +351,7 @@ function App() {
 
   const handleDeleteMateria = async (id) => {
     try {
-      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      const resClases = await apiRequest(`/api/clases-programadas`);
       let materiaClases = [];
       if (resClases.ok) {
         const clases = await resClases.json();
@@ -358,9 +383,9 @@ function App() {
         async () => {
           try {
             for (const clase of materiaClases) {
-              await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+              await apiRequest(`/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
             }
-            await fetch(`http://localhost:8080/api/materias/${id}`, { method: 'DELETE' });
+            await apiRequest(`/api/materias/${id}`, { method: 'DELETE' });
           } catch (e) { console.error(e); }
         }
       );
@@ -369,7 +394,7 @@ function App() {
 
   const handleDeleteCarrera = async (id) => {
     try {
-      const resClases = await fetch(`http://localhost:8080/api/clases-programadas`);
+      const resClases = await apiRequest(`/api/clases-programadas`);
       let carreraClases = [];
       if (resClases.ok) {
         const clases = await resClases.json();
@@ -402,9 +427,9 @@ function App() {
         async () => {
           try {
             for (const clase of carreraClases) {
-              await fetch(`http://localhost:8080/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
+              await apiRequest(`/api/clases-programadas/${clase.id}`, { method: 'DELETE' });
             }
-            await fetch(`http://localhost:8080/api/carreras/${id}`, { method: 'DELETE' });
+            await apiRequest(`/api/carreras/${id}`, { method: 'DELETE' });
           } catch (e) { console.error(e); }
         }
       );
@@ -419,7 +444,7 @@ function App() {
     setActiveDragId(null);
     const { active, over } = event;
 
-    if (over) {
+    if (over && canSchedule) {
       // Opened modal with dropped subject and target cell info
       const materiaId = active.id;
       const targetCellId = over.id; // e.g. "Lunes-08:00"
@@ -453,6 +478,9 @@ function App() {
       <div className="jaguar-workspace selection:bg-teal-200">
         <TopBar 
           currentVersion={currentVersion}
+          canSchedule={canSchedule}
+          canEdit={canEdit}
+          onLogout={onLogout}
           onOpenVersiones={() => setIsPanelVersionesOpen(true)}
           onExportar={() => setIsModalExportacionOpen(true)}
           carreras={carreras}
@@ -465,6 +493,8 @@ function App() {
             materias={materias} 
             docentes={docentes}
             carreras={carreras}
+            canEdit={canEdit}
+            canSchedule={canSchedule}
             colors={teacherColors}
             onTeacherColor={(id, color) => setTeacherColors(current => ({ ...current, [id]: color }))}
             onAddDocente={() => {
@@ -496,6 +526,7 @@ function App() {
             <ScheduleFilters versions={versiones} version={currentVersion} onVersionChange={selectVersion}
               docentes={docentes} docenteId={filterDocente} onDocenteChange={setFilterDocente} colors={teacherColors}
               onClear={() => { setFilterDocente(''); selectVersion(versiones[0]?.id); }} />
+          {!canSchedule && <p className="bg-[#fdf0ef] px-4 py-2 text-xs font-semibold text-[#a23331]">Horario en modo solo lectura</p>}
           {!selectedCarreraId || !currentVersionId ? (
             <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900 transition-colors">
               <div className="w-16 h-16 mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-inner">
@@ -510,6 +541,7 @@ function App() {
             <MainGrid 
               clases={clasesProgramadas}
               version={currentVersion}
+              canSchedule={canSchedule}
               docenteId={filterDocente}
               colors={teacherColors}
               onCellClick={handleCellClick} 
@@ -553,11 +585,11 @@ function App() {
           onSave={async (docenteData) => {
             try {
               const url = docenteSeleccionado 
-                ? `http://localhost:8080/api/docentes/${docenteSeleccionado.id}`
-                : 'http://localhost:8080/api/docentes';
+                ? `/api/docentes/${docenteSeleccionado.id}`
+                : '/api/docentes';
               const method = docenteSeleccionado ? 'PUT' : 'POST';
 
-              const response = await fetch(url, {
+              const response = await apiRequest(url, {
                 method,
                 headers: {
                   'Content-Type': 'application/json'
@@ -585,11 +617,11 @@ function App() {
           onSave={async (materiaData) => {
             try {
               const url = materiaSeleccionada 
-                ? `http://localhost:8080/api/materias/${materiaSeleccionada.id}`
-                : 'http://localhost:8080/api/materias';
+                ? `/api/materias/${materiaSeleccionada.id}`
+                : '/api/materias';
               const method = materiaSeleccionada ? 'PUT' : 'POST';
 
-              const response = await fetch(url, {
+              const response = await apiRequest(url, {
                 method,
                 headers: {
                   'Content-Type': 'application/json'
@@ -617,11 +649,11 @@ function App() {
           onSave={async (carreraData) => {
             try {
               const url = carreraSeleccionada 
-                ? `http://localhost:8080/api/carreras/${carreraSeleccionada.id}`
-                : 'http://localhost:8080/api/carreras';
+                ? `/api/carreras/${carreraSeleccionada.id}`
+                : '/api/carreras';
               const method = carreraSeleccionada ? 'PUT' : 'POST';
 
-              const response = await fetch(url, {
+              const response = await apiRequest(url, {
                 method,
                 headers: {
                   'Content-Type': 'application/json'
@@ -648,6 +680,7 @@ function App() {
           versiones={versiones}
           selectedVersionId={selectedVersionId}
           onSelectVersion={selectVersion}
+          canEdit={canSchedule}
           onClonarVersion={handleClonarVersion}
           onUpdateVersion={handleUpdateVersion}
         />

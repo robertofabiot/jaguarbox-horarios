@@ -86,3 +86,29 @@
   border-radius: 50%;
   background-color: white;
 }
+
+.jaguar-login {
+  color: var(--jaguar-ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.login-field {
+  @apply relative block;
+}
+
+.login-field input {
+  @apply h-[54px] w-full rounded-xl border border-gray-200 bg-white px-3 pb-1 pt-4 text-sm shadow-sm outline-none focus:border-[#009ca9] focus:ring-1 focus:ring-[#009ca9]/25;
+}
+
+.login-field input[name="password"] {
+  @apply pr-10;
+}
+
+.login-field span {
+  @apply pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 transition-all;
+}
+
+.login-field input:focus + span,
+.login-field input:not(:placeholder-shown) + span {
+  @apply top-2 translate-y-0 text-[10px] font-semibold text-[#007b85];
+}

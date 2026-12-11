@@ -1,8 +1,9 @@
+import { apiRequest } from '../api';
 import { useRef, useState, useEffect } from 'react';
-import { Download, Layers, Upload, Bell, Settings, ChevronDown } from 'lucide-react';
+import { Download, Layers, Upload, Bell, Settings, ChevronDown, LogOut } from 'lucide-react';
 import ModalConfiguracion from './ModalConfiguracion';
 
-export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess }) {
+export default function TopBar({ currentVersion, onOpenVersiones, onExportar, carreras, selectedCarreraId, onCarreraChange, onImportSuccess, canSchedule, canEdit, onLogout }) {
   const fileInputRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -12,7 +13,7 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
     const controller = new AbortController();
     async function fetchNotifications() {
       try {
-        const response = await fetch('http://localhost:8080/api/notificaciones', { signal: controller.signal });
+        const response = await apiRequest('/api/notificaciones', { signal: controller.signal });
         if (response.ok) setNotifications(await response.json());
       } catch (error) {
         if (error.name !== 'AbortError') console.error('No se pudieron cargar las notificaciones.');
@@ -26,7 +27,7 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
 
   const markAsRead = async (id) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/notificaciones/${id}/leer`, { method: 'PUT' });
+      const response = await apiRequest(`/api/notificaciones/${id}/leer`, { method: 'PUT' });
       if (response.ok) setNotifications(current => current.map(n => n.id === id ? { ...n, leida: true } : n));
     } catch {
       console.error('No se pudo actualizar la notificación.');
@@ -41,7 +42,7 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
     formData.append('archivo', file);
 
     try {
-      const response = await fetch('http://localhost:8080/api/exportaciones/importar-revision', {
+      const response = await apiRequest('/api/exportaciones/importar-revision', {
         method: 'POST',
         body: formData,
       });
@@ -132,9 +133,9 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
         </div>
 
         {/* Configuración */}
-        <button aria-label="Configuración" onClick={() => setShowConfig(true)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors mr-2">
+        {canEdit && <button aria-label="Configuración" onClick={() => setShowConfig(true)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors mr-2">
           <Settings className="w-5 h-5" />
-        </button>
+        </button>}
 
         <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></div>
 
@@ -142,6 +143,8 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
           <Layers size={13} /> Versiones
         </button>
 
+        {canSchedule && (
+          <>
         <input 
           type="file" 
           accept=".xlsx, .xls"
@@ -165,6 +168,11 @@ export default function TopBar({ currentVersion, onOpenVersiones, onExportar, ca
         >
           <Download size={13} />
           Exportar
+        </button>
+          </>
+        )}
+        <button type="button" className="schedule-action hover:text-[#d32f2f]" onClick={onLogout}>
+          <LogOut size={13} /> Salir
         </button>
       </div>
 

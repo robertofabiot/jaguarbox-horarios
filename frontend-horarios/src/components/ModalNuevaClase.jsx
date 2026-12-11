@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../api';
+import { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
@@ -13,7 +14,6 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
   });
 
   const [docentes, setDocentes] = useState([]);
-  const [grupos, setGrupos] = useState([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(true);
   
   const [esCompartida, setEsCompartida] = useState(false);
@@ -24,20 +24,15 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
   const [esperandoConfirmacion, setEsperandoConfirmacion] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setLoadingCatalogos(true);
-      Promise.all([
-        fetch('http://localhost:8080/api/docentes/activos').then(res => res.json()).catch(() => []),
-        fetch('http://localhost:8080/api/grupos').then(res => res.json()).catch(() => [])
-      ])
-      .then(([docentesData, gruposData]) => {
-        setDocentes(docentesData || []);
-        setGrupos(gruposData || []);
-      })
-      .finally(() => {
-        setLoadingCatalogos(false);
-      });
-    }
+    if (!isOpen) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    apiRequest('/api/docentes/activos', options)
+      .then(response => response.ok ? response.json() : [])
+      .then(data => { if (!controller.signal.aborted) setDocentes(data); })
+      .catch(() => { if (!controller.signal.aborted) setDocentes([]); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingCatalogos(false); });
+    return () => controller.abort();
   }, [isOpen]);
 
   const [initialState, setInitialState] = useState(null);
@@ -45,7 +40,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
 
   useEffect(() => {
     if (isOpen) {
-      let newForm = null;
+      let newForm;
       let newEsCompartida = false;
       let newCarrerasAdicionales = [];
 
@@ -161,11 +156,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         setAdvertencias([]);
         
         const urlValidar = claseSeleccionada 
-          ? `http://localhost:8080/api/clases-programadas/${claseSeleccionada.id}/validar`
-          : 'http://localhost:8080/api/clases-programadas/validar';
+          ? `/api/clases-programadas/${claseSeleccionada.id}/validar`
+          : '/api/clases-programadas/validar';
         const methodValidar = claseSeleccionada ? 'PUT' : 'POST';
 
-        const resValidar = await fetch(urlValidar, {
+        const resValidar = await apiRequest(urlValidar, {
           method: methodValidar,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -204,14 +199,14 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
          }
          
          const obs = `Duplicada desde versión ${currentVersion?.numeroVersion || ''}. Creado para modificar clase ${selectedMateria.nombre}.`;
-         const resClone = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
+         const resClone = await apiRequest(`/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
          if (!resClone.ok) return alert("Error al crear nueva versión.");
          const nuevaVersion = await resClone.json();
          
          targetVersionId = nuevaVersion.id;
          payload.horarioVersionId = targetVersionId;
          
-         const resClases = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
+         const resClases = await apiRequest(`/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
          const clasesNuevas = await resClases.json();
          const clonedClass = clasesNuevas.find(c => c.materia.id === formData.materiaId && c.numeroGrupo === formData.grupo);
          
@@ -223,11 +218,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
       }
 
       const urlGuardar = targetClassId 
-        ? `http://localhost:8080/api/clases-programadas/${targetClassId}`
-        : 'http://localhost:8080/api/clases-programadas';
+        ? `/api/clases-programadas/${targetClassId}`
+        : '/api/clases-programadas';
       const methodGuardar = targetClassId ? 'PUT' : 'POST';
 
-      const resGuardar = await fetch(urlGuardar, {
+      const resGuardar = await apiRequest(urlGuardar, {
         method: methodGuardar,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -252,8 +247,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         }
       }
     } catch (error) {
-      console.error(error);
-      alert("Error de red");
+      if (error.name !== 'AbortError') alert("Error de red");
     }
   };
 
