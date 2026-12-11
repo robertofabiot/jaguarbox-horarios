@@ -26,8 +26,9 @@ function textColor(hex) {
 
 export default function MainGrid({ clases, onCellClick, onClassClick, version, docenteId, colors, canSchedule = true }) {
   const [activePopover, setActivePopover] = useState(null);
+  const [preview, setPreview] = useState(null);
   const state = VERSION_STATES[version?.estado] ?? VERSION_STATES.BORRADOR;
-  const today = (new Date().getDay() + firstHour) % 7;
+  const today = (new Date().getDay() + 6) % 7;
   const sessions = clases.flatMap(clase => clase.sesiones);
   const firstHour = Math.min(DEFAULT_START_HOUR, ...sessions.map(session => Number(session.horaInicio.slice(0, 2))));
   const endHour = Math.max(DEFAULT_END_HOUR, ...sessions.map(session => {
@@ -42,8 +43,17 @@ export default function MainGrid({ clases, onCellClick, onClassClick, version, d
     return `${hour12}:00 ${ampm}`;
   };
 
+  function showPreview(event, session) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setPreview({
+      text: classPreview(session.clase, session.sesion, state),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 248)),
+      top: Math.min(rect.bottom + 6, window.innerHeight - 126),
+    });
+  }
+
   return (
-    <main className="min-h-0 flex-1 overflow-auto bg-white" onClick={() => setActivePopover(null)}>
+    <main className="min-h-0 flex-1 overflow-auto bg-white" onScroll={() => setPreview(null)} onClick={() => setActivePopover(null)}>
       <div className="min-w-[680px]">
         <div className="sticky top-0 z-[25] flex shrink-0 border-b border-gray-200 bg-white" style={{ borderTop: `3px solid ${state.color}` }}>
           <div className="w-16 shrink-0 border-r border-gray-100" />
@@ -147,9 +157,15 @@ export default function MainGrid({ clases, onCellClick, onClassClick, version, d
                                key={groupId}
                                className="group absolute left-1 right-1 z-10 flex flex-col overflow-hidden rounded-lg p-1.5 text-left shadow-sm transition-opacity hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9] pointer-events-auto"
                                style={{ top: top + 2, height: Math.max(height - 4, 1), backgroundColor: color, color: textColor(color), opacity: isDimmed(clase) ? 0.2 : 1 }}
-                               title={classPreview(clase, s.sesion, state)}
+                               aria-label={`${clase.materia.nombre}, ${clase.docente}, ${s.sesion.horaInicio} a ${s.sesion.horaFin}, ${state.label}`}
+                               onMouseEnter={event => showPreview(event, s)}
+                               onMouseLeave={() => setPreview(null)}
+                               onFocus={event => showPreview(event, s)}
+                               onBlur={() => setPreview(null)}
+                               onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}
                                onClick={event => {
                                  event.stopPropagation();
+                                 setPreview(null);
                                  if (canSchedule && !clase.fija) onClassClick(clase);
                                }}
                              >
@@ -287,6 +303,12 @@ export default function MainGrid({ clases, onCellClick, onClassClick, version, d
           </div>
         </div>
       </div>
+      {preview && (
+        <div role="tooltip" className="pointer-events-none fixed z-40 w-60 whitespace-pre-line rounded-xl bg-[#1a2b33] px-3 py-2.5 text-xs leading-relaxed text-white shadow-xl"
+          style={{ top: preview.top, left: preview.left }}>
+          {preview.text}
+        </div>
+      )}
     </main>
   );
 }
