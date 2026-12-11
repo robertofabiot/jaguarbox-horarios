@@ -22,8 +22,8 @@ export function searchText(value) {
 }
 
 export function academicTerm(period) {
-  const label = period?.nombre ?? '';
-  const year = label.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? period?.fechaInicio?.slice(0, 4);
-  const semester = searchText(label).match(/\bsemestre\s+(ii|i|[12])\b/)?.[1];
-  return { year: year ?? '', semester: { i: '1', ii: '2' }[semester] ?? semester ?? '' };
+  return {
+    year: period?.anio ? String(period.anio) : '',
+    semester: period?.semestre ? String(period.semestre) : '',
+  };
 }
