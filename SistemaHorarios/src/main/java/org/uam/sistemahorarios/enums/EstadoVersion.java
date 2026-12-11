@@ -9,7 +9,7 @@ import java.util.List;
  * <p>Solo el borrador se edita y se puede borrar. Una versión cerrada o enviada queda intacta:
  * para cambiarla se crea una versión nueva, que empieza en borrador.
  */
-public enum EstadoVersion {
+public enum EstadoVersion implements ConEtiqueta {
     BORRADOR("Borrador", "en borrador"),
     EN_REVISION("En revisión", "en revisión"),
     EXPORTADA("Exportada", "exportada"),
@@ -24,6 +24,7 @@ public enum EstadoVersion {
         this.frase = frase;
     }
 
+    @Override
     public String getEtiqueta() {
         return etiqueta;
     }
