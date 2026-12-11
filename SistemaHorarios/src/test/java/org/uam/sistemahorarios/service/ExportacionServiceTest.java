@@ -46,7 +46,7 @@ class ExportacionServiceTest {
             horarioVersionRepository,
             claseProgramadaRepository,
             referenciaService,
-            new ValidadorExportacionService(),
+            new ValidadorExportacionService(mock(ValidadorHorarioService.class)),
             new AccesoService(new UsuarioActualService()),
             horarioVersionService
     );

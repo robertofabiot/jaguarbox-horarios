@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
@@ -16,11 +17,15 @@ import org.uam.sistemahorarios.entity.SesionClase;
  * Revisa que el horario de una carrera esté completo antes de exportarlo a Sala Docente.
  */
 @Service
+@RequiredArgsConstructor
 public class ValidadorExportacionService {
+
+    private final ValidadorHorarioService validadorHorarioService;
 
     public ValidacionResultado validar(List<ClaseProgramada> clases) {
         List<ValidacionMensaje> mensajes = new ArrayList<>();
         validarDocentes(clases, mensajes);
+        validarBloqueos(clases, mensajes);
         validarHoras(clases, mensajes);
         boolean valido = mensajes.stream().noneMatch(m -> "ERROR".equals(m.severidad()));
         return new ValidacionResultado(valido, mensajes);
@@ -34,6 +39,26 @@ public class ValidadorExportacionService {
                         clase.getMateria().getNombre() + ", grupo " + clase.getNumeroGrupo() + ": no tiene docente asignado."
                 ));
             }
+        }
+    }
+
+    /**
+     * Una clase en un horario que el docente tiene bloqueado se exporta solo con su justificación,
+     * y la justificación queda a la vista como advertencia. Revisa de nuevo: el bloqueo pudo
+     * agregarse después de armar la clase.
+     */
+    private void validarBloqueos(List<ClaseProgramada> clases, List<ValidacionMensaje> mensajes) {
+        for (ClaseProgramada clase : clases) {
+            validadorHorarioService.bloqueoQueChoca(clase).ifPresent(choque -> {
+                String bloqueo = clase.getMateria().getNombre() + ", grupo " + clase.getNumeroGrupo() + ": "
+                        + ValidadorHorarioService.mensajeDeBloqueo(clase.getDocente(), choque);
+                String justificacion = clase.getJustificacionBloqueo();
+                mensajes.add(justificacion == null || justificacion.isBlank()
+                        ? ValidacionMensaje.error("BLOQUEO_DOCENTE_EXTERNO",
+                                bloqueo + " Falta la justificación de la excepción.")
+                        : ValidacionMensaje.advertencia("BLOQUEO_DOCENTE_EXTERNO",
+                                bloqueo + " Justificación: " + justificacion));
+            });
         }
     }
 

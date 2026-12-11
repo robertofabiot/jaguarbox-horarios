@@ -17,6 +17,7 @@ public record ClaseProgramadaRequest(
         @NotNull Modalidad modalidadAsignada,
         Boolean bloqueada,
         @Size(max = 255) String observaciones,
+        @Size(max = 255) String justificacionBloqueo,
         @NotEmpty List<@Valid SesionClaseRequest> sesiones
 ) {
 }

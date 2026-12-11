@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -74,24 +75,41 @@ public class ValidadorHorarioService {
             }
         }
 
-        List<BloqueoDocenteExterno> bloqueos = bloqueoDocenteExternoRepository.findByDocenteId(candidata.getDocente().getId());
-        for (SesionClase sesion : candidata.getSesiones()) {
-            BloqueoDocenteExterno choque = bloqueos.stream()
-                    .filter(bloqueo -> bloqueo.getDiaSemana() == sesion.getDiaSemana()
-                            && sesion.getHoraInicio().isBefore(bloqueo.getHoraFin())
-                            && sesion.getHoraFin().isAfter(bloqueo.getHoraInicio()))
-                    .findFirst()
-                    .orElse(null);
-            if (choque != null) {
-                mensajes.add(ValidacionMensaje.error("BLOQUEO_DOCENTE_EXTERNO",
-                        mensajeDeBloqueo(candidata.getDocente(), choque)));
-                break;
-            }
+        validarBloqueoExterno(candidata, mensajes);
+    }
+
+    /**
+     * Un horario que el docente tiene bloqueado admite una excepción: el docente puede aceptar dar
+     * clase ahí. Sin justificación es un error; con ella, una advertencia que queda a la vista.
+     */
+    private void validarBloqueoExterno(ClaseProgramada candidata, List<ValidacionMensaje> mensajes) {
+        bloqueoQueChoca(candidata).ifPresent(choque -> {
+            String bloqueo = mensajeDeBloqueo(candidata.getDocente(), choque);
+            String justificacion = candidata.getJustificacionBloqueo();
+            mensajes.add(justificacion == null
+                    ? ValidacionMensaje.error("BLOQUEO_DOCENTE_EXTERNO", bloqueo
+                            + " Si el docente aceptó dar clase en ese horario, escribe la justificación de la excepción.")
+                    : ValidacionMensaje.advertencia("BLOQUEO_DOCENTE_EXTERNO", bloqueo
+                            + " Excepción justificada: " + justificacion));
+        });
+    }
+
+    /** El primer horario bloqueado del docente con el que choca alguna sesión de la clase. */
+    public Optional<BloqueoDocenteExterno> bloqueoQueChoca(ClaseProgramada clase) {
+        if (clase.getDocente() == null) {
+            return Optional.empty();
         }
+        List<BloqueoDocenteExterno> bloqueos = bloqueoDocenteExternoRepository.findByDocenteId(clase.getDocente().getId());
+        return clase.getSesiones().stream()
+                .flatMap(sesion -> bloqueos.stream()
+                        .filter(bloqueo -> bloqueo.getDiaSemana() == sesion.getDiaSemana()
+                                && sesion.getHoraInicio().isBefore(bloqueo.getHoraFin())
+                                && sesion.getHoraFin().isAfter(bloqueo.getHoraInicio())))
+                .findFirst();
     }
 
     /** Dice quién no está disponible, cuándo y, si se sabe, por qué: "Juan Pérez no está disponible el lunes de 08:00 a 10:00 (da clases en Ingeniería Industrial).". */
-    private static String mensajeDeBloqueo(Docente docente, BloqueoDocenteExterno bloqueo) {
+    public static String mensajeDeBloqueo(Docente docente, BloqueoDocenteExterno bloqueo) {
         String nombre = docente.getNombres() + " " + docente.getApellidos();
         String dia = bloqueo.getDiaSemana().getEtiqueta().toLowerCase();
         String origen = bloqueo.getCarreraOrigen() == null || bloqueo.getCarreraOrigen().isBlank()
