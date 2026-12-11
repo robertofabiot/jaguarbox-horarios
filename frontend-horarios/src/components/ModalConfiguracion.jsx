@@ -93,7 +93,8 @@ export default function ModalConfiguracion({ onClose, isAdmin = false, onPeriods
       if (res.ok) {
         const data = await res.json();
         setConfig(current => ({ ...current, periodoActivo: data.periodoActivo }));
-        await onPeriodsChanged?.();
+        // El horario pasa a mostrar el período que se acaba de activar.
+        await onPeriodsChanged?.({ irAlActivo: true });
       } else if (res.status !== 401) {
         setPeriodoError((await errorMessages(res))[0] ?? 'No se pudo cambiar el período activo.');
       }
