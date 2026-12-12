@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
+import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
+import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.SesionClase;
 
 /**
@@ -21,22 +23,32 @@ import org.uam.sistemahorarios.entity.SesionClase;
 public class ValidadorExportacionService {
 
     private final ValidadorHorarioService validadorHorarioService;
+    private final DocentesDelPeriodo docentesDelPeriodo;
 
-    public ValidacionResultado validar(List<ClaseProgramada> clases) {
+    public ValidacionResultado validar(HorarioVersion version, List<ClaseProgramada> clases) {
         List<ValidacionMensaje> mensajes = new ArrayList<>();
-        validarDocentes(clases, mensajes);
+        validarDocentes(version, clases, mensajes);
         validarBloqueos(clases, mensajes);
         validarHoras(clases, mensajes);
         boolean valido = mensajes.stream().noneMatch(m -> "ERROR".equals(m.severidad()));
         return new ValidacionResultado(valido, mensajes);
     }
 
-    private void validarDocentes(List<ClaseProgramada> clases, List<ValidacionMensaje> mensajes) {
+    private void validarDocentes(HorarioVersion version, List<ClaseProgramada> clases, List<ValidacionMensaje> mensajes) {
+        PeriodoAcademico periodo = version.getPeriodoAcademico();
         for (ClaseProgramada clase : clases) {
             if (clase.getDocente() == null) {
                 mensajes.add(ValidacionMensaje.error(
                         "SIN_DOCENTE",
                         clase.getMateria().getNombre() + ", grupo " + clase.getNumeroGrupo() + ": no tiene docente asignado."
+                ));
+            } else if (!docentesDelPeriodo.disponible(clase.getDocente(), periodo)) {
+                // Las clases se quedan como están, pero no se exportan hasta cambiar el docente.
+                mensajes.add(ValidacionMensaje.error(
+                        "DOCENTE_NO_DISPONIBLE",
+                        clase.getMateria().getNombre() + ", grupo " + clase.getNumeroGrupo() + ": "
+                                + clase.getDocente().getNombres() + " " + clase.getDocente().getApellidos()
+                                + " no está disponible en " + periodo.getNombre() + "."
                 ));
             }
         }

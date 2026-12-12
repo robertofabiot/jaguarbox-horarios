@@ -48,6 +48,13 @@ public class PeriodoAcademico extends EntidadBase {
     @Column(name = "fecha_fin", nullable = false)
     private LocalDate fechaFin;
 
+    /**
+     * Si ya se importó la lista de docentes del período. Mientras no, todos los docentes están
+     * disponibles en él.
+     */
+    @Column(name = "lista_docentes_importada", nullable = false)
+    private boolean listaDocentesImportada = false;
+
     /** El nombre de un período se arma con su año y semestre: "Semestre I - 2027". */
     public static String nombrePara(int anio, int semestre) {
         return "Semestre " + (semestre == 1 ? "I" : "II") + " - " + anio;

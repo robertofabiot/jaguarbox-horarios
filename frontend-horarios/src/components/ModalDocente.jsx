@@ -3,6 +3,7 @@ import { X, Check, Briefcase, GraduationCap, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 import { useEnums } from '../enums';
 import { apiRequest } from '../api';
+import { cedulaLegible } from '../cedula';
 
 const FIELD = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300';
 
@@ -168,16 +169,69 @@ function Disponibilidad({ docenteId }) {
   );
 }
 
+// El administrador saca o devuelve al docente del semestre. Se guarda al momento.
+function DisponibleEnElPeriodo({ docenteId, periodo, onChange }) {
+  const [disponible, setDisponible] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest(`/api/docentes/activos?periodoId=${periodo.id}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(lista => { if (lista && !controller.signal.aborted) setDisponible(lista.some(docente => docente.id === docenteId)); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [docenteId, periodo.id]);
+
+  async function change(nuevo) {
+    const anterior = disponible;
+    setError('');
+    setDisponible(nuevo);
+    setBusy(true);
+    try {
+      const response = await apiRequest(`/api/periodos-academicos/${periodo.id}/docentes/${docenteId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ disponible: nuevo }),
+      });
+      if (response.ok) {
+        onChange?.();
+      } else {
+        setDisponible(anterior);
+        if (response.status !== 401) setError((await errorMessages(response)).join(' ') || 'No se pudo cambiar la disponibilidad.');
+      }
+    } catch (requestError) {
+      setDisponible(anterior);
+      if (requestError.name !== 'AbortError') setError('Error de red al cambiar la disponibilidad.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 border-t border-slate-100 pt-5">
+      <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+        <input type="checkbox" checked={disponible ?? false} disabled={disponible === null || busy}
+          onChange={event => change(event.target.checked)} />
+        En la lista de docentes de {periodo.nombre}
+      </label>
+      {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
+    </div>
+  );
+}
+
 export default function ModalDocente({ isOpen, ...props }) {
   return isOpen ? <FormularioDocente {...props} /> : null;
 }
 
-function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
+function FormularioDocente({ onClose, initialData, onSave, onDelete, periodo, isAdmin, onDisponibilidadChange }) {
   const { opciones } = useEnums();
   const [initialFormData] = useState(() => ({
     nombres: initialData?.nombres || '',
     apellidos: initialData?.apellidos || '',
     correoInstitucional: initialData?.correoInstitucional || '',
+    cedula: cedulaLegible(initialData?.cedula),
     telefono: initialData?.telefono || '',
     domicilio: initialData?.domicilio || '',
     ultimoGradoAcad: initialData?.ultimoGradoAcad || opciones('gradosAcademicos')[0]?.valor,
@@ -264,6 +318,20 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
                 onChange={e => setFormData({...formData, correoInstitucional: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
                 placeholder="carlos.mendoza@uam.edu"
+              />
+            </div>
+
+            {/* Cédula */}
+            <div className="col-span-2 sm:col-span-1">
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Cédula (opcional)</label>
+              <input 
+                type="text"
+                inputMode="text"
+                maxLength={16}
+                value={formData.cedula}
+                onChange={e => setFormData({...formData, cedula: cedulaLegible(e.target.value)})}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
+                placeholder="001-010190-0001A"
               />
             </div>
 
@@ -357,6 +425,10 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete }) {
               />
             </div>
           </div>
+
+          {isAdmin && periodo && initialData?.id && (
+            <DisponibleEnElPeriodo docenteId={initialData.id} periodo={periodo} onChange={onDisponibilidadChange} />
+          )}
 
           {initialData?.id
             ? <Disponibilidad docenteId={initialData.id} />

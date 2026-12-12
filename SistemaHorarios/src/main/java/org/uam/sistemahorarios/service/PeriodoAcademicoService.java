@@ -17,6 +17,7 @@ import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
+import org.uam.sistemahorarios.repository.DocentePeriodoRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.PeriodoAcademicoRepository;
@@ -34,6 +35,7 @@ public class PeriodoAcademicoService {
     private final HorarioVersionService horarioVersionService;
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final ExportacionRepository exportacionRepository;
+    private final DocentePeriodoRepository docentePeriodoRepository;
 
     public List<PeriodoAcademico> listar() {
         return periodoAcademicoRepository.findAll().stream()
@@ -118,6 +120,7 @@ public class PeriodoAcademicoService {
                     + enumerar(conTrabajo) + ". Solo se borra un período cuyas versiones 1 están vacías.");
         }
         horarioVersionRepository.deleteAll(versiones);
+        docentePeriodoRepository.borrarDelPeriodo(id);
         periodoAcademicoRepository.delete(periodo);
     }
 

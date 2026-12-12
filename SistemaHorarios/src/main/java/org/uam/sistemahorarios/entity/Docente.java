@@ -42,6 +42,10 @@ public class Docente extends EntidadBase {
     private String correoInstitucional;
 
     @Size(max = 20)
+    @Column(length = 20, unique = true)
+    private String cedula;
+
+    @Size(max = 20)
     @Column(length = 20)
     private String telefono;
 
@@ -76,6 +80,26 @@ public class Docente extends EntidadBase {
     @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "El color debe tener el formato #RRGGBB.")
     @Column(length = 7)
     private String color;
+
+    /**
+     * La única forma en que se guarda una cédula: sin espacios ni guiones y en mayúsculas
+     * ("0010101900001A"). Una cédula vacía es lo mismo que no tenerla.
+     */
+    public static String normalizarCedula(String cedula) {
+        if (cedula == null || cedula.isBlank()) {
+            return null;
+        }
+        String normalizada = cedula.replaceAll("[\\s-]+", "").toUpperCase();
+        return normalizada.isEmpty() ? null : normalizada;
+    }
+
+    /** Una cédula guardada, con los guiones de siempre para leerla: "001-010190-0001A". */
+    public static String cedulaLegible(String cedula) {
+        if (cedula == null || cedula.length() != 14) {
+            return cedula;
+        }
+        return cedula.substring(0, 3) + "-" + cedula.substring(3, 9) + "-" + cedula.substring(9);
+    }
 
     public String getEstadoCivilParaExcel() {
         return estadoCivil == null ? "" : estadoCivil.name();

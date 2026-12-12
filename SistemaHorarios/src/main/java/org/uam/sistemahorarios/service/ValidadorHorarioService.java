@@ -15,6 +15,7 @@ import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
 import org.uam.sistemahorarios.entity.HorarioVersion;
+import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.Modalidad;
 
@@ -30,12 +31,14 @@ public class ValidadorHorarioService {
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final BloqueoDocenteExternoRepository bloqueoDocenteExternoRepository;
     private final VersionesVigentes versionesVigentes;
+    private final DocentesDelPeriodo docentesDelPeriodo;
 
     public ValidacionResultado validarAsignacion(ClaseProgramada candidata, UUID claseExistenteId) {
         List<ValidacionMensaje> mensajes = new ArrayList<>();
         validarBloquesContinuos(candidata, mensajes);
         validarSesionesPropias(candidata, mensajes);
         validarMateriaYGrupo(candidata, claseExistenteId, mensajes);
+        validarDocenteDisponible(candidata, mensajes);
         validarConflictoDocente(candidata, claseExistenteId, mensajes);
 
         validarVirtualidad(candidata, mensajes);
@@ -43,6 +46,21 @@ public class ValidadorHorarioService {
         validarCargaMateria(candidata, claseExistenteId, mensajes);
         boolean valido = mensajes.stream().noneMatch(m -> "ERROR".equals(m.severidad()));
         return new ValidacionResultado(valido, mensajes);
+    }
+
+    /** Una clase no puede tener a un docente que no está en la lista del período de su versión. */
+    private void validarDocenteDisponible(ClaseProgramada candidata, List<ValidacionMensaje> mensajes) {
+        Docente docente = candidata.getDocente();
+        if (docente == null) {
+            return;
+        }
+        PeriodoAcademico periodo = candidata.getHorarioVersion().getPeriodoAcademico();
+        if (!docentesDelPeriodo.disponible(docente, periodo)) {
+            mensajes.add(ValidacionMensaje.error("DOCENTE_NO_DISPONIBLE",
+                    docente.getNombres() + " " + docente.getApellidos() + " no está disponible en "
+                            + periodo.getNombre() + ". Elige otro docente o agrégalo al semestre con "
+                            + "«Añadir profesor» y su correo."));
+        }
     }
 
     public void validarConflictoDocente(ClaseProgramada candidata, UUID claseExistenteId, List<ValidacionMensaje> mensajes) {

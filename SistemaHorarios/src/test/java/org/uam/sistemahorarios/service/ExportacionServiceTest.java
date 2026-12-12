@@ -41,12 +41,13 @@ class ExportacionServiceTest {
     private final ClaseProgramadaRepository claseProgramadaRepository = mock(ClaseProgramadaRepository.class);
     private final ReferenciaService referenciaService = mock(ReferenciaService.class);
     private final HorarioVersionService horarioVersionService = mock(HorarioVersionService.class);
+    private final DocentesDelPeriodo docentesDelPeriodo = mock(DocentesDelPeriodo.class);
     private final ExportacionService service = new ExportacionService(
             mock(ExportacionRepository.class),
             horarioVersionRepository,
             claseProgramadaRepository,
             referenciaService,
-            new ValidadorExportacionService(mock(ValidadorHorarioService.class)),
+            new ValidadorExportacionService(mock(ValidadorHorarioService.class), docentesDelPeriodo),
             new AccesoService(new UsuarioActualService()),
             horarioVersionService
     );
@@ -56,6 +57,7 @@ class ExportacionServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(docentesDelPeriodo.disponible(any(), any())).thenReturn(true);
         version.setId(UUID.randomUUID());
         PeriodoAcademico periodo = new PeriodoAcademico();
         periodo.setAnio(2027);

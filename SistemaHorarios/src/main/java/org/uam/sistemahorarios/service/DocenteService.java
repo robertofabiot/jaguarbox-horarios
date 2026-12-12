@@ -11,12 +11,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Docente;
+import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.enums.Rol;
+import org.uam.sistemahorarios.exception.DocenteExistenteException;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.exception.ReglaHorarioException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
+import org.uam.sistemahorarios.repository.DocentePeriodoRepository;
 import org.uam.sistemahorarios.repository.DocenteRepository;
 
 /**
@@ -33,6 +36,8 @@ public class DocenteService {
     private final CarreraRepository carreraRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final AccesoService accesoService;
+    private final DocentePeriodoRepository docentePeriodoRepository;
+    private final DocentesDelPeriodo docentesDelPeriodo;
 
     /**
      * Con una carrera (o, si no se indica, la del coordinador de la sesión) primero van los
@@ -65,9 +70,72 @@ public class DocenteService {
         return conDatosVisibles(List.of(obtener(id))).get(0);
     }
 
+    /**
+     * Los docentes disponibles en un período (el indicado o el activo): los del semestre. Sin período
+     * devuelve todos.
+     */
+    @Transactional(readOnly = true)
+    public List<Docente> disponibles(UUID periodoId) {
+        PeriodoAcademico periodo = docentesDelPeriodo.periodoOActivo(periodoId);
+        if (periodo == null) {
+            return ordenados();
+        }
+        return conDatosVisibles(docentesDelPeriodo.disponibles(periodo));
+    }
+
+    /**
+     * Crea un docente y lo deja disponible en el período indicado (o en el activo). Si el correo ya es
+     * de un docente no lo duplica: responde con su id para que se pueda agregar al semestre.
+     */
     @Transactional
-    public Docente crear(Docente request) {
-        return docenteRepository.save(request);
+    public Docente crear(Docente request, UUID periodoId) {
+        PeriodoAcademico periodo = docentesDelPeriodo.periodoOActivo(periodoId);
+        String correo = request.getCorreoInstitucional();
+        Docente existente = docenteRepository.findByCorreoInstitucionalIgnoreCase(correo).orElse(null);
+        if (existente != null) {
+            throw docenteExistente(existente, periodo);
+        }
+        if (docenteRepository.existeBorradoConCorreo(correo)) {
+            throw new IllegalArgumentException("El correo " + correo
+                    + " es de un docente borrado. Usa otro correo o pide que lo restauren.");
+        }
+        String cedula = Docente.normalizarCedula(request.getCedula());
+        exigirCedulaLibre(cedula, null);
+        request.setCedula(cedula);
+        Docente guardado = docenteRepository.save(request);
+        if (periodo != null) {
+            docentesDelPeriodo.agregar(guardado, periodo);
+        }
+        return guardado;
+    }
+
+    /** Agrega a un docente que ya existe al semestre. Solo agrega: quitarlo es del administrador. */
+    @Transactional
+    public void agregarAlPeriodo(UUID docenteId, UUID periodoId) {
+        Docente docente = obtener(docenteId);
+        docentesDelPeriodo.agregar(docente, docentesDelPeriodo.periodo(periodoId));
+    }
+
+    private DocenteExistenteException docenteExistente(Docente existente, PeriodoAcademico periodo) {
+        String nombre = existente.getNombres() + " " + existente.getApellidos();
+        boolean disponible = periodo == null || docentesDelPeriodo.disponible(existente, periodo);
+        String mensaje;
+        if (periodo == null) {
+            mensaje = "Ya existe " + nombre + " con ese correo.";
+        } else if (disponible) {
+            mensaje = "Ya existe " + nombre + " con ese correo y ya está en " + periodo.getNombre() + ".";
+        } else {
+            mensaje = "Ya existe " + nombre + " con ese correo, pero no está en la lista de " + periodo.getNombre() + ".";
+        }
+        return new DocenteExistenteException(existente.getId(), disponible, mensaje);
+    }
+
+    private void exigirCedulaLibre(String cedula, UUID idDelDocente) {
+        if (cedula != null && docenteRepository.findByCedula(cedula)
+                .filter(otro -> !otro.getId().equals(idDelDocente))
+                .isPresent()) {
+            throw new IllegalArgumentException("Ya existe un docente con la cédula " + Docente.cedulaLegible(cedula) + ".");
+        }
     }
 
     @Transactional
@@ -77,6 +145,9 @@ public class DocenteService {
         entity.setNombres(request.getNombres());
         entity.setApellidos(request.getApellidos());
         entity.setCorreoInstitucional(request.getCorreoInstitucional());
+        String cedula = Docente.normalizarCedula(request.getCedula());
+        exigirCedulaLibre(cedula, id);
+        entity.setCedula(cedula);
         entity.setTelefono(request.getTelefono());
         entity.setExpDocente(request.getExpDocente());
         entity.setExpLaboral(request.getExpLaboral());
@@ -107,6 +178,7 @@ public class DocenteService {
             throw ReglaHorarioException.enUso("DOCENTE_CON_CLASES",
                     "El docente " + entity.getNombres() + " " + entity.getApellidos(), clases);
         }
+        docentePeriodoRepository.borrarDelDocente(id);
         docenteRepository.delete(entity);
     }
 

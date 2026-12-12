@@ -1,30 +1,46 @@
 package org.uam.sistemahorarios.service;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
+import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
+import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.SesionClase;
 import org.uam.sistemahorarios.enums.DiaSemana;
 
 class ValidadorExportacionServiceTest {
 
-    private final ValidadorExportacionService validador = new ValidadorExportacionService(mock(ValidadorHorarioService.class));
+    private final DocentesDelPeriodo docentesDelPeriodo = mock(DocentesDelPeriodo.class);
+    private final ValidadorExportacionService validador =
+            new ValidadorExportacionService(mock(ValidadorHorarioService.class), docentesDelPeriodo);
+    private final HorarioVersion version = new HorarioVersion();
+
+    @BeforeEach
+    void setUp() {
+        PeriodoAcademico periodo = new PeriodoAcademico();
+        periodo.setNombre(PeriodoAcademico.nombrePara(2027, 1));
+        version.setPeriodoAcademico(periodo);
+        when(docentesDelPeriodo.disponible(any(), any())).thenReturn(true);
+    }
 
     @Test
     void horarioCompletoEsValido() {
         Materia calculo = materia("Cálculo", 4);
         ClaseProgramada clase = clase(calculo, 1, new Docente(), sesion(DiaSemana.LUNES, 8, 10), sesion(DiaSemana.MIERCOLES, 8, 10));
 
-        ValidacionResultado resultado = validador.validar(List.of(clase));
+        ValidacionResultado resultado = validador.validar(version, List.of(clase));
 
         assertThat(resultado.valido()).isTrue();
         assertThat(resultado.mensajes()).isEmpty();
@@ -35,7 +51,7 @@ class ValidadorExportacionServiceTest {
         Materia calculo = materia("Cálculo", 2);
         ClaseProgramada clase = clase(calculo, 3, null, sesion(DiaSemana.LUNES, 8, 10));
 
-        ValidacionResultado resultado = validador.validar(List.of(clase));
+        ValidacionResultado resultado = validador.validar(version, List.of(clase));
 
         assertThat(resultado.valido()).isFalse();
         assertThat(resultado.mensajes()).singleElement().satisfies(mensaje -> {
@@ -50,7 +66,7 @@ class ValidadorExportacionServiceTest {
         ClaseProgramada lunes = clase(calculo, 1, new Docente(), sesion(DiaSemana.LUNES, 8, 10));
         ClaseProgramada miercoles = clase(calculo, 1, new Docente(), sesion(DiaSemana.MIERCOLES, 8, 10));
 
-        ValidacionResultado resultado = validador.validar(List.of(lunes, miercoles));
+        ValidacionResultado resultado = validador.validar(version, List.of(lunes, miercoles));
 
         assertThat(resultado.valido()).isTrue();
     }
@@ -61,7 +77,7 @@ class ValidadorExportacionServiceTest {
         ClaseProgramada grupo1 = clase(calculo, 1, new Docente(), sesion(DiaSemana.LUNES, 8, 10), sesion(DiaSemana.MIERCOLES, 8, 10));
         ClaseProgramada grupo2 = clase(calculo, 2, new Docente(), sesion(DiaSemana.MARTES, 8, 0, 9, 30));
 
-        ValidacionResultado resultado = validador.validar(List.of(grupo1, grupo2));
+        ValidacionResultado resultado = validador.validar(version, List.of(grupo1, grupo2));
 
         assertThat(resultado.valido()).isFalse();
         assertThat(resultado.mensajes()).singleElement().satisfies(mensaje -> {
