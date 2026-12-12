@@ -352,9 +352,12 @@ class DocentesPorPeriodoIntegrationTest extends PruebaConSesion {
     @Test
     void laCedulaSeGuardaNormalizadaYNoSePuedeRepetir() throws Exception {
         periodoNuevoId = periodoNuevo();
-        String token = UUID.randomUUID().toString().substring(0, 8);
-        String escrita = "001 " + token.substring(0, 4) + " " + token.substring(4) + "a";
+        // Con guiones, con espacios o sin nada: es la misma cédula, y se guarda de una sola forma.
+        String token = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        String escrita = "001-" + token.substring(0, 6) + "-" + token.substring(6) + "a";
+        String conEspacios = "001 " + token.substring(0, 6) + " " + token.substring(6) + "a";
         String normalizada = "001" + token.toUpperCase() + "A";
+        String legible = "001-" + token.substring(0, 6).toUpperCase() + "-" + token.substring(6).toUpperCase() + "A";
         byte[] lista = xlsx(ENCABEZADOS,
                 fila(correoNuevo(), "Con", "Cédula", escrita, "Maestría", "Femenino", "Soltero(a)"));
 
@@ -367,12 +370,16 @@ class DocentesPorPeriodoIntegrationTest extends PruebaConSesion {
         importar(admin, periodoNuevoId, xlsx(ENCABEZADOS,
                 fila(correoNuevo(), "Otro", "Docente", escrita, "Maestría", "Femenino", "Soltero(a)")), false)
                 .andExpect(jsonPath("$.errores.length()").value(1))
-                .andExpect(jsonPath("$.errores[0].mensaje", containsString("La cédula " + normalizada + " ya la tiene Con Cédula, con otro correo.")));
+                .andExpect(jsonPath("$.errores[0].mensaje", containsString("La cédula " + legible + " ya la tiene Con Cédula, con otro correo.")));
         mockMvc.perform(con(post("/api/docentes"), coordinador)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json("Otro", correoNuevo()).replace("}", ",\"cedula\":\"" + escrita + "\"}")))
+                        .content(json("Otro", correoNuevo()).replace("}", ",\"cedula\":\"" + conEspacios + "\"}")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detalles[0]").value("Ya existe un docente con la cédula " + normalizada + "."));
+                .andExpect(jsonPath("$.detalles[0]").value("Ya existe un docente con la cédula " + legible + "."));
+        mockMvc.perform(con(post("/api/docentes"), coordinador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("Otro", correoNuevo()).replace("}", ",\"cedula\":\"" + normalizada + "\"}")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

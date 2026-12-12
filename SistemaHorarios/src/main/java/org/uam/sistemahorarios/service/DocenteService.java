@@ -134,7 +134,7 @@ public class DocenteService {
         if (cedula != null && docenteRepository.findByCedula(cedula)
                 .filter(otro -> !otro.getId().equals(idDelDocente))
                 .isPresent()) {
-            throw new IllegalArgumentException("Ya existe un docente con la cédula " + cedula + ".");
+            throw new IllegalArgumentException("Ya existe un docente con la cédula " + Docente.cedulaLegible(cedula) + ".");
         }
     }
 

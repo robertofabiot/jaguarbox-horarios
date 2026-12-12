@@ -413,7 +413,7 @@ public class ImportacionDocentesService {
         if (cedula != null) {
             Integer primera = cedulas.putIfAbsent(cedula, numero);
             if (primera != null) {
-                problemas.add("La cédula " + cedula + " se repite en la fila " + primera + ".");
+                problemas.add("La cédula " + Docente.cedulaLegible(cedula) + " se repite en la fila " + primera + ".");
             }
         }
         if (!problemas.isEmpty()) {
@@ -431,7 +431,7 @@ public class ImportacionDocentesService {
         if (cedula != null) {
             docenteRepository.findByCedula(cedula)
                     .filter(otro -> !otro.getCorreoInstitucional().equalsIgnoreCase(correo))
-                    .ifPresent(otro -> problemas.add("La cédula " + cedula + " ya la tiene "
+                    .ifPresent(otro -> problemas.add("La cédula " + Docente.cedulaLegible(cedula) + " ya la tiene "
                             + otro.getNombres() + " " + otro.getApellidos() + ", con otro correo."));
         }
     }

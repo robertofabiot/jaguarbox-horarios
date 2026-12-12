@@ -3,6 +3,7 @@ import { X, Check, Briefcase, GraduationCap, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 import { useEnums } from '../enums';
 import { apiRequest } from '../api';
+import { cedulaLegible } from '../cedula';
 
 const FIELD = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300';
 
@@ -213,7 +214,7 @@ function DisponibleEnElPeriodo({ docenteId, periodo, onChange }) {
       <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
         <input type="checkbox" checked={disponible ?? false} disabled={disponible === null || busy}
           onChange={event => change(event.target.checked)} />
-        Disponible en {periodo.nombre}
+        En la lista de docentes de {periodo.nombre}
       </label>
       {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
     </div>
@@ -224,13 +225,13 @@ export default function ModalDocente({ isOpen, ...props }) {
   return isOpen ? <FormularioDocente {...props} /> : null;
 }
 
-function FormularioDocente({ onClose, initialData, onSave, onDelete, periodoActivo, isAdmin, onDisponibilidadChange }) {
+function FormularioDocente({ onClose, initialData, onSave, onDelete, periodo, isAdmin, onDisponibilidadChange }) {
   const { opciones } = useEnums();
   const [initialFormData] = useState(() => ({
     nombres: initialData?.nombres || '',
     apellidos: initialData?.apellidos || '',
     correoInstitucional: initialData?.correoInstitucional || '',
-    cedula: initialData?.cedula || '',
+    cedula: cedulaLegible(initialData?.cedula),
     telefono: initialData?.telefono || '',
     domicilio: initialData?.domicilio || '',
     ultimoGradoAcad: initialData?.ultimoGradoAcad || opciones('gradosAcademicos')[0]?.valor,
@@ -325,9 +326,10 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete, periodoActi
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Cédula (opcional)</label>
               <input 
                 type="text"
-                maxLength={20}
+                inputMode="text"
+                maxLength={16}
                 value={formData.cedula}
-                onChange={e => setFormData({...formData, cedula: e.target.value})}
+                onChange={e => setFormData({...formData, cedula: cedulaLegible(e.target.value)})}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
                 placeholder="001-010190-0001A"
               />
@@ -424,8 +426,8 @@ function FormularioDocente({ onClose, initialData, onSave, onDelete, periodoActi
             </div>
           </div>
 
-          {isAdmin && periodoActivo && initialData?.id && (
-            <DisponibleEnElPeriodo docenteId={initialData.id} periodo={periodoActivo} onChange={onDisponibilidadChange} />
+          {isAdmin && periodo && initialData?.id && (
+            <DisponibleEnElPeriodo docenteId={initialData.id} periodo={periodo} onChange={onDisponibilidadChange} />
           )}
 
           {initialData?.id
