@@ -20,6 +20,7 @@ import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
 import org.uam.sistemahorarios.repository.DocentePeriodoRepository;
 import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.HorarioVersionRepository;
+import org.uam.sistemahorarios.repository.OfertaExternaRepository;
 import org.uam.sistemahorarios.repository.PeriodoAcademicoRepository;
 import org.uam.sistemahorarios.repository.UsuarioRepository;
 
@@ -36,6 +37,7 @@ public class PeriodoAcademicoService {
     private final ClaseProgramadaRepository claseProgramadaRepository;
     private final ExportacionRepository exportacionRepository;
     private final DocentePeriodoRepository docentePeriodoRepository;
+    private final OfertaExternaRepository ofertaExternaRepository;
 
     public List<PeriodoAcademico> listar() {
         return periodoAcademicoRepository.findAll().stream()
@@ -118,6 +120,10 @@ public class PeriodoAcademicoService {
         if (!conTrabajo.isEmpty()) {
             throw regla("PERIODO_CON_VERSIONES", periodo.getNombre() + " ya tiene trabajo en los horarios de "
                     + enumerar(conTrabajo) + ". Solo se borra un período cuyas versiones 1 están vacías.");
+        }
+        if (ofertaExternaRepository.existsByPeriodoAcademicoId(id)) {
+            throw regla("PERIODO_CON_MATERIAS_EXTERNAS", periodo.getNombre()
+                    + " tiene materias externas registradas. Bórralas antes de borrar el período.");
         }
         horarioVersionRepository.deleteAll(versiones);
         docentePeriodoRepository.borrarDelPeriodo(id);

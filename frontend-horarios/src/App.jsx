@@ -1,5 +1,5 @@
 import { apiRequest, endSession, savedToken, startSession } from './api';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
 import MainGrid from './components/MainGrid';
@@ -11,6 +11,7 @@ import EnumsProvider from './components/EnumsProvider';
 import ModalNuevaClase from './components/ModalNuevaClase';
 import ModalDocente from './components/ModalDocente';
 import ModalMateria from './components/ModalMateria';
+import ModalMateriaExterna from './components/ModalMateriaExterna';
 import ModalCarrera from './components/ModalCarrera';
 import ModalExportacion from './components/ModalExportacion';
 import PanelVersiones from './components/PanelVersiones';
@@ -135,6 +136,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
   // Los ids de los docentes disponibles en el período del horario que se ve. null mientras no carga.
   const [docentesDelPeriodo, setDocentesDelPeriodo] = useState(null);
   const periodoVistoRef = useRef(null);
+  const [ofertasCargadas, setOfertasCargadas] = useState({ clave: '', lista: [] });
+  const [modalOferta, setModalOferta] = useState({ open: false, oferta: null });
   const periodoActivoRef = useRef(null);
   const [periodoActivoCargado, setPeriodoActivoCargado] = useState(false);
   const carreraRef = useRef(null);
@@ -365,6 +368,45 @@ function ScheduleWorkspace({ identity, onLogout }) {
     fetchDocentesDelPeriodo(periodoVistoId, controller.signal);
     return () => controller.abort();
   }, [periodoVistoId, fetchDocentesDelPeriodo]);
+
+  // Las materias externas del semestre que se ve: son de la carrera-semestre y el período, no de una versión.
+  const carreraVistaId = currentVersion?.carrera?.id;
+  const claveOfertas = `${periodoVistoId}|${carreraVistaId}`;
+  const ofertasExternas = useMemo(
+    () => periodoVistoId && carreraVistaId && ofertasCargadas.clave === claveOfertas ? ofertasCargadas.lista : [],
+    [periodoVistoId, carreraVistaId, claveOfertas, ofertasCargadas]);
+  const fetchOfertasExternas = useCallback(signal => {
+    if (!periodoVistoId || !carreraVistaId) return Promise.resolve();
+    return apiRequest(`/api/ofertas-externas?periodoId=${periodoVistoId}&carreraId=${carreraVistaId}`, { signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(lista => { if (!signal?.aborted) setOfertasCargadas({ clave: `${periodoVistoId}|${carreraVistaId}`, lista }); })
+      .catch(error => { if (error.name !== 'AbortError') console.error('Error de red al obtener las materias externas.'); });
+  }, [periodoVistoId, carreraVistaId]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchOfertasExternas(controller.signal);
+    return () => controller.abort();
+  }, [fetchOfertasExternas]);
+  const canEditOfertas = role === 'COORDINADOR' && Boolean(currentVersion);
+  // Un bloque por grupo externo, solo para dibujarlos en la cuadrícula: el resto de la app usa solo las clases.
+  const bloquesExternos = useMemo(() => ofertasExternas.flatMap(oferta => oferta.grupos.map(grupo => ({
+    id: `externa-${grupo.id}`,
+    externa: true,
+    oferta,
+    materia: { nombre: oferta.materia, codigo: oferta.codigo, esIntocable: false },
+    grupo: grupo.numeroGrupo,
+    docente: grupo.docente ?? '',
+    docenteObj: null,
+    facultad: oferta.facultad,
+    sesiones: grupo.sesiones.map(sesion => ({
+      dia: sesion.diaSemana,
+      horaInicio: sesion.horaInicio.slice(0, 5),
+      horaFin: sesion.horaFin.slice(0, 5),
+    })),
+    compartidaCon: [],
+    propia: false,
+    fija: false,
+  }))), [ofertasExternas]);
   const visibleCareers = carreras.filter(hasScheduleAccess);
   // Solo un borrador se edita: las demás versiones quedan intactas y se cambian creando una nueva.
   const canEditSchedule = canSchedule && Boolean(currentVersion?.editable);
@@ -720,6 +762,10 @@ function ScheduleWorkspace({ identity, onLogout }) {
             materias={materias} 
             docentes={docentes}
             docentesDelPeriodo={docentesDelPeriodo}
+            ofertasExternas={ofertasExternas}
+            canEditOfertas={canEditOfertas}
+            onAddOfertaExterna={() => setModalOferta({ open: true, oferta: null })}
+            onOpenOfertaExterna={oferta => setModalOferta({ open: true, oferta })}
             isAdmin={role === 'ADMINISTRADOR'}
             carreras={carreras}
             canEdit={canEdit}
@@ -785,7 +831,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
             </div>
           ) : (
             <MainGrid 
-              clases={clasesProgramadas}
+              clases={[...clasesProgramadas, ...bloquesExternos]}
+              onExternalClick={oferta => setModalOferta({ open: true, oferta })}
               version={currentVersion}
               canSchedule={canEditSchedule}
               docenteId={filterDocente}
@@ -876,6 +923,17 @@ function ScheduleWorkspace({ identity, onLogout }) {
             }
           }}
           onDelete={() => docenteSeleccionado && handleDeleteDocente(docenteSeleccionado.id)}
+        />
+
+        <ModalMateriaExterna
+          isOpen={modalOferta.open}
+          oferta={modalOferta.oferta}
+          periodoId={periodoVistoId}
+          carreraId={carreraVistaId}
+          canEdit={canEditOfertas}
+          onClose={() => setModalOferta({ open: false, oferta: null })}
+          onSaved={() => { setModalOferta({ open: false, oferta: null }); fetchOfertasExternas(); }}
+          onDeleted={() => { setModalOferta({ open: false, oferta: null }); fetchOfertasExternas(); }}
         />
 
         <ModalMateria 

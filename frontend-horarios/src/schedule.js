@@ -1,5 +1,8 @@
 export const BRAND = '#009CA9';
 export const HOUR_HEIGHT = 64;
+// Una materia externa se ve rayada en gris, para no confundirla con las clases de la carrera.
+export const EXTERNAL_STRIPES = 'repeating-linear-gradient(135deg, #f1f5f9 0 6px, #e2e8f0 6px 12px)';
+export const EXTERNAL_BORDER = '1px dashed #94a3b8';
 
 export const VERSION_COLORS = {
   BORRADOR: BRAND,
