@@ -825,7 +825,8 @@ function ScheduleWorkspace({ identity, onLogout }) {
           isOpen={isModalDocenteOpen}
           onClose={() => setIsModalDocenteOpen(false)}
           initialData={docenteSeleccionado}
-          periodoActivo={periodoActivo}
+          // El mismo período que el catálogo de la barra lateral: el del horario que se ve.
+          periodo={currentVersion?.periodoAcademico ?? periodoActivo}
           isAdmin={role === 'ADMINISTRADOR'}
           onDisponibilidadChange={() => fetchDocentes()}
           onSave={async (docenteData) => {
