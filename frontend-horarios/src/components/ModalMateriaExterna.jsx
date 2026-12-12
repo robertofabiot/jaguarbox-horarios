@@ -74,7 +74,23 @@ function FormularioMateriaExterna({ oferta, periodoId, carreraId, canEdit, onClo
     return false;
   }
 
+  // Los campos vacíos se avisan aquí: la validación del backend para ellos responde en inglés.
+  function missingField() {
+    if (!materia.trim()) return 'Escribe el nombre de la materia.';
+    if (!facultad.trim()) return 'Escribe qué facultad la ofrece.';
+    if (grupos.some(grupo => !(Number(grupo.numeroGrupo) >= 1))) return 'Cada grupo necesita un número de 1 en adelante.';
+    if (grupos.some(grupo => grupo.sesiones.some(sesion => !sesion.horaInicio || !sesion.horaFin))) {
+      return 'Completa la hora de inicio y de fin de cada sesión.';
+    }
+    return '';
+  }
+
   async function save() {
+    const missing = missingField();
+    if (missing) {
+      setError(missing);
+      return;
+    }
     const ok = await send(oferta ? `/api/ofertas-externas/${oferta.id}` : '/api/ofertas-externas', oferta ? 'PUT' : 'POST', {
       periodoAcademicoId: periodoId,
       carreraId,
