@@ -45,7 +45,10 @@ export async function apiRequest(path, options = {}) {
   const signal = active && options.signal
     ? AbortSignal.any([active.controller.signal, options.signal])
     : active?.controller.signal ?? options.signal;
-  const response = await fetch(url, { ...options, headers, signal, cache: 'no-store', redirect: 'error' });
+  // En la demo publicada no hay backend: responde uno simulado con datos de ejemplo.
+  const response = import.meta.env.VITE_DEMO === 'true'
+    ? await (await import('./demo/mockServer.js')).mockFetch(url, { ...options, headers, signal })
+    : await fetch(url, { ...options, headers, signal, cache: 'no-store', redirect: 'error' });
 
   if (response.status === 401 && active && active === session) {
     active.onExpire();

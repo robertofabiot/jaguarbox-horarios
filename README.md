@@ -59,6 +59,10 @@ Abre http://localhost:5173.
 
 Si el backend no corre en `http://localhost:8080`, copia `.env.example` a `.env` y cambia `VITE_API_URL`.
 
+## Demo sin backend
+
+`npm run dev:demo` (o `npm run build:demo`) arma el frontend con un backend simulado en el navegador, con datos de ejemplo y las mismas reglas y permisos por rol. Se entra con los usuarios de la tabla de arriba y la contraseña `demo1234`; los cambios duran hasta cerrar la pestaña. El workflow **Demo en GitHub Pages** la publica en https://robertofabiot.github.io/jaguarbox-horarios/ cuando se ejecuta a mano desde la pestaña Actions.
+
 ## Pendientes
 
 Lo que falta (login, reglas que hoy solo valida el frontend, etc.) está en los [issues](https://github.com/robertofabiot/jaguarbox-horarios/issues).
