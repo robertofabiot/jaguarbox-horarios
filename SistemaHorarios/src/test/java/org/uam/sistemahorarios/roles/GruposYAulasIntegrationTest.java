@@ -229,30 +229,39 @@ class GruposYAulasIntegrationTest extends PruebaConSesion {
         String otra = idDe(crearClase(3, null, sesion("MARTES", "10:00", "12:00")));
         asignar(otra, salon).andExpect(status().isOk());
 
-        actualizar(clase, 2, sesion("LUNES", "14:00", "16:00"))
+        actualizar(clase, 2, sesion(sesionDe(clase), "LUNES", "14:00", "16:00"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sesiones[0].salon.id").value(salon));
-        actualizar(clase, 2, sesion("MARTES", "11:00", "13:00"))
+        actualizar(clase, 2, sesion(sesionDe(clase), "MARTES", "11:00", "13:00"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sesiones[0].salon").value(nullValue()));
     }
 
     @Test
-    void siQuedanMenosSesionesSeLosSalonesDeLasQueSobranSePierden() throws Exception {
+    void cadaSesionConservaSuPropioSalon() throws Exception {
         String clase = idDe(crearClase(2, null, sesion("LUNES", "08:00", "09:00"), sesion("MIERCOLES", "08:00", "09:00")));
-        String salon = crearSalon(40);
-        // El salón va en la segunda sesión: al quedar una sola, no tiene con quién emparejarse.
-        mockMvc.perform(con(put("/api/clases-programadas/" + clase + "/sesiones/" + sesionDe(clase, 1) + "/salon"),
-                        coordinadorInd)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"salonId\":\"" + salon + "\"}"))
-                .andExpect(status().isOk());
+        String lunes = sesionDe(clase, 0);
+        String miercoles = sesionDe(clase, 1);
+        String salonLunes = crearSalon(40);
+        String salonMiercoles = crearSalon(40);
+        asignarA(clase, lunes, salonLunes).andExpect(status().isOk());
+        asignarA(clase, miercoles, salonMiercoles).andExpect(status().isOk());
 
-        actualizar(clase, 2, sesion("MIERCOLES", "08:00", "09:00"))
+        // El lunes pasa al viernes, el miércoles queda igual y se agrega el jueves (la materia tiene 2 horas).
+        actualizar(clase, 2,
+                sesion(miercoles, "MIERCOLES", "08:00", "09:00"),
+                sesion(lunes, "VIERNES", "08:00", "08:30"),
+                sesion("JUEVES", "08:00", "08:30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sesiones[?(@.diaSemana == 'VIERNES')].salon.id").value(hasItem(salonLunes)))
+                .andExpect(jsonPath("$.sesiones[?(@.diaSemana == 'MIERCOLES')].salon.id").value(hasItem(salonMiercoles)))
+                .andExpect(jsonPath("$.sesiones[?(@.diaSemana == 'JUEVES')].salon").value(hasItem(nullValue())));
+
+        // Sin el id, una sesión cuenta como nueva y no tiene salón; el de la que se quita se pierde.
+        actualizar(clase, 2, sesion("VIERNES", "08:00", "09:00"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sesiones", hasSize(1)))
                 .andExpect(jsonPath("$.sesiones[0].salon").value(nullValue()));
-        mockMvc.perform(con(delete("/api/salones/" + salon), admin)).andExpect(status().isNoContent());
     }
 
     @Test
@@ -371,6 +380,18 @@ class GruposYAulasIntegrationTest extends PruebaConSesion {
 
     private static String sesion(String dia, String inicio, String fin) {
         return "{\"diaSemana\":\"" + dia + "\",\"horaInicio\":\"" + inicio + "\",\"horaFin\":\"" + fin + "\"}";
+    }
+
+    /** Una sesión que reemplaza a la sesión {@code id} de la clase. */
+    private static String sesion(String id, String dia, String inicio, String fin) {
+        return "{\"id\":\"" + id + "\",\"diaSemana\":\"" + dia + "\",\"horaInicio\":\"" + inicio
+                + "\",\"horaFin\":\"" + fin + "\"}";
+    }
+
+    private ResultActions asignarA(String clase, String sesion, String salon) throws Exception {
+        return mockMvc.perform(con(put("/api/clases-programadas/" + clase + "/sesiones/" + sesion + "/salon"), coordinadorInd)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"salonId\":\"" + salon + "\"}"));
     }
 
     private static String idDe(ResultActions resultado) throws Exception {

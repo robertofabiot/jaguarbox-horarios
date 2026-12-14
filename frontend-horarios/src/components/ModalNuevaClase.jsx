@@ -11,8 +11,9 @@ function initialClassForm(initialData, clase, carreraId, opciones) {
   const [hour, minutes] = horaInicio.split(':').map(Number);
   const stop = Math.min(23 * 60 + 30, (hour + 2) * 60 + minutes);
   const horaFin = `${String(Math.floor(stop / 60)).padStart(2, '0')}:${String(stop % 60).padStart(2, '0')}`;
-  const sesiones = clase?.sesiones?.length ? clase.sesiones.map(({ dia, horaInicio, horaFin }) => ({
-    dia, horaInicio, horaFin,
+  // Cada sesión guardada lleva su id: al editarla conserva su salón aunque cambie de día u hora.
+  const sesiones = clase?.sesiones?.length ? clase.sesiones.map(({ id, dia, horaInicio, horaFin }) => ({
+    id, dia, horaInicio, horaFin,
   })) : [{ dia, horaInicio, horaFin }];
 
   return {
@@ -123,6 +124,7 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       modalidadAsignada: formData.modalidad,
       justificacionBloqueo: formData.justificacionBloqueo.trim() || null,
       sesiones: formData.sesiones.map(s => ({
+        id: s.id ?? null,
         diaSemana: s.dia,
         horaInicio: s.horaInicio,
         horaFin: s.horaFin

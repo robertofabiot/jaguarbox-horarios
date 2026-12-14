@@ -9,10 +9,12 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -48,6 +50,14 @@ public class SesionClase extends EntidadBase {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "salon_id")
     private Salon salon;
+
+    /**
+     * Al editar una clase, la sesión vieja que esta reemplaza (null si es nueva). No se guarda: solo
+     * sirve para que la sesión conserve su salón.
+     */
+    @JsonIgnore
+    @Transient
+    private UUID reemplazaA;
 
     public int calcularDuracionMinutos() {
         if (horaInicio == null || horaFin == null) {

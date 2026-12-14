@@ -1,8 +1,8 @@
 package org.uam.sistemahorarios.service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -200,19 +200,18 @@ public class ClaseProgramadaService {
     }
 
     /**
-     * Al cambiar las sesiones, las viejas y las nuevas se emparejan por posición (ordenadas por día
-     * y hora de inicio). La nueva conserva el salón de la vieja si sigue libre en su nuevo horario;
-     * si no, queda sin salón. Los salones de las sesiones que sobran se pierden.
+     * Al cambiar las sesiones, cada una conserva su propio salón: la sesión nueva que reemplaza a una
+     * vieja (por su id) se queda con el salón de esa vieja si sigue libre en su nuevo horario; si no,
+     * queda sin salón. Las sesiones nuevas (sin id) no tienen salón, y los de las que se quitan se
+     * pierden.
      */
     private void conservarSalones(ClaseProgramada existente, ClaseProgramada actualizada) {
-        Comparator<SesionClase> porHorario = Comparator.comparing(SesionClase::getDiaSemana)
-                .thenComparing(SesionClase::getHoraInicio);
-        List<SesionClase> viejas = existente.getSesiones().stream().sorted(porHorario).toList();
-        List<SesionClase> nuevas = actualizada.getSesiones().stream().sorted(porHorario).toList();
+        Map<UUID, SesionClase> viejas = existente.getSesiones().stream()
+                .collect(Collectors.toMap(SesionClase::getId, sesion -> sesion));
         UUID periodoId = existente.getHorarioVersion().getPeriodoAcademico().getId();
-        for (int i = 0; i < Math.min(viejas.size(), nuevas.size()); i++) {
-            Salon salon = viejas.get(i).getSalon();
-            SesionClase nueva = nuevas.get(i);
+        for (SesionClase nueva : actualizada.getSesiones()) {
+            SesionClase vieja = nueva.getReemplazaA() == null ? null : viejas.get(nueva.getReemplazaA());
+            Salon salon = vieja == null ? null : vieja.getSalon();
             if (salon != null && salonService.ocupante(salon, periodoId, nueva.getDiaSemana(), nueva.getHoraInicio(),
                     nueva.getHoraFin(), existente.getId()).isEmpty()) {
                 nueva.setSalon(salon);
@@ -290,6 +289,7 @@ public class ClaseProgramadaService {
             sesion.setDiaSemana(sesionRequest.diaSemana());
             sesion.setHoraInicio(sesionRequest.horaInicio());
             sesion.setHoraFin(sesionRequest.horaFin());
+            sesion.setReemplazaA(sesionRequest.id());
             clase.agregarSesion(sesion);
         }
         return clase;
