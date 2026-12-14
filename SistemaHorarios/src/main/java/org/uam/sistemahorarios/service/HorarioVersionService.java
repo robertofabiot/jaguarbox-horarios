@@ -10,6 +10,7 @@ import org.uam.sistemahorarios.dto.HorarioVersionRequest;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
+import org.uam.sistemahorarios.entity.Grupo;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.SesionClase;
@@ -170,7 +171,7 @@ public class HorarioVersionService {
             copia.setDocente(clase.getDocente());
             copia.setMateria(clase.getMateria());
             copia.setCarreras(new java.util.HashSet<>(clase.getCarreras()));
-            copia.setNumeroGrupo(clase.getNumeroGrupo());
+            copia.setGrupo(new Grupo(clase.getGrupo().getNumero(), clase.getGrupo().getCantidadEstudiantes()));
             copia.setModalidadAsignada(clase.getModalidadAsignada());
             copia.setObservaciones(clase.getObservaciones());
             copia.setJustificacionBloqueo(clase.getJustificacionBloqueo());
@@ -185,6 +186,7 @@ public class HorarioVersionService {
                 sesionCopia.setDiaSemana(sesion.getDiaSemana());
                 sesionCopia.setHoraInicio(sesion.getHoraInicio());
                 sesionCopia.setHoraFin(sesion.getHoraFin());
+                sesionCopia.setSalon(sesion.getSalon());
                 copia.agregarSesion(sesionCopia);
             }
             claseProgramadaRepository.save(copia);

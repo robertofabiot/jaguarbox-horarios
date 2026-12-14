@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.AsignarSalonRequest;
 import org.uam.sistemahorarios.dto.ClaseProgramadaRequest;
+import org.uam.sistemahorarios.dto.SalonAsignado;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.service.ClaseProgramadaService;
@@ -58,6 +60,19 @@ public class ClaseProgramadaController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
         claseProgramadaService.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Asigna un salón a una sesión de la clase. Responde 409 si el salón ya está ocupado. */
+    @PutMapping("/{claseId}/sesiones/{sesionId}/salon")
+    public SalonAsignado asignarSalon(@PathVariable UUID claseId, @PathVariable UUID sesionId,
+                                      @Valid @RequestBody AsignarSalonRequest request) {
+        return claseProgramadaService.asignarSalon(claseId, sesionId, request.salonId());
+    }
+
+    @DeleteMapping("/{claseId}/sesiones/{sesionId}/salon")
+    public ResponseEntity<Void> quitarSalon(@PathVariable UUID claseId, @PathVariable UUID sesionId) {
+        claseProgramadaService.quitarSalon(claseId, sesionId);
         return ResponseEntity.noContent().build();
     }
 }

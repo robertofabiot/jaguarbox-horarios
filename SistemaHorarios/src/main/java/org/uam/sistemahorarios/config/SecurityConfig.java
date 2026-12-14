@@ -73,6 +73,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/periodos-academicos/**").authenticated()
                 .requestMatchers("/api/periodos-academicos/**").hasRole(ADMINISTRADOR)
                 .requestMatchers(HttpMethod.PUT, "/api/configuracion/periodo-activo").hasRole(ADMINISTRADOR)
+                // Los salones los administra solo el administrador; cualquiera con sesión los lista.
+                .requestMatchers(HttpMethod.POST, "/api/salones/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.PUT, "/api/salones/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.DELETE, "/api/salones/**").hasRole(ADMINISTRADOR)
                 // Descargar el Excel cambia el estado de las clases a ENVIADO: cuenta como edición.
                 .requestMatchers(HttpMethod.GET, "/api/exportaciones/*/archivo").hasRole(COORDINADOR)
                 // Cualquiera con sesión puede marcar sus notificaciones como leídas.

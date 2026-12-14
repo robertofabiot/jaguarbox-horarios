@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.persistence.JoinTable;
 import java.util.Set;
@@ -58,8 +59,9 @@ public class ClaseProgramada extends EntidadBase {
     private Set<Carrera> carreras = new HashSet<>();
 
     @NotNull
-    @Column(name = "numero_grupo", nullable = false)
-    private Integer numeroGrupo = 1;
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "grupo_id", nullable = false)
+    private Grupo grupo;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -130,5 +132,10 @@ public class ClaseProgramada extends EntidadBase {
     public void agregarSesion(SesionClase sesion) {
         sesion.setClaseProgramada(this);
         sesiones.add(sesion);
+    }
+
+    /** El número del grupo, tal como lo traía la clase antes de que el grupo fuera una entidad. */
+    public Integer getNumeroGrupo() {
+        return grupo == null ? null : grupo.getNumero();
     }
 }
