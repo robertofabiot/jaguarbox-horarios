@@ -60,7 +60,7 @@ public class PeriodoAcademico extends EntidadBase {
         return "Semestre " + (semestre == 1 ? "I" : "II") + " - " + anio;
     }
 
-    @AssertTrue(message = "fechaInicio debe ser menor o igual a fechaFin")
+    @AssertTrue(message = "La fecha de inicio no puede ser posterior a la de fin.")
     public boolean isRangoFechasValido() {
         return fechaInicio == null || fechaFin == null || !fechaInicio.isAfter(fechaFin);
     }

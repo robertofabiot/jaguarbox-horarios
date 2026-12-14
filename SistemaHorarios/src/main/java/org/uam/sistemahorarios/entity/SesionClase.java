@@ -75,7 +75,7 @@ public class SesionClase extends EntidadBase {
                 && horaFin.isAfter(otra.horaInicio);
     }
 
-    @AssertTrue(message = "horaInicio debe ser menor que horaFin")
+    @AssertTrue(message = "La hora de inicio debe ser anterior a la hora de fin.")
     public boolean isRangoHorasValido() {
         return horaInicio == null || horaFin == null || horaInicio.isBefore(horaFin);
     }
