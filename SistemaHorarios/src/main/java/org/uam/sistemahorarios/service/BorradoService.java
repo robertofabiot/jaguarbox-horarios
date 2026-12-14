@@ -103,7 +103,7 @@ public class BorradoService {
 
     private PlanDeBorrado planDe(Materia materia) {
         List<ClaseProgramada> clases = claseProgramadaRepository.findDistinctByMateriaId(materia.getId());
-        return new PlanDeBorrado(descripciones(clases), List.of(), List.of(), impedimentosDeLasQueSeBorran(clases));
+        return new PlanDeBorrado(queSeBorran(clases), List.of(), List.of(), impedimentosDeLasQueSeBorran(clases));
     }
 
     private PlanDeBorrado planDe(Carrera carrera) {
@@ -127,7 +127,7 @@ public class BorradoService {
                 .map(BorradoService::describir)
                 .sorted()
                 .toList();
-        return new PlanDeBorrado(descripciones(suyas), descripciones(compartidas), externas, impedimentos);
+        return new PlanDeBorrado(queSeBorran(suyas), descripciones(compartidas), externas, impedimentos);
     }
 
     private List<ValidacionMensaje> impedimentosDeLasQueSeBorran(List<ClaseProgramada> clases) {
@@ -163,6 +163,30 @@ public class BorradoService {
 
     private static List<String> descripciones(List<ClaseProgramada> clases) {
         return clases.stream().map(BorradoService::describir).sorted().toList();
+    }
+
+    /**
+     * Una clase compartida que se borra también desaparece del horario de las carreras que la
+     * toman: la confirmación lo dice.
+     */
+    private static List<String> queSeBorran(List<ClaseProgramada> clases) {
+        return clases.stream().map(BorradoService::describirConQuienMasLaVe).sorted().toList();
+    }
+
+    private static String describirConQuienMasLaVe(ClaseProgramada clase) {
+        UUID duena = clase.getHorarioVersion().getCarrera().getId();
+        List<String> otras = clase.getCarreras().stream()
+                .filter(carrera -> !carrera.getId().equals(duena))
+                .map(Carrera::descripcionCorta)
+                .sorted()
+                .toList();
+        if (otras.isEmpty()) {
+            return describir(clase);
+        }
+        String cuales = otras.size() == 1
+                ? otras.get(0)
+                : String.join(", ", otras.subList(0, otras.size() - 1)) + " y " + otras.get(otras.size() - 1);
+        return describir(clase) + " · también la " + (otras.size() == 1 ? "ve " : "ven ") + cuales;
     }
 
     private static String describir(ClaseProgramada clase) {

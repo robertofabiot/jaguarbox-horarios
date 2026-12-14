@@ -145,6 +145,24 @@ class BorradoConClasesIntegrationTest extends PruebaConSesion {
     }
 
     @Test
+    void laConfirmacionDiceQueOtrasCarrerasDejanDeVerLaClaseQueSeBorra() throws Exception {
+        String compartida = crear(coordinadorInd, "/api/clases-programadas",
+                claseJson(idVersionInicial("IND", semestre), 3, "13:00", "15:00", carrera, idCarrera("SIS", 1)));
+        try {
+            mockMvc.perform(con(get("/api/carreras/" + carrera + "/borrado"), coordinadorInd))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.seBorran", hasItem(startsWith("Ergonomía, grupo 3 · "))))
+                    .andExpect(jsonPath("$.seBorran", hasItem(org.hamcrest.Matchers.endsWith(
+                            " · también la ve Ingeniería en Sistemas (semestre 1)"))))
+                    .andExpect(jsonPath("$.seBorran", hasItem(org.hamcrest.Matchers.allOf(
+                            startsWith("Ergonomía, grupo 1 · "),
+                            org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("también"))))));
+        } finally {
+            mockMvc.perform(con(delete("/api/clases-programadas/" + compartida), coordinadorInd));
+        }
+    }
+
+    @Test
     void laCarreraQueSoloTomaUnaClaseCompartidaLaSueltaYLaClaseSigueEnSuDuena() throws Exception {
         String sis = idCarrera("SIS", 1);
         String compartida = crear(coordinadorSis, "/api/clases-programadas",

@@ -656,7 +656,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
       }
       const bloques = [
         plan.seBorran.length > 0 && `Se borran estas clases:\n${lineas(plan.seBorran)}`,
-        plan.seQuitan.length > 0 && `Dejan de verse en ${descripcion} (siguen en su carrera):\n${lineas(plan.seQuitan)}`,
+        plan.seQuitan.length > 0 && `Dejan de verse en ${descripcion}, pero siguen en su carrera:\n${lineas(plan.seQuitan)}`,
         plan.materiasExternas.length > 0 && `Se borran estas materias externas:\n${lineas(plan.materiasExternas)}`,
       ].filter(Boolean);
       if (!window.confirm([...bloques, `¿Borrar ${descripcion}?`].join('\n\n'))) return;
