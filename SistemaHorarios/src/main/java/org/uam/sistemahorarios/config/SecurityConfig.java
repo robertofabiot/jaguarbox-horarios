@@ -83,7 +83,8 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/api/clases-programadas/**",
                         "/api/horario-versiones/**",
-                        "/api/exportaciones/**"
+                        "/api/exportaciones/**",
+                        "/api/ofertas-externas/**"
                 ).hasRole(COORDINADOR)
                 // El resto (catálogos y configuración): administrador o coordinador. El decano solo lee.
                 .anyRequest().hasAnyRole(ADMINISTRADOR, COORDINADOR)

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, Plus, CalendarX, Trash2, Link2 } from 'lucide-react';
 import DroppableCell from './DroppableCell';
-import { BRAND, HOUR_HEIGHT, teacherColor, textoCompartida, textoUltimaEdicion, VERSION_COLORS } from '../schedule';
+import { BRAND, EXTERNAL_BORDER, EXTERNAL_STRIPES, HOUR_HEIGHT, teacherColor, textoCompartida, textoUltimaEdicion, VERSION_COLORS } from '../schedule';
 import { useEnums } from '../enums';
 
 // Colores de cada estado de clase en el bloque agrupado: presentación, no datos del backend.
@@ -18,6 +18,15 @@ const DEFAULT_START_HOUR = 7;
 const DEFAULT_END_HOUR = 22;
 
 function classPreview(clase, session, { version: versionLabel, clase: claseLabel, modalidad: modalidadLabel }) {
+  if (clase.externa) {
+    return [
+      clase.materia.nombre,
+      `Grupo ${clase.grupo} · ${session.horaInicio} – ${session.horaFin}`,
+      clase.docente,
+      `Ofrecida por: ${clase.facultad}`,
+      'No va en el Excel de Sala Docente.',
+    ].filter(Boolean).join('\n');
+  }
   const lines = [
     clase.materia.nombre,
     clase.docente,
@@ -37,7 +46,7 @@ function textColor(hex) {
   return (red * 299 + green * 587 + blue * 114) / 1000 >= 152 ? '#1a2b33' : '#fff';
 }
 
-export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteClass, version, docenteId, canSchedule = true }) {
+export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteClass, onExternalClick, version, docenteId, canSchedule = true }) {
   const [activePopover, setActivePopover] = useState(null);
   const [preview, setPreview] = useState(null);
   const { opciones, etiqueta } = useEnums();
@@ -46,7 +55,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
     label: etiqueta('estadosVersion', version?.estado ?? 'BORRADOR'),
     color: VERSION_COLORS[version?.estado] ?? BRAND,
   };
-  const previewLabels = clase => ({
+  const previewLabels = clase => clase.externa ? {} : ({
     version: state.label,
     clase: etiqueta('estadosClase', clase.estado),
     modalidad: etiqueta('modalidades', clase.modalidad),
@@ -172,6 +181,33 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                         if (!isGroup) {
                            const s = group.sessions[0];
                            const clase = s.clase;
+                           if (clase.externa) {
+                             return (
+                               <div key={groupId} className="absolute left-1 right-1 z-10 transition-opacity pointer-events-auto"
+                                 style={{ top: top + 2, height: Math.max(height - 4, 1), opacity: isDimmed(clase) ? 0.2 : 1 }}>
+                                 <button
+                                   type="button"
+                                   className="absolute inset-0 flex w-full flex-col overflow-hidden rounded-lg p-1.5 text-left shadow-sm hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#009ca9]"
+                                   style={{ background: EXTERNAL_STRIPES, color: '#1a2b33', border: EXTERNAL_BORDER }}
+                                   aria-label={`${clase.materia.nombre}, grupo ${clase.grupo}, ofrecida por ${clase.facultad}, ${s.sesion.horaInicio} a ${s.sesion.horaFin}`}
+                                   onMouseEnter={event => showPreview(event, s)}
+                                   onMouseLeave={() => setPreview(null)}
+                                   onFocus={event => showPreview(event, s)}
+                                   onBlur={() => setPreview(null)}
+                                   onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}
+                                   onClick={event => {
+                                     event.stopPropagation();
+                                     setPreview(null);
+                                     onExternalClick?.(clase.oferta);
+                                   }}
+                                 >
+                                   <span className="line-clamp-2 text-[11px] font-bold leading-tight">{clase.materia.nombre}</span>
+                                   <span className="truncate text-[10px]">Grupo {clase.grupo}</span>
+                                   {height > 46 && <span className="truncate text-[10px] opacity-80">Ofrecida por: {clase.facultad}</span>}
+                                 </button>
+                               </div>
+                             );
+                           }
                            const fixed = clase.fija || clase.materia.esIntocable;
                            const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj);
                            const shared = clase.compartidaCon.length > 0;
@@ -260,6 +296,29 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                  </div>
                                  <div className="p-2 flex-1 space-y-2 bg-white dark:bg-slate-800 transition-colors">
                                     {group.sessions.map((s, i) => {
+                                       if (s.clase.externa) {
+                                         return (
+                                           <button
+                                             type="button"
+                                             key={i}
+                                             className="block w-full rounded-lg p-2.5 text-left shadow-sm hover:opacity-90"
+                                             style={{ background: EXTERNAL_STRIPES, color: '#1a2b33', border: EXTERNAL_BORDER }}
+                                             title={classPreview(s.clase, s.sesion, {})}
+                                             aria-label={`${s.clase.materia.nombre}, grupo ${s.clase.grupo}, ofrecida por ${s.clase.facultad}, ${s.sesion.horaInicio} a ${s.sesion.horaFin}`}
+                                             onClick={() => {
+                                               setActivePopover(null);
+                                               onExternalClick?.(s.clase.oferta);
+                                             }}
+                                           >
+                                             <p className="text-xs font-bold truncate leading-tight">{s.clase.materia.nombre}</p>
+                                             <p className="text-[11px] truncate mt-0.5">Grupo {s.clase.grupo}</p>
+                                             <p className="text-[11px] truncate opacity-80">Ofrecida por: {s.clase.facultad}</p>
+                                             <p className="mt-1.5 inline-block rounded border border-slate-400/40 bg-white/50 px-1.5 py-0.5 font-mono text-[10px]">
+                                               {s.sesion.horaInicio.substring(0,5)} - {s.sesion.horaFin.substring(0,5)}
+                                             </p>
+                                           </button>
+                                         );
+                                       }
                                        const classStyle = s.clase.fija
                                          ? { background: 'bg-slate-700', text: 'text-slate-200' }
                                          : CLASS_STATE_STYLES[s.clase.estado] ?? DEFAULT_CLASS_STYLE;

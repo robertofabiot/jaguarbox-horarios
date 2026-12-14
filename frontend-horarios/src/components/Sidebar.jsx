@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, BookOpen, Users, GraduationCap, Search } from 'lucide-react';
 import DraggableSubjectCard from './DraggableSubjectCard';
 import TeacherColor from './TeacherColor';
-import { searchText, teacherColor } from '../schedule';
+import { EXTERNAL_BORDER, EXTERNAL_STRIPES, searchText, teacherColor } from '../schedule';
 import { useEnums } from '../enums';
 
 const TABS = [
@@ -11,9 +11,17 @@ const TABS = [
   { id: 'carreras', label: 'Carreras', singular: 'carrera', Icon: GraduationCap },
 ];
 
+// "Grupo 5", "Grupos 5 y 6", "Grupos 5, 6 y 7".
+function textoGrupos(grupos) {
+  const numeros = grupos.map(grupo => grupo.numeroGrupo).sort((a, b) => a - b);
+  if (numeros.length === 1) return `Grupo ${numeros[0]}`;
+  return `Grupos ${numeros.slice(0, -1).join(', ')} y ${numeros.at(-1)}`;
+}
+
 export default function Sidebar({
   materias, docentes, docentesDelPeriodo, isAdmin = false, carreras, onAddDocente, onEditDocente, onAddMateria,
   onEditMateria, onAddCarrera, onEditCarrera, onTeacherColor, canEdit = true, canSchedule = true,
+  ofertasExternas = [], canEditOfertas = false, onAddOfertaExterna, onOpenOfertaExterna,
 }) {
   const { etiqueta } = useEnums();
   const [activeTab, setActiveTab] = useState('materias');
@@ -28,7 +36,8 @@ export default function Sidebar({
   const visibleDocentes = isAdmin && showAllDocentes ? docentes : docentes.filter(delSemestre);
   const filteredDocentes = filter(visibleDocentes, docente => `${docente.nombres} ${docente.apellidos} ${docente.ultimoGradoAcad ?? ''}`);
   const filteredCarreras = filter(carreras, carrera => `${carrera.nombre} ${carrera.codigo} ${carrera.semestre}`);
-  const count = { materias: filteredMaterias.length, docentes: filteredDocentes.length, carreras: filteredCarreras.length }[activeTab];
+  const filteredOfertas = filter(ofertasExternas, oferta => `${oferta.materia} ${oferta.facultad}`);
+  const count = { materias: filteredMaterias.length + filteredOfertas.length, docentes: filteredDocentes.length, carreras: filteredCarreras.length }[activeTab];
   const card = 'w-full rounded-xl bg-[#e8f6f7] p-3 text-left hover:bg-[#d5eef0]';
 
   return (
@@ -60,6 +69,29 @@ export default function Sidebar({
         {activeTab === 'materias' && filteredMaterias.map(materia => (
           <DraggableSubjectCard key={materia.id} materia={materia} canDrag={canSchedule} onEdit={canEdit ? () => onEditMateria(materia) : undefined} />
         ))}
+        {activeTab === 'materias' && (
+          <div className="space-y-2.5 pt-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[10px] font-bold uppercase tracking-wide text-gray-500">Materias externas</h3>
+              {canEditOfertas && (
+                <button type="button" onClick={onAddOfertaExterna} className="schedule-action border border-gray-200 text-[11px]">
+                  <Plus size={11} /> Añadir materia externa
+                </button>
+              )}
+            </div>
+            {ofertasExternas.length === 0 && <p className="text-xs text-gray-500">Sin materias externas en este semestre.</p>}
+            {filteredOfertas.map(oferta => (
+              <button type="button" key={oferta.id} onClick={() => onOpenOfertaExterna(oferta)}
+                className="w-full rounded-xl p-3 text-left text-[#1a2b33] hover:brightness-95"
+                style={{ background: EXTERNAL_STRIPES, border: EXTERNAL_BORDER }}>
+                {oferta.codigo && <p className="font-mono text-[10px] text-gray-600">{oferta.codigo}</p>}
+                <p className="text-xs font-semibold">{oferta.materia}</p>
+                <p className="mt-0.5 text-[10px] text-gray-600">Ofrecida por: {oferta.facultad}</p>
+                <p className="text-[10px] text-gray-600">{textoGrupos(oferta.grupos)}</p>
+              </button>
+            ))}
+          </div>
+        )}
         {activeTab === 'docentes' && filteredDocentes.map(docente => (
           <div className="relative" key={docente.id}>
             <button type="button" onClick={canEdit ? () => onEditDocente(docente) : undefined} className={`${card} pr-12`}>
