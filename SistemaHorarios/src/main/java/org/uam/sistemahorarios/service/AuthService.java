@@ -19,9 +19,9 @@ public class AuthService {
 
     public AuthResponse login(AuthRequest request) {
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(request.correo())
-                .orElseThrow(() -> new BadCredentialsException("Credenciales invalidas"));
+                .orElseThrow(() -> new BadCredentialsException("El correo o la contraseña no son correctos."));
         if (!passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
-            throw new BadCredentialsException("Credenciales invalidas");
+            throw new BadCredentialsException("El correo o la contraseña no son correctos.");
         }
         if (!usuario.isHabilitada()) {
             throw new AccessDeniedException("Tu cuenta está desactivada. Pide al administrador que la active.");
