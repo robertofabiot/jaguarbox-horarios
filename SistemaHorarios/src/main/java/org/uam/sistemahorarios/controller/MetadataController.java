@@ -19,7 +19,6 @@ import org.uam.sistemahorarios.enums.Modalidad;
 import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.enums.Sexo;
 import org.uam.sistemahorarios.enums.TipoSalon;
-import org.uam.sistemahorarios.enums.Turno;
 
 @RestController
 @RequestMapping("/api/metadata")
@@ -30,7 +29,6 @@ public class MetadataController {
         Map<String, List<OpcionEnum>> catalogos = new LinkedHashMap<>();
         catalogos.put("roles", opciones(Rol.values()));
         catalogos.put("modalidades", opciones(Modalidad.values()));
-        catalogos.put("turnos", opciones(Turno.values()));
         catalogos.put("diasSemana", opciones(DiaSemana.values()));
         catalogos.put("estadosVersion", opciones(EstadoVersion.values()));
         catalogos.put("estadosExportacion", opciones(EstadoExportacion.values()));

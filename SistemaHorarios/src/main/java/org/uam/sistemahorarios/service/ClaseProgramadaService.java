@@ -13,6 +13,7 @@ import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
 
+import org.uam.sistemahorarios.entity.Grupo;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.entity.Materia;
@@ -123,7 +124,8 @@ public class ClaseProgramadaService {
         existente.setDocente(actualizada.getDocente());
         existente.setMateria(actualizada.getMateria());
         existente.setCarreras(actualizada.getCarreras());
-        existente.setNumeroGrupo(actualizada.getNumeroGrupo());
+        existente.getGrupo().setNumero(actualizada.getGrupo().getNumero());
+        existente.getGrupo().setCantidadEstudiantes(actualizada.getGrupo().getCantidadEstudiantes());
         existente.setModalidadAsignada(actualizada.getModalidadAsignada());
         existente.setObservaciones(actualizada.getObservaciones());
         existente.setJustificacionBloqueo(justificacionVigente(actualizada));
@@ -203,7 +205,7 @@ public class ClaseProgramadaService {
         clase.setDocente(docente);
         clase.setMateria(materia);
         clase.setCarreras(new HashSet<>(listaCarreras));
-        clase.setNumeroGrupo(request.numeroGrupo());
+        clase.setGrupo(new Grupo(request.numeroGrupo(), request.cantidadEstudiantes()));
         clase.setModalidadAsignada(request.modalidadAsignada());
         clase.setObservaciones(request.observaciones());
         clase.setJustificacionBloqueo(request.justificacionBloqueo() == null || request.justificacionBloqueo().isBlank()

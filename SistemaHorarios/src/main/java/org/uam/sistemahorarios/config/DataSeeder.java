@@ -231,7 +231,7 @@ public class DataSeeder implements CommandLineRunner {
             clase1.setHorarioVersion(versionSis);
             clase1.setDocente(docente1);
             clase1.setMateria(calc);
-            clase1.setNumeroGrupo(1);
+            clase1.setGrupo(new Grupo(1, null));
             clase1.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase1.setCreadoPor(coordinadorSis);
             clase1.registrarEdicion(coordinadorSis);
@@ -257,7 +257,7 @@ public class DataSeeder implements CommandLineRunner {
             clase2.setHorarioVersion(versionSis);
             clase2.setDocente(docente2);
             clase2.setMateria(prog);
-            clase2.setNumeroGrupo(1);
+            clase2.setGrupo(new Grupo(1, null));
             clase2.setModalidadAsignada(Modalidad.VIRTUAL);
             clase2.setCreadoPor(coordinadorSis);
             clase2.registrarEdicion(coordinadorSis);
@@ -282,7 +282,7 @@ public class DataSeeder implements CommandLineRunner {
             clase3.setHorarioVersion(versionInd);
             clase3.setDocente(docente1);
             clase3.setMateria(dis);
-            clase3.setNumeroGrupo(1);
+            clase3.setGrupo(new Grupo(1, null));
             clase3.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase3.setCreadoPor(coordinadorInd);
             clase3.registrarEdicion(coordinadorInd);
@@ -307,7 +307,7 @@ public class DataSeeder implements CommandLineRunner {
             clase4.setHorarioVersion(versionInd);
             clase4.setDocente(docente2);
             clase4.setMateria(fis);
-            clase4.setNumeroGrupo(1);
+            clase4.setGrupo(new Grupo(1, null));
             clase4.setModalidadAsignada(Modalidad.PRESENCIAL);
             clase4.setCreadoPor(coordinadorInd);
             clase4.registrarEdicion(coordinadorInd);

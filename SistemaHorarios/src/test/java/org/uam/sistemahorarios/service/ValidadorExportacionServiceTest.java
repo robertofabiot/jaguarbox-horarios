@@ -14,6 +14,7 @@ import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
 import org.uam.sistemahorarios.entity.ClaseProgramada;
 import org.uam.sistemahorarios.entity.Docente;
+import org.uam.sistemahorarios.entity.Grupo;
 import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
@@ -101,7 +102,7 @@ class ValidadorExportacionServiceTest {
     private ClaseProgramada clase(Materia materia, int grupo, Docente docente, SesionClase... sesiones) {
         ClaseProgramada clase = new ClaseProgramada();
         clase.setMateria(materia);
-        clase.setNumeroGrupo(grupo);
+        clase.setGrupo(new Grupo(grupo, null));
         clase.setDocente(docente);
         for (SesionClase sesion : sesiones) {
             clase.agregarSesion(sesion);
