@@ -1,0 +1,1970 @@
+{
+ "enums": {
+  "roles": [
+   {
+    "valor": "COORDINADOR",
+    "etiqueta": "Coordinador"
+   },
+   {
+    "valor": "DECANO",
+    "etiqueta": "Decano"
+   },
+   {
+    "valor": "ADMINISTRADOR",
+    "etiqueta": "Administrador"
+   }
+  ],
+  "modalidades": [
+   {
+    "valor": "PRESENCIAL",
+    "etiqueta": "Presencial"
+   },
+   {
+    "valor": "VIRTUAL",
+    "etiqueta": "Virtual"
+   },
+   {
+    "valor": "HIBRIDA",
+    "etiqueta": "Híbrida"
+   }
+  ],
+  "diasSemana": [
+   {
+    "valor": "LUNES",
+    "etiqueta": "Lunes"
+   },
+   {
+    "valor": "MARTES",
+    "etiqueta": "Martes"
+   },
+   {
+    "valor": "MIERCOLES",
+    "etiqueta": "Miércoles"
+   },
+   {
+    "valor": "JUEVES",
+    "etiqueta": "Jueves"
+   },
+   {
+    "valor": "VIERNES",
+    "etiqueta": "Viernes"
+   },
+   {
+    "valor": "SABADO",
+    "etiqueta": "Sábado"
+   }
+  ],
+  "estadosVersion": [
+   {
+    "valor": "BORRADOR",
+    "etiqueta": "Borrador"
+   },
+   {
+    "valor": "EN_REVISION",
+    "etiqueta": "En revisión"
+   },
+   {
+    "valor": "EXPORTADA",
+    "etiqueta": "Exportada"
+   },
+   {
+    "valor": "APROBADA",
+    "etiqueta": "Aprobada"
+   },
+   {
+    "valor": "RECHAZADA",
+    "etiqueta": "Rechazada"
+   }
+  ],
+  "estadosExportacion": [
+   {
+    "valor": "PENDIENTE",
+    "etiqueta": "Pendiente"
+   },
+   {
+    "valor": "GENERANDO",
+    "etiqueta": "Generando"
+   },
+   {
+    "valor": "GENERADA",
+    "etiqueta": "Generada"
+   },
+   {
+    "valor": "ERROR",
+    "etiqueta": "Error"
+   }
+  ],
+  "gradosAcademicos": [
+   {
+    "valor": "LICENCIATURA",
+    "etiqueta": "Licenciatura"
+   },
+   {
+    "valor": "INGENIERIA",
+    "etiqueta": "Ingeniería"
+   },
+   {
+    "valor": "MAESTRIA",
+    "etiqueta": "Maestría"
+   },
+   {
+    "valor": "DOCTORADO",
+    "etiqueta": "Doctorado"
+   }
+  ],
+  "estadosCiviles": [
+   {
+    "valor": "SOLTERO",
+    "etiqueta": "Soltero(a)"
+   },
+   {
+    "valor": "CASADO",
+    "etiqueta": "Casado(a)"
+   },
+   {
+    "valor": "DIVORCIADO",
+    "etiqueta": "Divorciado(a)"
+   },
+   {
+    "valor": "VIUDO",
+    "etiqueta": "Viudo(a)"
+   }
+  ],
+  "sexos": [
+   {
+    "valor": "MASCULINO",
+    "etiqueta": "Masculino"
+   },
+   {
+    "valor": "FEMENINO",
+    "etiqueta": "Femenino"
+   }
+  ],
+  "tiposSalon": [
+   {
+    "valor": "AULA_NORMAL",
+    "etiqueta": "Aula normal"
+   },
+   {
+    "valor": "LABORATORIO",
+    "etiqueta": "Laboratorio"
+   },
+   {
+    "valor": "AUDITORIO",
+    "etiqueta": "Auditorio"
+   },
+   {
+    "valor": "VIRTUAL",
+    "etiqueta": "Virtual"
+   }
+  ],
+  "estadosClase": [
+   {
+    "valor": "REGISTRADO",
+    "etiqueta": "Registrado"
+   },
+   {
+    "valor": "ENVIADO",
+    "etiqueta": "Enviado"
+   },
+   {
+    "valor": "APROBADO",
+    "etiqueta": "Aprobado"
+   },
+   {
+    "valor": "MODIFICADO",
+    "etiqueta": "Modificado"
+   },
+   {
+    "valor": "RECHAZADO",
+    "etiqueta": "Rechazado"
+   }
+  ]
+ },
+ "facultades": [
+  {
+   "codigo": "FIA",
+   "fechaActualizacion": "2026-12-14T14:13:53.901997",
+   "fechaCreacion": "2026-12-14T14:13:53.902005",
+   "id": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "nombre": "Facultad de Ingeniería y Arquitectura"
+  }
+ ],
+ "usuarios": [
+  {
+   "id": "2e06aed5-2462-4046-94a9-44ea7b7dd203",
+   "nombreCompleto": "Admin Sistema",
+   "correo": "admin@uam.edu.ni",
+   "rol": "ADMINISTRADOR",
+   "codigoCarrera": null,
+   "habilitada": true,
+   "facultadId": null,
+   "fechaCreacion": "2026-12-14T14:13:53.890075",
+   "fechaActualizacion": "2026-12-14T14:13:53.890031"
+  },
+  {
+   "id": "c4fa4441-ab91-4b07-a455-3094a06eebab",
+   "nombreCompleto": "Decano FIA",
+   "correo": "decano@uam.edu.ni",
+   "rol": "DECANO",
+   "codigoCarrera": null,
+   "habilitada": true,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:13:53.967011",
+   "fechaActualizacion": "2026-12-14T14:13:53.967003"
+  },
+  {
+   "id": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "nombreCompleto": "Coordinador de Sistemas",
+   "correo": "coordinador.sis@uam.edu.ni",
+   "rol": "COORDINADOR",
+   "codigoCarrera": "SIS",
+   "habilitada": true,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:13:54.02428",
+   "fechaActualizacion": "2026-12-14T14:13:54.024255"
+  },
+  {
+   "id": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "nombreCompleto": "Coordinador de Industrial",
+   "correo": "coordinador.ind@uam.edu.ni",
+   "rol": "COORDINADOR",
+   "codigoCarrera": "IND",
+   "habilitada": true,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:13:54.090246",
+   "fechaActualizacion": "2026-12-14T14:13:54.090236"
+  }
+ ],
+ "carreras": [
+  {
+   "id": "430834ec-a84a-4046-87ec-5b51a2d27a7a",
+   "nombre": "Ingeniería Industrial",
+   "codigo": "IND",
+   "semestre": 1,
+   "descripcion": null,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:13:53.902273",
+   "fechaActualizacion": "2026-12-14T14:13:53.902266"
+  },
+  {
+   "id": "989c3df3-ab74-4afe-b216-209255fd833c",
+   "nombre": "Ingeniería en Sistemas",
+   "codigo": "SIS",
+   "semestre": 1,
+   "descripcion": null,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:13:53.902582",
+   "fechaActualizacion": "2026-12-14T14:13:53.902575"
+  },
+  {
+   "id": "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0",
+   "nombre": "Ingeniería en Sistemas",
+   "codigo": "SIS",
+   "semestre": 3,
+   "descripcion": null,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:14:38.709925",
+   "fechaActualizacion": "2026-12-14T14:14:38.70991"
+  },
+  {
+   "id": "3f3c9e31-65ea-4dc2-b116-2f2cd672c250",
+   "nombre": "Ingeniería Industrial",
+   "codigo": "IND",
+   "semestre": 3,
+   "descripcion": null,
+   "facultadId": "459b5793-e23c-47ba-82f8-42f09e806e4e",
+   "fechaCreacion": "2026-12-14T14:14:38.72095",
+   "fechaActualizacion": "2026-12-14T14:14:38.720935"
+  }
+ ],
+ "materias": [
+  {
+   "codigo": "PROG101",
+   "fechaActualizacion": "2026-12-14T14:13:54.090752",
+   "fechaCreacion": "2026-12-14T14:13:54.090761",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "37adf931-a89c-42c0-a3ba-8a85263699dc",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Programación",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "CALC101",
+   "fechaActualizacion": "2026-12-14T14:13:54.091204",
+   "fechaCreacion": "2026-12-14T14:13:54.091211",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "c0c05454-6859-4dcd-998b-c9e50042bca1",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Cálculo",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a",
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "DIS101",
+   "fechaActualizacion": "2026-12-14T14:13:54.091438",
+   "fechaCreacion": "2026-12-14T14:13:54.091444",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "2ed7c2a2-e7a7-4a2c-9c7f-a418bd43f2e9",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 5,
+   "nombre": "Diseño de Planta",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ]
+  },
+  {
+   "codigo": "FIS101",
+   "fechaActualizacion": "2026-12-14T14:13:54.091685",
+   "fechaCreacion": "2026-12-14T14:13:54.091702",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "59272598-1a94-48c4-8c98-196dfd54a7c8",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Física General",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a",
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "PIU0101",
+   "fechaActualizacion": "2026-12-14T14:14:45.167907",
+   "fechaCreacion": "2026-12-14T14:14:45.167918",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "678ac6c3-a1f3-4eea-ae82-7b94431790dc",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Proyección e Integración Universitaria",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "CYL0101",
+   "fechaActualizacion": "2026-12-14T14:14:45.19797",
+   "fechaCreacion": "2026-12-14T14:14:45.197987",
+   "horasSemanales": 3,
+   "horasTotales": 48,
+   "id": "90afd5f2-c6f7-4c24-80ff-a422e6965b0f",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Comunicación y Lenguaje I",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "SIS0110",
+   "fechaActualizacion": "2026-12-14T14:14:45.207549",
+   "fechaCreacion": "2026-12-14T14:14:45.207559",
+   "horasSemanales": 3,
+   "horasTotales": 48,
+   "id": "805165de-2c92-4fdc-821c-321a367dfb89",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Introducción a las TIC",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "MTM0108",
+   "fechaActualizacion": "2026-12-14T14:14:45.216094",
+   "fechaCreacion": "2026-12-14T14:14:45.216106",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "6f09ac89-85e8-41c6-b9ab-0a002ef29d04",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Matemática Básica",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "CNU0125",
+   "fechaActualizacion": "2026-12-14T14:14:45.223975",
+   "fechaCreacion": "2026-12-14T14:14:45.223986",
+   "horasSemanales": 6,
+   "horasTotales": 90,
+   "id": "fb41cefa-c308-4639-b8fd-116f85d1f63b",
+   "modalidadTentativa": "HIBRIDA",
+   "nivelAcademico": 1,
+   "nombre": "Introducción a la Programación",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ]
+  },
+  {
+   "codigo": "CNU0325",
+   "fechaActualizacion": "2026-12-14T14:14:45.231977",
+   "fechaCreacion": "2026-12-14T14:14:45.231989",
+   "horasSemanales": 6,
+   "horasTotales": 90,
+   "id": "ab867b25-cd9d-460c-8e29-ac9da445b16b",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 3,
+   "nombre": "Base de Datos I",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ]
+  },
+  {
+   "codigo": "INV0205",
+   "fechaActualizacion": "2026-12-14T14:14:45.240059",
+   "fechaCreacion": "2026-12-14T14:14:45.24007",
+   "horasSemanales": 3,
+   "horasTotales": 48,
+   "id": "ecd685a0-bbd5-464e-86c4-b90ede145a42",
+   "modalidadTentativa": "VIRTUAL",
+   "nivelAcademico": 3,
+   "nombre": "Metodología de la Investigación",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ]
+  },
+  {
+   "codigo": "MTM0103",
+   "fechaActualizacion": "2026-12-14T14:14:45.247591",
+   "fechaCreacion": "2026-12-14T14:14:45.247603",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "449ab636-38b6-4d56-96b2-6c20d7a37c44",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 3,
+   "nombre": "Cálculo II",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ]
+  },
+  {
+   "codigo": "ADM0111",
+   "fechaActualizacion": "2026-12-14T14:14:45.255061",
+   "fechaCreacion": "2026-12-14T14:14:45.255073",
+   "horasSemanales": 3,
+   "horasTotales": 48,
+   "id": "cca29f1d-52f6-4499-a4b3-4235a8d785eb",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 3,
+   "nombre": "Estadística I",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ]
+  },
+  {
+   "codigo": "CNU0425",
+   "fechaActualizacion": "2026-12-14T14:14:45.260423",
+   "fechaCreacion": "2026-12-14T14:14:45.260434",
+   "horasSemanales": 6,
+   "horasTotales": 90,
+   "id": "25e14bc7-01d2-416f-8068-bcf5d6bbbeaa",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 3,
+   "nombre": "Programación Orientada a Objetos",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ]
+  },
+  {
+   "codigo": "IND0101",
+   "fechaActualizacion": "2026-12-14T14:14:45.266567",
+   "fechaCreacion": "2026-12-14T14:14:45.266577",
+   "horasSemanales": 3,
+   "horasTotales": 48,
+   "id": "8c86014e-52b8-4f63-84a6-74c15e21ee94",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Introducción a la Ingeniería Industrial",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ]
+  },
+  {
+   "codigo": "QUI0101",
+   "fechaActualizacion": "2026-12-14T14:14:45.27298",
+   "fechaCreacion": "2026-12-14T14:14:45.272991",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "cd90ef8c-b794-4bfa-a55b-2bc6623c21f8",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Química General",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ]
+  },
+  {
+   "codigo": "DIB0101",
+   "fechaActualizacion": "2026-12-14T14:14:45.279617",
+   "fechaCreacion": "2026-12-14T14:14:45.279629",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "2bae45cc-c1c1-41fb-9ddd-d21939f723f0",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 1,
+   "nombre": "Dibujo Técnico",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ]
+  },
+  {
+   "codigo": "IND0301",
+   "fechaActualizacion": "2026-12-14T14:14:45.28662",
+   "fechaCreacion": "2026-12-14T14:14:45.286631",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "8a3374eb-267c-42bf-a4e8-6cba8d2f8483",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 3,
+   "nombre": "Procesos de Manufactura",
+   "carreraIds": [
+    "3f3c9e31-65ea-4dc2-b116-2f2cd672c250"
+   ]
+  },
+  {
+   "codigo": "IND0302",
+   "fechaActualizacion": "2026-12-14T14:14:45.292288",
+   "fechaCreacion": "2026-12-14T14:14:45.292299",
+   "horasSemanales": 4,
+   "horasTotales": 64,
+   "id": "763a7c3e-c9fd-4537-9c31-009768f3d250",
+   "modalidadTentativa": "PRESENCIAL",
+   "nivelAcademico": 3,
+   "nombre": "Estática",
+   "carreraIds": [
+    "3f3c9e31-65ea-4dc2-b116-2f2cd672c250"
+   ]
+  }
+ ],
+ "docentes": [
+  {
+   "apellidos": "Pérez",
+   "cedula": null,
+   "color": null,
+   "correoInstitucional": "jperez@uam.edu.ni",
+   "domicilio": null,
+   "estadoCivil": "CASADO",
+   "estadoCivilParaExcel": "CASADO",
+   "expDocente": 5,
+   "expLaboral": 5,
+   "fechaActualizacion": "2026-12-14T14:13:53.90122",
+   "fechaCreacion": "2026-12-14T14:13:53.901231",
+   "id": "82bf3c49-58d5-40e6-b647-ff0ebdcc3f4c",
+   "nombres": "Juan",
+   "sexo": "MASCULINO",
+   "telefono": "8888-8888",
+   "ultimoGradoAcad": "MAESTRIA"
+  },
+  {
+   "apellidos": "Gomez",
+   "cedula": null,
+   "color": null,
+   "correoInstitucional": "mgomez@uam.edu.ni",
+   "domicilio": null,
+   "estadoCivil": "SOLTERO",
+   "estadoCivilParaExcel": "SOLTERO",
+   "expDocente": 10,
+   "expLaboral": 2,
+   "fechaActualizacion": "2026-12-14T14:13:53.901693",
+   "fechaCreacion": "2026-12-14T14:13:53.901702",
+   "id": "78b450ed-cbef-4596-ba7a-24b2fe561008",
+   "nombres": "Maria",
+   "sexo": "FEMENINO",
+   "telefono": "7777-7777",
+   "ultimoGradoAcad": "DOCTORADO"
+  },
+  {
+   "apellidos": "Martínez Rocha",
+   "cedula": "0010000850000A",
+   "color": "#2563EB",
+   "correoInstitucional": "ana.martinez@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "CASADO",
+   "estadoCivilParaExcel": "CASADO",
+   "expDocente": 3,
+   "expLaboral": 5,
+   "fechaActualizacion": "2026-12-14T14:14:45.089189",
+   "fechaCreacion": "2026-12-14T14:14:45.079783",
+   "id": "52ca396b-0ab3-485b-8041-da037dadd5dc",
+   "nombres": "Ana Lucía",
+   "sexo": "FEMENINO",
+   "telefono": "8000-1204",
+   "ultimoGradoAcad": "MAESTRIA"
+  },
+  {
+   "apellidos": "Ruiz Delgado",
+   "cedula": "0010101850001A",
+   "color": "#16A34A",
+   "correoInstitucional": "carlos.ruiz@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "SOLTERO",
+   "estadoCivilParaExcel": "SOLTERO",
+   "expDocente": 4,
+   "expLaboral": 6,
+   "fechaActualizacion": "2026-12-14T14:14:45.103485",
+   "fechaCreacion": "2026-12-14T14:14:45.099337",
+   "id": "1640bd24-0b31-4708-bd89-8eba46a28347",
+   "nombres": "Carlos Eduardo",
+   "sexo": "MASCULINO",
+   "telefono": "8110-1214",
+   "ultimoGradoAcad": "INGENIERIA"
+  },
+  {
+   "apellidos": "Herrera Castillo",
+   "cedula": "0010202850002A",
+   "color": "#9333EA",
+   "correoInstitucional": "sofia.herrera@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "CASADO",
+   "estadoCivilParaExcel": "CASADO",
+   "expDocente": 5,
+   "expLaboral": 7,
+   "fechaActualizacion": "2026-12-14T14:14:45.113219",
+   "fechaCreacion": "2026-12-14T14:14:45.108422",
+   "id": "b9c17567-3d4e-43ef-a667-4dce10586b14",
+   "nombres": "Sofía Isabel",
+   "sexo": "FEMENINO",
+   "telefono": "8220-1224",
+   "ultimoGradoAcad": "DOCTORADO"
+  },
+  {
+   "apellidos": "Gutiérrez Mora",
+   "cedula": "0010303850003A",
+   "color": "#EA580C",
+   "correoInstitucional": "luis.gutierrez@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "SOLTERO",
+   "estadoCivilParaExcel": "SOLTERO",
+   "expDocente": 6,
+   "expLaboral": 8,
+   "fechaActualizacion": "2026-12-14T14:14:45.121788",
+   "fechaCreacion": "2026-12-14T14:14:45.118565",
+   "id": "d2da987e-0fbd-43dc-ae36-32e97e702c37",
+   "nombres": "Luis Fernando",
+   "sexo": "MASCULINO",
+   "telefono": "8330-1234",
+   "ultimoGradoAcad": "MAESTRIA"
+  },
+  {
+   "apellidos": "Chamorro Lacayo",
+   "cedula": "0010404850004A",
+   "color": "#DB2777",
+   "correoInstitucional": "valeria.chamorro@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "CASADO",
+   "estadoCivilParaExcel": "CASADO",
+   "expDocente": 7,
+   "expLaboral": 9,
+   "fechaActualizacion": "2026-12-14T14:14:45.130131",
+   "fechaCreacion": "2026-12-14T14:14:45.12649",
+   "id": "b476dcf3-b299-4d72-be99-644adfe45971",
+   "nombres": "Valeria",
+   "sexo": "FEMENINO",
+   "telefono": "8440-1244",
+   "ultimoGradoAcad": "LICENCIATURA"
+  },
+  {
+   "apellidos": "Pineda Solís",
+   "cedula": "0010505850005A",
+   "color": "#0891B2",
+   "correoInstitucional": "jorge.pineda@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "SOLTERO",
+   "estadoCivilParaExcel": "SOLTERO",
+   "expDocente": 8,
+   "expLaboral": 10,
+   "fechaActualizacion": "2026-12-14T14:14:45.138122",
+   "fechaCreacion": "2026-12-14T14:14:45.134808",
+   "id": "ba26a1a8-f22a-4b50-9a21-cdb40ac015fa",
+   "nombres": "Jorge Andrés",
+   "sexo": "MASCULINO",
+   "telefono": "8550-1254",
+   "ultimoGradoAcad": "INGENIERIA"
+  },
+  {
+   "apellidos": "Obando Téllez",
+   "cedula": "0010606850006A",
+   "color": "#CA8A04",
+   "correoInstitucional": "mariela.obando@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "CASADO",
+   "estadoCivilParaExcel": "CASADO",
+   "expDocente": 9,
+   "expLaboral": 11,
+   "fechaActualizacion": "2026-12-14T14:14:45.148203",
+   "fechaCreacion": "2026-12-14T14:14:45.143583",
+   "id": "59ef9e63-f986-4e65-b1e3-544f5051a707",
+   "nombres": "Mariela",
+   "sexo": "FEMENINO",
+   "telefono": "8660-1264",
+   "ultimoGradoAcad": "MAESTRIA"
+  },
+  {
+   "apellidos": "Zelaya Arana",
+   "cedula": "0010707850007A",
+   "color": "#4F46E5",
+   "correoInstitucional": "ricardo.zelaya@uam.edu.ni",
+   "domicilio": "Managua",
+   "estadoCivil": "SOLTERO",
+   "estadoCivilParaExcel": "SOLTERO",
+   "expDocente": 10,
+   "expLaboral": 12,
+   "fechaActualizacion": "2026-12-14T14:14:45.156424",
+   "fechaCreacion": "2026-12-14T14:14:45.153269",
+   "id": "7d37c7d4-849b-4129-a44c-71d94e6f7ab0",
+   "nombres": "Ricardo José",
+   "sexo": "MASCULINO",
+   "telefono": "8770-1274",
+   "ultimoGradoAcad": "MAESTRIA"
+  }
+ ],
+ "periodos": [
+  {
+   "anio": 2027,
+   "fechaActualizacion": "2026-12-14T14:13:53.898367",
+   "fechaCreacion": "2026-12-14T14:13:53.898387",
+   "fechaFin": "2027-06-14",
+   "fechaInicio": "2026-12-14",
+   "id": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "listaDocentesImportada": false,
+   "nombre": "Semestre I - 2027",
+   "rangoFechasValido": true,
+   "semestre": 1
+  }
+ ],
+ "docentesPeriodo": {
+  "060bdcb7-60bc-4097-9782-51d727dcfeca": [
+   "b476dcf3-b299-4d72-be99-644adfe45971",
+   "78b450ed-cbef-4596-ba7a-24b2fe561008",
+   "d2da987e-0fbd-43dc-ae36-32e97e702c37",
+   "b9c17567-3d4e-43ef-a667-4dce10586b14",
+   "52ca396b-0ab3-485b-8041-da037dadd5dc",
+   "59ef9e63-f986-4e65-b1e3-544f5051a707",
+   "ba26a1a8-f22a-4b50-9a21-cdb40ac015fa",
+   "82bf3c49-58d5-40e6-b647-ff0ebdcc3f4c",
+   "1640bd24-0b31-4708-bd89-8eba46a28347",
+   "7d37c7d4-849b-4129-a44c-71d94e6f7ab0"
+  ]
+ },
+ "configuracion": {
+  "id": 1,
+  "diasAlertaEnviado": 3,
+  "periodoActivoId": "060bdcb7-60bc-4097-9782-51d727dcfeca"
+ },
+ "versiones": [
+  {
+   "id": "842382fc-827d-413b-83f2-35ff91b00739",
+   "numeroVersion": 1,
+   "estado": "EN_REVISION",
+   "observaciones": "Versión inicial autogenerada",
+   "carreraId": "430834ec-a84a-4046-87ec-5b51a2d27a7a",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "usuarioId": "2e06aed5-2462-4046-94a9-44ea7b7dd203",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaCreacion": "2026-12-14T14:13:53.965921",
+   "fechaActualizacion": "2026-12-14T14:15:39.759326"
+  },
+  {
+   "id": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "numeroVersion": 1,
+   "estado": "BORRADOR",
+   "observaciones": "Versión inicial autogenerada",
+   "carreraId": "989c3df3-ab74-4afe-b216-209255fd833c",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "usuarioId": "2e06aed5-2462-4046-94a9-44ea7b7dd203",
+   "modificadoPorId": "2e06aed5-2462-4046-94a9-44ea7b7dd203",
+   "fechaCreacion": "2026-12-14T14:13:53.966631",
+   "fechaActualizacion": "2026-12-14T14:13:53.966622"
+  },
+  {
+   "id": "3f8bd4ad-27d0-4b84-ac6f-c52da6289cc1",
+   "numeroVersion": 1,
+   "estado": "RECHAZADA",
+   "observaciones": "Versión inicial",
+   "carreraId": "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "usuarioId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaCreacion": "2026-12-14T14:14:38.712307",
+   "fechaActualizacion": "2026-12-14T14:15:52.545514"
+  },
+  {
+   "id": "377aa938-b70a-49ee-8ff4-fb59a66d1479",
+   "numeroVersion": 1,
+   "estado": "APROBADA",
+   "observaciones": "Versión inicial",
+   "carreraId": "3f3c9e31-65ea-4dc2-b116-2f2cd672c250",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "usuarioId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaCreacion": "2026-12-14T14:14:38.721859",
+   "fechaActualizacion": "2026-12-14T14:15:52.48655"
+  },
+  {
+   "id": "1f8bfda9-ac68-4b44-9a5f-4d2679e29378",
+   "numeroVersion": 2,
+   "estado": "BORRADOR",
+   "observaciones": "Duplicada desde version 1",
+   "carreraId": "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "usuarioId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaCreacion": "2026-12-14T14:15:39.785081",
+   "fechaActualizacion": "2026-12-14T14:15:39.785074"
+  }
+ ],
+ "clases": [
+  {
+   "id": "8069eddd-6894-4d09-adfc-3f6ac67aefc4",
+   "versionId": "842382fc-827d-413b-83f2-35ff91b00739",
+   "materiaId": "cd90ef8c-b794-4bfa-a55b-2bc6623c21f8",
+   "docenteId": "b9c17567-3d4e-43ef-a667-4dce10586b14",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 36,
+    "fechaActualizacion": "2026-12-14T14:15:25.94552",
+    "fechaCreacion": "2026-12-14T14:15:25.94553",
+    "id": "df004337-6212-4ab3-b990-de2ce790a1d0"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "e7b8e0b0-1334-4cb7-b573-8c4fdac2447e",
+     "diaSemana": "JUEVES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.946323",
+     "fechaActualizacion": "2026-12-14T14:15:25.946319"
+    },
+    {
+     "id": "9bb49068-1991-47e5-8c04-706d8c7dfdb9",
+     "diaSemana": "MARTES",
+     "horaInicio": "13:00:00",
+     "horaFin": "15:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.946149",
+     "fechaActualizacion": "2026-12-14T14:15:25.946145"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:15:25.944706",
+   "fechaCreacion": "2026-12-14T14:15:25.945865",
+   "fechaActualizacion": "2026-12-14T14:15:25.945861"
+  },
+  {
+   "id": "b8d38215-bc56-408a-bbf3-b8951ce10d1b",
+   "versionId": "842382fc-827d-413b-83f2-35ff91b00739",
+   "materiaId": "59272598-1a94-48c4-8c98-196dfd54a7c8",
+   "docenteId": "78b450ed-cbef-4596-ba7a-24b2fe561008",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c",
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": null,
+    "fechaActualizacion": "2026-12-14T14:13:54.09531",
+    "fechaCreacion": "2026-12-14T14:13:54.095316",
+    "id": "944dd9e3-6171-4509-9c7b-1160493e07b1"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "49537d3d-7243-48b9-8ba4-5226ee50b25c",
+     "diaSemana": "JUEVES",
+     "horaInicio": "14:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.095793",
+     "fechaActualizacion": "2026-12-14T14:13:54.095787"
+    },
+    {
+     "id": "ef13d5d1-3fc4-4655-b624-ae112e8b206d",
+     "diaSemana": "VIERNES",
+     "horaInicio": "14:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.096027",
+     "fechaActualizacion": "2026-12-14T14:13:54.096022"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:13:54.088936",
+   "fechaCreacion": "2026-12-14T14:13:54.095517",
+   "fechaActualizacion": "2026-12-14T14:13:54.095512"
+  },
+  {
+   "id": "4a1f7f78-8651-4c54-b695-a2ae8fcbac3c",
+   "versionId": "842382fc-827d-413b-83f2-35ff91b00739",
+   "materiaId": "8c86014e-52b8-4f63-84a6-74c15e21ee94",
+   "docenteId": "7d37c7d4-849b-4129-a44c-71d94e6f7ab0",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 40,
+    "fechaActualizacion": "2026-12-14T14:15:25.92944",
+    "fechaCreacion": "2026-12-14T14:15:25.929447",
+    "id": "635fea79-cd21-4dd0-b3af-2432bd947e33"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "8086e639-ba7e-45e1-ab6e-887ea0061d96",
+     "diaSemana": "LUNES",
+     "horaInicio": "10:00:00",
+     "horaFin": "13:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.929946",
+     "fechaActualizacion": "2026-12-14T14:15:25.929942"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:15:25.929033",
+   "fechaCreacion": "2026-12-14T14:15:25.929739",
+   "fechaActualizacion": "2026-12-14T14:15:25.929731"
+  },
+  {
+   "id": "0ac46b22-f1cf-42f9-9e68-059e3ba36422",
+   "versionId": "842382fc-827d-413b-83f2-35ff91b00739",
+   "materiaId": "2ed7c2a2-e7a7-4a2c-9c7f-a418bd43f2e9",
+   "docenteId": "82bf3c49-58d5-40e6-b647-ff0ebdcc3f4c",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": null,
+    "fechaActualizacion": "2026-12-14T14:13:54.094391",
+    "fechaCreacion": "2026-12-14T14:13:54.094397",
+    "id": "d3b5ab16-7ee5-427f-b4dc-2f8fef7ae14c"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "69cf07c0-3018-4106-a13f-b73d7ba70a55",
+     "diaSemana": "MARTES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.094838",
+     "fechaActualizacion": "2026-12-14T14:13:54.094832"
+    },
+    {
+     "id": "e9c1200f-42fa-4ad4-82b2-5cddca264663",
+     "diaSemana": "VIERNES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.095064",
+     "fechaActualizacion": "2026-12-14T14:13:54.095058"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:13:54.088671",
+   "fechaCreacion": "2026-12-14T14:13:54.094565",
+   "fechaActualizacion": "2026-12-14T14:13:54.094559"
+  },
+  {
+   "id": "293b5687-467e-4a0d-9e6f-ca8035346e26",
+   "versionId": "842382fc-827d-413b-83f2-35ff91b00739",
+   "materiaId": "2bae45cc-c1c1-41fb-9ddd-d21939f723f0",
+   "docenteId": "7d37c7d4-849b-4129-a44c-71d94e6f7ab0",
+   "carreraIds": [
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 30,
+    "fechaActualizacion": "2026-12-14T14:15:25.969396",
+    "fechaCreacion": "2026-12-14T14:15:25.969404",
+    "id": "e3f2de2f-11c5-4ce4-85a1-f48db2a24011"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "30022058-1e7b-42d9-b28b-1f6138e8cdb3",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "13:00:00",
+     "horaFin": "15:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.978466",
+     "fechaActualizacion": "2026-12-14T14:15:25.978461"
+    },
+    {
+     "id": "dffb7965-ae05-4def-b249-91352eb69f30",
+     "diaSemana": "VIERNES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.978638",
+     "fechaActualizacion": "2026-12-14T14:15:25.978634"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:15:25.96881",
+   "fechaCreacion": "2026-12-14T14:15:25.977499",
+   "fechaActualizacion": "2026-12-14T14:15:25.977445"
+  },
+  {
+   "id": "2f68b4f7-4cfc-44c9-957a-108b64426bad",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "c0c05454-6859-4dcd-998b-c9e50042bca1",
+   "docenteId": "82bf3c49-58d5-40e6-b647-ff0ebdcc3f4c",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c",
+    "430834ec-a84a-4046-87ec-5b51a2d27a7a"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": null,
+    "fechaActualizacion": "2026-12-14T14:13:54.091974",
+    "fechaCreacion": "2026-12-14T14:13:54.09198",
+    "id": "4b63f8c9-9b74-4337-b00d-a29984bdb9ea"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "70f08e35-6b87-4378-ab00-42d7b2f400c7",
+     "diaSemana": "LUNES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.092802",
+     "fechaActualizacion": "2026-12-14T14:13:54.092795"
+    },
+    {
+     "id": "1afed92e-80c0-4c6a-b175-dd134c24716f",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.0932",
+     "fechaActualizacion": "2026-12-14T14:13:54.093193"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:13:54.087798",
+   "fechaCreacion": "2026-12-14T14:13:54.092327",
+   "fechaActualizacion": "2026-12-14T14:13:54.092321"
+  },
+  {
+   "id": "7529e7fa-f3a1-4a41-a999-2c4e443268e8",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "6f09ac89-85e8-41c6-b9ab-0a002ef29d04",
+   "docenteId": "d2da987e-0fbd-43dc-ae36-32e97e702c37",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 38,
+    "fechaActualizacion": "2026-12-14T14:15:25.894804",
+    "fechaCreacion": "2026-12-14T14:15:25.894811",
+    "id": "c7442376-ff4b-405b-9247-83cea28678c6"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "e34078da-c683-41cc-a492-94b996714778",
+     "diaSemana": "JUEVES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.895504",
+     "fechaActualizacion": "2026-12-14T14:15:25.8955"
+    },
+    {
+     "id": "a63cbc42-f508-4d0e-8a6b-994fbf406ced",
+     "diaSemana": "MARTES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.895364",
+     "fechaActualizacion": "2026-12-14T14:15:25.89536"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.894246",
+   "fechaCreacion": "2026-12-14T14:15:25.895143",
+   "fechaActualizacion": "2026-12-14T14:15:25.895139"
+  },
+  {
+   "id": "6b4a66c3-3afa-41c4-aef1-a721c412f781",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "37adf931-a89c-42c0-a3ba-8a85263699dc",
+   "docenteId": "78b450ed-cbef-4596-ba7a-24b2fe561008",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": null,
+    "fechaActualizacion": "2026-12-14T14:13:54.093434",
+    "fechaCreacion": "2026-12-14T14:13:54.093441",
+    "id": "8ef73bc5-b7f3-40a7-95b6-90f8e66457bc"
+   },
+   "modalidadAsignada": "VIRTUAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "dac9baa0-1769-4e26-aa45-7a6266133d72",
+     "diaSemana": "JUEVES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.094194",
+     "fechaActualizacion": "2026-12-14T14:13:54.094188"
+    },
+    {
+     "id": "ccd53a10-4e77-42e1-a72c-0b27bcf0ef82",
+     "diaSemana": "MARTES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:13:54.093972",
+     "fechaActualizacion": "2026-12-14T14:13:54.093965"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:13:54.088443",
+   "fechaCreacion": "2026-12-14T14:13:54.09368",
+   "fechaActualizacion": "2026-12-14T14:13:54.093674"
+  },
+  {
+   "id": "78f63ca0-e21f-4b88-ac42-4a2f40fd7f36",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "678ac6c3-a1f3-4eea-ae82-7b94431790dc",
+   "docenteId": "52ca396b-0ab3-485b-8041-da037dadd5dc",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 35,
+    "fechaActualizacion": "2026-12-14T14:15:25.833518",
+    "fechaCreacion": "2026-12-14T14:15:25.833529",
+    "id": "73a44e3a-dc40-44a5-b2b3-52be8d815ebd"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "1642249a-c222-445a-9e81-8b1ea900086b",
+     "diaSemana": "LUNES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.834532",
+     "fechaActualizacion": "2026-12-14T14:15:25.834528"
+    },
+    {
+     "id": "03876b6c-d29a-457a-873e-d9bdb926289e",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "10:00:00",
+     "horaFin": "12:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.834732",
+     "fechaActualizacion": "2026-12-14T14:15:25.834728"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.832632",
+   "fechaCreacion": "2026-12-14T14:15:25.834186",
+   "fechaActualizacion": "2026-12-14T14:15:25.834181"
+  },
+  {
+   "id": "325615c0-92ea-4df2-af07-0c764d3f3f1a",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "fb41cefa-c308-4639-b8fd-116f85d1f63b",
+   "docenteId": "1640bd24-0b31-4708-bd89-8eba46a28347",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 30,
+    "fechaActualizacion": "2026-12-14T14:15:25.914396",
+    "fechaCreacion": "2026-12-14T14:15:25.914403",
+    "id": "0f189b91-1ed7-4057-822c-96e83c4275a9"
+   },
+   "modalidadAsignada": "HIBRIDA",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "4f901f75-a1c9-419c-82ac-d51e06fd988b",
+     "diaSemana": "LUNES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.914906",
+     "fechaActualizacion": "2026-12-14T14:15:25.914902"
+    },
+    {
+     "id": "6296117a-7c5f-43e2-845e-d82c5e5e007c",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.915048",
+     "fechaActualizacion": "2026-12-14T14:15:25.915045"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.913893",
+   "fechaCreacion": "2026-12-14T14:15:25.914691",
+   "fechaActualizacion": "2026-12-14T14:15:25.914687"
+  },
+  {
+   "id": "1d4a6cc7-5352-4c5a-b6fa-769bcfc52d8c",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "805165de-2c92-4fdc-821c-321a367dfb89",
+   "docenteId": "ba26a1a8-f22a-4b50-9a21-cdb40ac015fa",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 28,
+    "fechaActualizacion": "2026-12-14T14:15:25.876085",
+    "fechaCreacion": "2026-12-14T14:15:25.876093",
+    "id": "8dda4661-7ebd-4e24-ad39-f428afccf05c"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "baa23c6d-d8b0-467e-8cbd-765113ce9dce",
+     "diaSemana": "MARTES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.87671",
+     "fechaActualizacion": "2026-12-14T14:15:25.876703"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.875586",
+   "fechaCreacion": "2026-12-14T14:15:25.876439",
+   "fechaActualizacion": "2026-12-14T14:15:25.876435"
+  },
+  {
+   "id": "16b5dd4e-2a23-4fdf-a8c9-156cdfe3d7db",
+   "versionId": "1a9580ee-8a15-46fe-8664-a928b69296d6",
+   "materiaId": "90afd5f2-c6f7-4c24-80ff-a422e6965b0f",
+   "docenteId": "b476dcf3-b299-4d72-be99-644adfe45971",
+   "carreraIds": [
+    "989c3df3-ab74-4afe-b216-209255fd833c"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 32,
+    "fechaActualizacion": "2026-12-14T14:15:25.857317",
+    "fechaCreacion": "2026-12-14T14:15:25.857325",
+    "id": "0fdcd2c4-5456-48b7-a9b3-0a5877cbc3ff"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "876ffa14-d60c-4615-a1c9-879cdc987c77",
+     "diaSemana": "VIERNES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.857798",
+     "fechaActualizacion": "2026-12-14T14:15:25.857794"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.85659",
+   "fechaCreacion": "2026-12-14T14:15:25.857583",
+   "fechaActualizacion": "2026-12-14T14:15:25.857579"
+  },
+  {
+   "id": "4b4f4191-f66d-4fd1-ab8e-ed93193e392c",
+   "versionId": "3f8bd4ad-27d0-4b84-ac6f-c52da6289cc1",
+   "materiaId": "25e14bc7-01d2-416f-8068-bcf5d6bbbeaa",
+   "docenteId": "1640bd24-0b31-4708-bd89-8eba46a28347",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 26,
+    "fechaActualizacion": "2026-12-14T14:15:26.047619",
+    "fechaCreacion": "2026-12-14T14:15:26.047625",
+    "id": "08acfd8d-633b-4f3e-9345-8f7178927bc5"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "e73d339d-3326-45ca-9174-230de55bf4e1",
+     "diaSemana": "JUEVES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.048196",
+     "fechaActualizacion": "2026-12-14T14:15:26.048194"
+    },
+    {
+     "id": "e9df9264-d5c7-4ae5-855d-b3faf692a9d6",
+     "diaSemana": "MARTES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.048057",
+     "fechaActualizacion": "2026-12-14T14:15:26.048055"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.047252",
+   "fechaCreacion": "2026-12-14T14:15:26.047871",
+   "fechaActualizacion": "2026-12-14T14:15:52.529164"
+  },
+  {
+   "id": "332dfa0c-4d94-46df-bf66-793e4ec51330",
+   "versionId": "3f8bd4ad-27d0-4b84-ac6f-c52da6289cc1",
+   "materiaId": "ab867b25-cd9d-460c-8e29-ac9da445b16b",
+   "docenteId": "ba26a1a8-f22a-4b50-9a21-cdb40ac015fa",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 27,
+    "fechaActualizacion": "2026-12-14T14:15:25.994429",
+    "fechaCreacion": "2026-12-14T14:15:25.994436",
+    "id": "3c1b5cf6-fa07-4bc7-8bfe-41f77144863b"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "048a1b00-2881-45af-8719-3c73958630f0",
+     "diaSemana": "LUNES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.994955",
+     "fechaActualizacion": "2026-12-14T14:15:25.994951"
+    },
+    {
+     "id": "98afab3f-5e0b-4998-bad5-758ac9f4ae4f",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:25.995145",
+     "fechaActualizacion": "2026-12-14T14:15:25.995119"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.993985",
+   "fechaCreacion": "2026-12-14T14:15:25.994724",
+   "fechaActualizacion": "2026-12-14T14:15:52.52958"
+  },
+  {
+   "id": "640882ad-2291-4f95-ae49-1cf973e0f12e",
+   "versionId": "3f8bd4ad-27d0-4b84-ac6f-c52da6289cc1",
+   "materiaId": "449ab636-38b6-4d56-96b2-6c20d7a37c44",
+   "docenteId": "d2da987e-0fbd-43dc-ae36-32e97e702c37",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 31,
+    "fechaActualizacion": "2026-12-14T14:15:26.020905",
+    "fechaCreacion": "2026-12-14T14:15:26.02091",
+    "id": "860471d1-4d12-4f50-b1ee-8e1653f5db77"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "5d750a50-5075-4cd3-a920-621d961ea155",
+     "diaSemana": "LUNES",
+     "horaInicio": "13:00:00",
+     "horaFin": "15:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.021341",
+     "fechaActualizacion": "2026-12-14T14:15:26.021339"
+    },
+    {
+     "id": "a1fe05ed-b461-4e9a-aca4-23d17689d80e",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "13:00:00",
+     "horaFin": "15:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.021456",
+     "fechaActualizacion": "2026-12-14T14:15:26.021454"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.020535",
+   "fechaCreacion": "2026-12-14T14:15:26.021161",
+   "fechaActualizacion": "2026-12-14T14:15:52.529732"
+  },
+  {
+   "id": "114274c8-3cfa-4ca6-9087-308101bfba2f",
+   "versionId": "3f8bd4ad-27d0-4b84-ac6f-c52da6289cc1",
+   "materiaId": "ecd685a0-bbd5-464e-86c4-b90ede145a42",
+   "docenteId": "59ef9e63-f986-4e65-b1e3-544f5051a707",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 33,
+    "fechaActualizacion": "2026-12-14T14:15:26.007406",
+    "fechaCreacion": "2026-12-14T14:15:26.007411",
+    "id": "6423fba0-5783-439e-a80e-c02997e10ed7"
+   },
+   "modalidadAsignada": "VIRTUAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "43fa5c8a-89f7-466f-88a2-bf209bf183bd",
+     "diaSemana": "MARTES",
+     "horaInicio": "18:00:00",
+     "horaFin": "21:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.007907",
+     "fechaActualizacion": "2026-12-14T14:15:26.007901"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.007075",
+   "fechaCreacion": "2026-12-14T14:15:26.007719",
+   "fechaActualizacion": "2026-12-14T14:15:52.529869"
+  },
+  {
+   "id": "113e26b6-ba94-4905-955e-246c973e574e",
+   "versionId": "3f8bd4ad-27d0-4b84-ac6f-c52da6289cc1",
+   "materiaId": "cca29f1d-52f6-4499-a4b3-4235a8d785eb",
+   "docenteId": "b9c17567-3d4e-43ef-a667-4dce10586b14",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 29,
+    "fechaActualizacion": "2026-12-14T14:15:26.034227",
+    "fechaCreacion": "2026-12-14T14:15:26.034233",
+    "id": "e207ee99-d178-4c41-82df-542fdbb13a61"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "86349470-b85f-4ac7-bf30-0aaefbb2e4cc",
+     "diaSemana": "VIERNES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.034675",
+     "fechaActualizacion": "2026-12-14T14:15:26.034673"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.033825",
+   "fechaCreacion": "2026-12-14T14:15:26.034496",
+   "fechaActualizacion": "2026-12-14T14:15:52.53"
+  },
+  {
+   "id": "f9d5e63c-d940-4fc4-aa61-28890e66802f",
+   "versionId": "377aa938-b70a-49ee-8ff4-fb59a66d1479",
+   "materiaId": "8a3374eb-267c-42bf-a4e8-6cba8d2f8483",
+   "docenteId": "7d37c7d4-849b-4129-a44c-71d94e6f7ab0",
+   "carreraIds": [
+    "3f3c9e31-65ea-4dc2-b116-2f2cd672c250"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 34,
+    "fechaActualizacion": "2026-12-14T14:15:26.060031",
+    "fechaCreacion": "2026-12-14T14:15:26.060037",
+    "id": "f981bdf1-16cf-4aa0-8d0b-df0a8b9b6de5"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "ef14074b-1d00-4855-bd62-10d7f0503a84",
+     "diaSemana": "JUEVES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.060679",
+     "fechaActualizacion": "2026-12-14T14:15:26.060675"
+    },
+    {
+     "id": "d71b51d6-f4a2-4ec7-be54-b3aaa51e1cde",
+     "diaSemana": "MARTES",
+     "horaInicio": "08:00:00",
+     "horaFin": "10:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.060555",
+     "fechaActualizacion": "2026-12-14T14:15:26.060552"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:15:26.059675",
+   "fechaCreacion": "2026-12-14T14:15:26.060308",
+   "fechaActualizacion": "2026-12-14T14:15:52.481106"
+  },
+  {
+   "id": "4c342641-418c-4783-bfc1-a86dea640eab",
+   "versionId": "377aa938-b70a-49ee-8ff4-fb59a66d1479",
+   "materiaId": "763a7c3e-c9fd-4537-9c31-009768f3d250",
+   "docenteId": "59ef9e63-f986-4e65-b1e3-544f5051a707",
+   "carreraIds": [
+    "3f3c9e31-65ea-4dc2-b116-2f2cd672c250"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 37,
+    "fechaActualizacion": "2026-12-14T14:15:26.073807",
+    "fechaCreacion": "2026-12-14T14:15:26.073815",
+    "id": "a2dd1513-a0d4-44ff-9544-d0d61e14a759"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "ENVIADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "a88d54d8-0a36-40bf-97b8-44a234365af8",
+     "diaSemana": "LUNES",
+     "horaInicio": "15:00:00",
+     "horaFin": "17:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.074312",
+     "fechaActualizacion": "2026-12-14T14:15:26.07431"
+    },
+    {
+     "id": "7c146fe5-d5c2-46ae-ad52-f06886962dc7",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "15:00:00",
+     "horaFin": "17:00:00",
+     "fechaCreacion": "2026-12-14T14:15:26.074446",
+     "fechaActualizacion": "2026-12-14T14:15:26.074444"
+    }
+   ],
+   "creadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "modificadoPorId": "88b56ae3-5297-405a-9a81-54ac8198ea98",
+   "fechaModificacion": "2026-12-14T14:15:26.07347",
+   "fechaCreacion": "2026-12-14T14:15:26.074083",
+   "fechaActualizacion": "2026-12-14T14:15:52.481321"
+  },
+  {
+   "id": "9a468884-fe01-4311-9a05-def965cf7127",
+   "versionId": "1f8bfda9-ac68-4b44-9a5f-4d2679e29378",
+   "materiaId": "25e14bc7-01d2-416f-8068-bcf5d6bbbeaa",
+   "docenteId": "1640bd24-0b31-4708-bd89-8eba46a28347",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 26,
+    "fechaActualizacion": "2026-12-14T14:15:39.787282",
+    "fechaCreacion": "2026-12-14T14:15:39.787286",
+    "id": "107113e2-551c-477f-a949-4d0fdae58327"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "23a31c94-a8d5-4aed-90f4-f95e2226b047",
+     "diaSemana": "JUEVES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.787595",
+     "fechaActualizacion": "2026-12-14T14:15:39.787593"
+    },
+    {
+     "id": "d5639bb2-8936-4ad5-aa4f-1954971323cb",
+     "diaSemana": "MARTES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.787712",
+     "fechaActualizacion": "2026-12-14T14:15:39.787708"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.047252",
+   "fechaCreacion": "2026-12-14T14:15:39.787438",
+   "fechaActualizacion": "2026-12-14T14:15:39.787436"
+  },
+  {
+   "id": "c21e2bcc-6aa5-4363-b377-c26bfd2c3e28",
+   "versionId": "1f8bfda9-ac68-4b44-9a5f-4d2679e29378",
+   "materiaId": "ab867b25-cd9d-460c-8e29-ac9da445b16b",
+   "docenteId": "ba26a1a8-f22a-4b50-9a21-cdb40ac015fa",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 27,
+    "fechaActualizacion": "2026-12-14T14:15:39.787778",
+    "fechaCreacion": "2026-12-14T14:15:39.78778",
+    "id": "adb1e4e4-7e5c-488e-955b-3432e7bed6a9"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "8a12dae5-b579-4633-9609-db04edb3791e",
+     "diaSemana": "LUNES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.787933",
+     "fechaActualizacion": "2026-12-14T14:15:39.787931"
+    },
+    {
+     "id": "f1af1a8c-d736-48c8-8547-10a278c4470d",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "08:00:00",
+     "horaFin": "11:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.788043",
+     "fechaActualizacion": "2026-12-14T14:15:39.788042"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:25.993985",
+   "fechaCreacion": "2026-12-14T14:15:39.787833",
+   "fechaActualizacion": "2026-12-14T14:15:39.787832"
+  },
+  {
+   "id": "6487eb54-6cae-4bed-ad8b-5b704eac9b48",
+   "versionId": "1f8bfda9-ac68-4b44-9a5f-4d2679e29378",
+   "materiaId": "449ab636-38b6-4d56-96b2-6c20d7a37c44",
+   "docenteId": "d2da987e-0fbd-43dc-ae36-32e97e702c37",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 31,
+    "fechaActualizacion": "2026-12-14T14:15:39.788111",
+    "fechaCreacion": "2026-12-14T14:15:39.788112",
+    "id": "81d630ea-6838-461f-ae18-95c2dfb29dd6"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "66719cee-0354-4823-af82-693035112caa",
+     "diaSemana": "LUNES",
+     "horaInicio": "13:00:00",
+     "horaFin": "15:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.78828",
+     "fechaActualizacion": "2026-12-14T14:15:39.788279"
+    },
+    {
+     "id": "57ab9a15-2024-4a3b-808a-5f32e037230a",
+     "diaSemana": "MIERCOLES",
+     "horaInicio": "13:00:00",
+     "horaFin": "15:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.788343",
+     "fechaActualizacion": "2026-12-14T14:15:39.788341"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.020535",
+   "fechaCreacion": "2026-12-14T14:15:39.788174",
+   "fechaActualizacion": "2026-12-14T14:15:39.788173"
+  },
+  {
+   "id": "485a77db-1aa3-44f7-b275-a7c2578aece3",
+   "versionId": "1f8bfda9-ac68-4b44-9a5f-4d2679e29378",
+   "materiaId": "ecd685a0-bbd5-464e-86c4-b90ede145a42",
+   "docenteId": "59ef9e63-f986-4e65-b1e3-544f5051a707",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 33,
+    "fechaActualizacion": "2026-12-14T14:15:39.788406",
+    "fechaCreacion": "2026-12-14T14:15:39.788407",
+    "id": "fbc244df-f85f-4262-a0a9-f2669e773bef"
+   },
+   "modalidadAsignada": "VIRTUAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "2468f590-a0d6-45ef-accb-aa6fa5d14f7f",
+     "diaSemana": "MARTES",
+     "horaInicio": "18:00:00",
+     "horaFin": "21:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.788584",
+     "fechaActualizacion": "2026-12-14T14:15:39.788579"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.007075",
+   "fechaCreacion": "2026-12-14T14:15:39.788487",
+   "fechaActualizacion": "2026-12-14T14:15:39.788486"
+  },
+  {
+   "id": "44c7c0ac-6c63-4293-8660-14df8dab80b8",
+   "versionId": "1f8bfda9-ac68-4b44-9a5f-4d2679e29378",
+   "materiaId": "cca29f1d-52f6-4499-a4b3-4235a8d785eb",
+   "docenteId": "b9c17567-3d4e-43ef-a667-4dce10586b14",
+   "carreraIds": [
+    "95bbb5d6-9764-4f1e-9a94-e33f3acf7ac0"
+   ],
+   "grupo": {
+    "numero": 1,
+    "cantidadEstudiantes": 29,
+    "fechaActualizacion": "2026-12-14T14:15:39.788642",
+    "fechaCreacion": "2026-12-14T14:15:39.788649",
+    "id": "49269a76-8847-4c3e-843d-d97d05035ad9"
+   },
+   "modalidadAsignada": "PRESENCIAL",
+   "estado": "REGISTRADO",
+   "observaciones": null,
+   "justificacionBloqueo": null,
+   "ambiente": "",
+   "sesiones": [
+    {
+     "id": "cc71c40b-3073-425d-89c0-479281498ed2",
+     "diaSemana": "VIERNES",
+     "horaInicio": "13:00:00",
+     "horaFin": "16:00:00",
+     "fechaCreacion": "2026-12-14T14:15:39.788773",
+     "fechaActualizacion": "2026-12-14T14:15:39.788772"
+    }
+   ],
+   "creadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "modificadoPorId": "5fc77d54-bea8-4ea7-91cd-27e83c8a96db",
+   "fechaModificacion": "2026-12-14T14:15:26.033825",
+   "fechaCreacion": "2026-12-14T14:15:39.788702",
+   "fechaActualizacion": "2026-12-14T14:15:39.788698"
+  }
+ ],
+ "ofertas": [
+  {
+   "id": "c7231e1c-4b09-47b7-9e6d-efae16e36ea4",
+   "materia": "A1 Communicative English",
+   "codigo": "CEP0001",
+   "facultad": "Departamento de Lenguas",
+   "grupos": [
+    {
+     "docente": "Patricia Rivas",
+     "id": "4112231f-fb17-4528-b3d1-bdcbfb36875e",
+     "numeroGrupo": 5,
+     "sesiones": [
+      {
+       "diaSemana": "MARTES",
+       "horaInicio": "16:00:00",
+       "horaFin": "18:00:00"
+      },
+      {
+       "diaSemana": "JUEVES",
+       "horaInicio": "16:00:00",
+       "horaFin": "18:00:00"
+      }
+     ]
+    },
+    {
+     "docente": "Daniel Torres",
+     "id": "a026f7d0-1653-48db-9450-8a490280c888",
+     "numeroGrupo": 7,
+     "sesiones": [
+      {
+       "diaSemana": "SABADO",
+       "horaInicio": "08:00:00",
+       "horaFin": "12:00:00"
+      }
+     ]
+    }
+   ],
+   "carreraId": "989c3df3-ab74-4afe-b216-209255fd833c",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "fechaCreacion": "2026-12-14T14:15:39.812528",
+   "fechaActualizacion": "2026-12-14T14:15:39.812524"
+  },
+  {
+   "id": "86a1765f-51d0-459a-ade5-8da116ac3340",
+   "materia": "Identidad Nacional y Orgullo Patrio",
+   "codigo": "INOP0125",
+   "facultad": "Facultad de Ciencias Jurídicas",
+   "grupos": [
+    {
+     "docente": "Rosa Amador",
+     "id": "5a65f1f6-2db4-400b-8bf7-8ad0b5a23c0e",
+     "numeroGrupo": 2,
+     "sesiones": [
+      {
+       "diaSemana": "VIERNES",
+       "horaInicio": "16:00:00",
+       "horaFin": "19:00:00"
+      }
+     ]
+    }
+   ],
+   "carreraId": "989c3df3-ab74-4afe-b216-209255fd833c",
+   "periodoId": "060bdcb7-60bc-4097-9782-51d727dcfeca",
+   "fechaCreacion": "2026-12-14T14:15:39.82679",
+   "fechaActualizacion": "2026-12-14T14:15:39.826786"
+  }
+ ],
+ "bloqueos": [
+  {
+   "id": "da36941e-6a6d-4d14-b831-416913e5550b",
+   "diaSemana": "VIERNES",
+   "horaInicio": "08:00:00",
+   "horaFin": "12:00:00",
+   "carreraOrigen": "Arquitectura",
+   "observacion": "Taller de Diseño Digital",
+   "docenteId": "1640bd24-0b31-4708-bd89-8eba46a28347",
+   "fechaCreacion": "2026-12-14T14:15:39.838645",
+   "fechaActualizacion": "2026-12-14T14:15:39.838644"
+  },
+  {
+   "id": "cc8c893e-4dfa-48aa-8c44-c78426141fbd",
+   "diaSemana": "LUNES",
+   "horaInicio": "17:00:00",
+   "horaFin": "19:00:00",
+   "carreraOrigen": "Medicina",
+   "observacion": "Imparte Bioestadística en la Facultad de Medicina",
+   "docenteId": "b9c17567-3d4e-43ef-a667-4dce10586b14",
+   "fechaCreacion": "2026-12-14T14:15:39.834185",
+   "fechaActualizacion": "2026-12-14T14:15:39.834182"
+  }
+ ],
+ "salones": [
+  {
+   "capacidad": 40,
+   "codigo": "A-101",
+   "edificio": "Edificio A",
+   "fechaActualizacion": "2026-12-14T14:13:53.899088",
+   "fechaCreacion": "2026-12-14T14:13:53.899096",
+   "id": "83e7641a-276b-49b9-8235-d1f8bce26e86",
+   "tipo": "AULA_NORMAL"
+  },
+  {
+   "capacidad": 30,
+   "codigo": "A-102",
+   "edificio": "Edificio A",
+   "fechaActualizacion": "2026-12-14T14:13:53.899365",
+   "fechaCreacion": "2026-12-14T14:13:53.899372",
+   "id": "fe6b37b6-ab31-4b05-bfcf-1cd1b8128a1f",
+   "tipo": "AULA_NORMAL"
+  },
+  {
+   "capacidad": 120,
+   "codigo": "AUD-1",
+   "edificio": "Edificio C",
+   "fechaActualizacion": "2026-12-14T14:13:53.899787",
+   "fechaCreacion": "2026-12-14T14:13:53.899793",
+   "id": "ac7f12d7-75dd-431e-9d68-dd42893ff5f3",
+   "tipo": "AUDITORIO"
+  },
+  {
+   "capacidad": 25,
+   "codigo": "LAB-1",
+   "edificio": "Edificio B",
+   "fechaActualizacion": "2026-12-14T14:13:53.899578",
+   "fechaCreacion": "2026-12-14T14:13:53.899585",
+   "id": "ebaffb1e-3ad1-4404-82dd-6de5a74daef9",
+   "tipo": "LABORATORIO"
+  }
+ ],
+ "notificaciones": [
+  {
+   "id": "5b0e4c1a-0d7e-4c55-9d43-6f1c2a9e0001",
+   "mensaje": "Hay 2 clases de Ingeniería Industrial que llevan en estado ENVIADO más de 3 días. Te sugerimos contactar a la Sala de Docentes.",
+   "leida": false,
+   "fechaCreacion": "2026-12-11T09:30:00",
+   "fechaActualizacion": "2026-12-11T09:30:00"
+  }
+ ]
+}
