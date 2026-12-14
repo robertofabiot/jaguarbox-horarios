@@ -969,8 +969,9 @@ function ScheduleWorkspace({ identity, onLogout }) {
               if (response.ok) {
                 await fetchMaterias();
                 setIsModalMateriaOpen(false);
-              } else {
-                console.error("Error al guardar materia", response.status);
+              } else if (response.status !== 401) {
+                const reasons = await reasonsFrom(response);
+                alert(reasons.length ? reasons.join('\n') : 'No se pudo guardar la materia.');
               }
             } catch (error) {
               console.error("Error de red al guardar materia:", error);
@@ -1001,8 +1002,9 @@ function ScheduleWorkspace({ identity, onLogout }) {
               if (response.ok) {
                 await fetchCarreras();
                 setIsModalCarreraOpen(false);
-              } else {
-                console.error("Error al guardar carrera", response.status);
+              } else if (response.status !== 401) {
+                const reasons = await reasonsFrom(response);
+                alert(reasons.length ? reasons.join('\n') : 'No se pudo guardar la carrera.');
               }
             } catch (error) {
               console.error("Error de red al guardar carrera:", error);
