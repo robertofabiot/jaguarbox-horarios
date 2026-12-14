@@ -186,6 +186,7 @@ public class HorarioVersionService {
                 sesionCopia.setDiaSemana(sesion.getDiaSemana());
                 sesionCopia.setHoraInicio(sesion.getHoraInicio());
                 sesionCopia.setHoraFin(sesion.getHoraFin());
+                sesionCopia.setSalon(sesion.getSalon());
                 copia.agregarSesion(sesionCopia);
             }
             claseProgramadaRepository.save(copia);

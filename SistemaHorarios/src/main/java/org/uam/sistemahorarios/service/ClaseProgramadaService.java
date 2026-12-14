@@ -1,5 +1,7 @@
 package org.uam.sistemahorarios.service;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -7,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.uam.sistemahorarios.dto.ClaseProgramadaRequest;
+import org.uam.sistemahorarios.dto.SalonAsignado;
 import org.uam.sistemahorarios.dto.SesionClaseRequest;
 import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.dto.ValidacionResultado;
@@ -15,6 +18,7 @@ import org.uam.sistemahorarios.entity.Docente;
 
 import org.uam.sistemahorarios.entity.Grupo;
 import org.uam.sistemahorarios.entity.HorarioVersion;
+import org.uam.sistemahorarios.entity.Salon;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.entity.Materia;
 import org.uam.sistemahorarios.entity.SesionClase;
@@ -48,6 +52,7 @@ public class ClaseProgramadaService {
     private final AccesoService accesoService;
     private final UsuarioRepository usuarioRepository;
     private final VersionesVigentes versionesVigentes;
+    private final SalonService salonService;
 
     /** El horario de una versión: sus clases y, después, las compartidas que su carrera toma de otras. */
     public List<ClaseProgramada> listar(UUID horarioVersionId) {
@@ -129,6 +134,7 @@ public class ClaseProgramadaService {
         existente.setModalidadAsignada(actualizada.getModalidadAsignada());
         existente.setObservaciones(actualizada.getObservaciones());
         existente.setJustificacionBloqueo(justificacionVigente(actualizada));
+        conservarSalones(existente, actualizada);
         existente.reemplazarSesiones(actualizada.getSesiones());
         existente.registrarEdicion(autor());
         if (existente.getEstado() == EstadoClase.REGISTRADO || existente.getEstado() == EstadoClase.RECHAZADO) {
@@ -144,6 +150,74 @@ public class ClaseProgramadaService {
         accesoService.exigirEditar(clase);
         exigirEditable(clase.getHorarioVersion());
         claseProgramadaRepository.delete(clase);
+    }
+
+    /**
+     * Asigna un salón a una sesión: lo puede hacer quien edita la clase, con la versión en borrador,
+     * y solo si el salón no lo usa otra clase en esa franja. Si el grupo no cabe, lo asigna igual y
+     * avisa.
+     */
+    @Transactional
+    public SalonAsignado asignarSalon(UUID claseId, UUID sesionId, UUID salonId) {
+        ClaseProgramada clase = obtener(claseId);
+        SesionClase sesion = sesionDe(clase, sesionId);
+        accesoService.exigirEditar(clase);
+        exigirEditable(clase.getHorarioVersion());
+        Salon salon = salonService.obtener(salonId);
+        salonService.ocupante(salon, clase.getHorarioVersion().getPeriodoAcademico().getId(), sesion.getDiaSemana(),
+                        sesion.getHoraInicio(), sesion.getHoraFin(), clase.getId())
+                .ifPresent(ocupante -> {
+                    throw new ReglaHorarioException(List.of(salonService.mensajeDeOcupado(salon, ocupante)));
+                });
+        sesion.setSalon(salon);
+        claseProgramadaRepository.save(clase);
+
+        List<ValidacionMensaje> advertencias = new ArrayList<>();
+        Integer estudiantes = clase.getGrupo().getCantidadEstudiantes();
+        if (estudiantes != null && salon.getCapacidad() < estudiantes) {
+            advertencias.add(ValidacionMensaje.advertencia("SALON_PEQUENO", "El salón " + salon.getCodigo()
+                    + " tiene capacidad para " + salon.getCapacidad() + " y el grupo tiene " + estudiantes
+                    + " estudiantes."));
+        }
+        return new SalonAsignado(sesion.getId(), salon, advertencias);
+    }
+
+    @Transactional
+    public void quitarSalon(UUID claseId, UUID sesionId) {
+        ClaseProgramada clase = obtener(claseId);
+        SesionClase sesion = sesionDe(clase, sesionId);
+        accesoService.exigirEditar(clase);
+        exigirEditable(clase.getHorarioVersion());
+        sesion.setSalon(null);
+        claseProgramadaRepository.save(clase);
+    }
+
+    private static SesionClase sesionDe(ClaseProgramada clase, UUID sesionId) {
+        return clase.getSesiones().stream()
+                .filter(sesion -> sesion.getId().equals(sesionId))
+                .findFirst()
+                .orElseThrow(() -> new RecursoNoEncontradoException("Sesión no encontrada: " + sesionId));
+    }
+
+    /**
+     * Al cambiar las sesiones, las viejas y las nuevas se emparejan por posición (ordenadas por día
+     * y hora de inicio). La nueva conserva el salón de la vieja si sigue libre en su nuevo horario;
+     * si no, queda sin salón. Los salones de las sesiones que sobran se pierden.
+     */
+    private void conservarSalones(ClaseProgramada existente, ClaseProgramada actualizada) {
+        Comparator<SesionClase> porHorario = Comparator.comparing(SesionClase::getDiaSemana)
+                .thenComparing(SesionClase::getHoraInicio);
+        List<SesionClase> viejas = existente.getSesiones().stream().sorted(porHorario).toList();
+        List<SesionClase> nuevas = actualizada.getSesiones().stream().sorted(porHorario).toList();
+        UUID periodoId = existente.getHorarioVersion().getPeriodoAcademico().getId();
+        for (int i = 0; i < Math.min(viejas.size(), nuevas.size()); i++) {
+            Salon salon = viejas.get(i).getSalon();
+            SesionClase nueva = nuevas.get(i);
+            if (salon != null && salonService.ocupante(salon, periodoId, nueva.getDiaSemana(), nueva.getHoraInicio(),
+                    nueva.getHoraFin(), existente.getId()).isEmpty()) {
+                nueva.setSalon(salon);
+            }
+        }
     }
 
     /** Las clases solo se crean, cambian o borran en una versión en borrador. */

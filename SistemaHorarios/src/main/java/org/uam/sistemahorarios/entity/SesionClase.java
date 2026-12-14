@@ -44,6 +44,11 @@ public class SesionClase extends EntidadBase {
     @Column(name = "hora_fin", nullable = false)
     private LocalTime horaFin;
 
+    /** El salón asignado a esta sesión; opcional. La sesión es la asignación. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "salon_id")
+    private Salon salon;
+
     public int calcularDuracionMinutos() {
         if (horaInicio == null || horaFin == null) {
             return 0;
