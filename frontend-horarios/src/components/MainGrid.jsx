@@ -208,8 +208,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                </div>
                              );
                            }
-                           const fixed = clase.fija || clase.materia.esIntocable;
-                           const color = fixed ? '#1a2b33' : teacherColor(clase.docenteObj);
+                           const color = teacherColor(clase.docenteObj);
                            const shared = clase.compartidaCon.length > 0;
 
                            return (
@@ -228,7 +227,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                onClick={event => {
                                  event.stopPropagation();
                                  setPreview(null);
-                                 if (canSchedule && !clase.fija && clase.propia) onClassClick(clase);
+                                 if (canSchedule && clase.propia) onClassClick(clase);
                                }}
                              >
                                {shared && <Link2 size={12} aria-hidden="true" className="absolute right-1 top-1" />}
@@ -237,11 +236,10 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                {height > 72 && (
                                  <span className="mt-auto flex w-full items-center justify-between gap-1 border-t border-current/25 pt-1 text-[9px] font-medium uppercase opacity-80">
                                    <span className="truncate">{state.label}</span>
-                                   {fixed && <span className="rounded bg-white/15 px-1">Fijo</span>}
                                  </span>
                                )}
                              </button>
-                             {canSchedule && !fixed && clase.propia && (
+                             {canSchedule && clase.propia && (
                                <button type="button" aria-label={`Eliminar ${clase.materia.nombre}`}
                                  className="absolute right-1 top-1 rounded bg-black/25 p-1 text-white opacity-0 hover:bg-black/50 focus-visible:opacity-100 group-hover:opacity-100"
                                  onClick={event => {
@@ -319,9 +317,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                            </button>
                                          );
                                        }
-                                       const classStyle = s.clase.fija
-                                         ? { background: 'bg-slate-700', text: 'text-slate-200' }
-                                         : CLASS_STATE_STYLES[s.clase.estado] ?? DEFAULT_CLASS_STYLE;
+                                       const classStyle = CLASS_STATE_STYLES[s.clase.estado] ?? DEFAULT_CLASS_STYLE;
                                        const pCustomBg = classStyle.background;
                                        const pCustomText = classStyle.text;
                                        const shared = s.clase.compartidaCon.length > 0;
@@ -335,7 +331,7 @@ export default function MainGrid({ clases, onCellClick, onClassClick, onDeleteCl
                                            role={s.clase.propia ? undefined : 'group'}
                                            aria-label={s.clase.propia ? undefined : `${s.clase.materia.nombre}, ${s.clase.docente}, de ${s.clase.carreraDuena.nombre}, solo lectura`}
                                            onClick={() => {
-                                             if (canSchedule && !s.clase.fija && s.clase.propia) {
+                                             if (canSchedule && s.clase.propia) {
                                                 setActivePopover(null);
                                                 onClassClick(s.clase);
                                              }

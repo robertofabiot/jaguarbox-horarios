@@ -41,7 +41,7 @@ class BorradoConClasesIntegrationTest extends PruebaConSesion {
                 "{\"nombre\":\"Ingeniería Industrial\",\"codigo\":\"IND\",\"semestre\":" + semestre + "}");
         materia = crear(coordinadorInd, "/api/materias",
                 "{\"codigo\":\"B" + sufijo + "\",\"nombre\":\"Ergonomía\",\"horasSemanales\":2,\"horasTotales\":32,"
-                        + "\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,\"nivelAcademico\":1}");
+                        + "\"modalidadTentativa\":\"PRESENCIAL\",\"nivelAcademico\":1}");
         docente = crear(admin, "/api/docentes",
                 "{\"nombres\":\"Borrable\",\"apellidos\":\"Prueba\",\"correoInstitucional\":\"borrable-" + sufijo
                         + "@uam.edu.ni\",\"telefono\":\"5555-5555\",\"ultimoGradoAcad\":\"MAESTRIA\","

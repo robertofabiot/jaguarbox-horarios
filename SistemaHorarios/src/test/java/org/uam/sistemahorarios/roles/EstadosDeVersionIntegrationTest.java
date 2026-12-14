@@ -51,7 +51,7 @@ class EstadosDeVersionIntegrationTest extends PruebaConSesion {
         materiaId = idDe(mockMvc.perform(con(post("/api/materias"), coordinador)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"codigo\":\"E" + sufijo + "\",\"nombre\":\"Materia de estados\",\"horasSemanales\":2,"
-                        + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,"
+                        + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
                         + "\"nivelAcademico\":1}")));
         docenteId = idDe(mockMvc.perform(con(post("/api/docentes"), coordinador)
                 .contentType(MediaType.APPLICATION_JSON)

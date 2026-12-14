@@ -59,7 +59,7 @@ class PermisosPorRolIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"BD" + (System.nanoTime() % 100000) + "\",\"nombre\":\"Bases de datos\","
                                 + "\"horasSemanales\":4,\"horasTotales\":64,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":3}"))
+                                + "\"nivelAcademico\":3}"))
                 .andExpect(status().isOk());
     }
 }

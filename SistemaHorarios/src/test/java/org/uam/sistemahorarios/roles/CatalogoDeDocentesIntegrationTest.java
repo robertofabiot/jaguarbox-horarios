@@ -33,7 +33,7 @@ class CatalogoDeDocentesIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"D" + System.nanoTime() % 1_000_000_000L + "\",\"nombre\":\"Procesos\","
                                 + "\"horasSemanales\":2,\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
+                                + "\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.id");
         mockMvc.perform(con(post("/api/clases-programadas"), coordinadorInd)

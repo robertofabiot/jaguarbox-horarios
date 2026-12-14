@@ -1,6 +1,7 @@
 package org.uam.sistemahorarios.roles;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,7 +34,7 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"M" + System.nanoTime() % 1_000_000_000L + "\",\"nombre\":\"Materia de prueba\","
                                 + "\"horasSemanales\":4,\"horasTotales\":64,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
+                                + "\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         materiaId = JsonPath.read(materia, "$.id");
@@ -44,6 +45,18 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
         crearClase(coordinadorSis, sis)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.creadoPor.codigoCarrera").value("SIS"));
+    }
+
+    @Test
+    void laClaseYLaMateriaYaNoTraenLosCamposQuitados() throws Exception {
+        String id = idDe(crearClase(coordinadorSis, sis));
+
+        mockMvc.perform(con(get("/api/clases-programadas/" + id), coordinadorSis))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bloqueada").doesNotExist());
+        mockMvc.perform(con(get("/api/materias/" + materiaId), coordinadorSis))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esIntocable").doesNotExist());
     }
 
     @Test

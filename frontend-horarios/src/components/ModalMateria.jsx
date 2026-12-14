@@ -16,7 +16,6 @@ function FormularioMateria({ onClose, initialData, onSave, onDelete }) {
     horasTotales: initialData?.horasTotales || 64,
     nivelAcademico: initialData?.nivelAcademico || 1,
     modalidadTentativa: initialData?.modalidadTentativa || opciones('modalidades')[0]?.valor,
-    esIntocable: initialData?.esIntocable || false,
   }));
   const [formData, setFormData] = useState(initialFormData);
   const [showConfirm, setShowConfirm] = useState(false);

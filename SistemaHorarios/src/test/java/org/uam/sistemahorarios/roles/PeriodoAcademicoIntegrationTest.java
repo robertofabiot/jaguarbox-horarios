@@ -167,7 +167,7 @@ class PeriodoAcademicoIntegrationTest extends PruebaConSesion {
         String materia = JsonPath.read(mockMvc.perform(con(post("/api/materias"), coordinadorSis)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"P" + sufijo + "\",\"nombre\":\"Materia del período\",\"horasSemanales\":2,"
-                                + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,"
+                                + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
                                 + "\"nivelAcademico\":1}"))
                 .andReturn().getResponse().getContentAsString(), "$.id");
         mockMvc.perform(con(post("/api/clases-programadas"), coordinadorSis)

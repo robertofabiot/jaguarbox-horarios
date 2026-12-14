@@ -309,7 +309,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
           docente: c.docente ? `${c.docente.nombres} ${c.docente.apellidos}` : 'Por asignar',
           grupo: c.numeroGrupo,
           modalidad: c.modalidadAsignada,
-          fija: c.bloqueada,
           estado: c.estado,
           observaciones: c.observaciones,
           justificacionBloqueo: c.justificacionBloqueo ?? '',
@@ -393,7 +392,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
     id: `externa-${grupo.id}`,
     externa: true,
     oferta,
-    materia: { nombre: oferta.materia, codigo: oferta.codigo, esIntocable: false },
+    materia: { nombre: oferta.materia, codigo: oferta.codigo },
     grupo: grupo.numeroGrupo,
     docente: grupo.docente ?? '',
     docenteObj: null,
@@ -405,7 +404,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
     })),
     compartidaCon: [],
     propia: false,
-    fija: false,
   }))), [ofertasExternas]);
   const visibleCareers = carreras.filter(hasScheduleAccess);
   // Solo un borrador se edita: las demás versiones quedan intactas y se cambian creando una nueva.

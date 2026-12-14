@@ -552,7 +552,7 @@ class DocentesPorPeriodoIntegrationTest extends PruebaConSesion {
                         .content("{\"codigo\":\"P" + UUID.randomUUID().toString().substring(0, 8)
                                 + "\",\"nombre\":\"Materia del semestre\",\"horasSemanales\":2,"
                                 + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
+                                + "\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }

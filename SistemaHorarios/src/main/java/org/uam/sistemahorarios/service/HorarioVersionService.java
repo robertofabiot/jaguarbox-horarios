@@ -172,7 +172,6 @@ public class HorarioVersionService {
             copia.setCarreras(new java.util.HashSet<>(clase.getCarreras()));
             copia.setNumeroGrupo(clase.getNumeroGrupo());
             copia.setModalidadAsignada(clase.getModalidadAsignada());
-            copia.setBloqueada(clase.getBloqueada());
             copia.setObservaciones(clase.getObservaciones());
             copia.setJustificacionBloqueo(clase.getJustificacionBloqueo());
             copia.setEstado(clase.getEstado());

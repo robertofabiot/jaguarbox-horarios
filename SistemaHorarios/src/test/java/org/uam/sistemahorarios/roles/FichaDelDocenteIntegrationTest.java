@@ -41,7 +41,7 @@ class FichaDelDocenteIntegrationTest extends PruebaConSesion {
                         .content("{\"codigo\":\"F" + UUID.randomUUID().toString().substring(0, 8)
                                 + "\",\"nombre\":\"Materia de la ficha\",\"horasSemanales\":2,"
                                 + "\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
+                                + "\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }

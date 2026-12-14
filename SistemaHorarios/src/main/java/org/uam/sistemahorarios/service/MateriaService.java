@@ -62,7 +62,6 @@ public class MateriaService {
         entity.setHorasSemanales(request.getHorasSemanales());
         entity.setHorasTotales(request.getHorasTotales());
         entity.setModalidadTentativa(request.getModalidadTentativa());
-        entity.setEsIntocable(request.getEsIntocable());
         entity.setNivelAcademico(request.getNivelAcademico());
         return materiaRepository.save(entity);
     }

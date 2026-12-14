@@ -21,7 +21,6 @@ function initialClassForm(initialData, clase, carreraId, opciones) {
       docenteId: clase?.docenteObj?.id ?? '',
       grupo: clase?.grupo ?? 1,
       modalidad: clase?.modalidad ?? opciones('modalidades')[0]?.valor,
-      fija: clase?.fija ?? false,
       justificacionBloqueo: clase?.justificacionBloqueo ?? '',
       sesiones,
     },
@@ -120,7 +119,6 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       docenteId: formData.docenteId,
       numeroGrupo: Number(formData.grupo) || 1,
       modalidadAsignada: formData.modalidad,
-      bloqueada: formData.fija,
       justificacionBloqueo: formData.justificacionBloqueo.trim() || null,
       sesiones: formData.sesiones.map(s => ({
         diaSemana: s.dia,
@@ -429,26 +427,6 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
             </div>
           )}
 
-          <div className="pt-4 pb-2">
-             <label className="flex items-start space-x-3 cursor-pointer group bg-slate-50/50 p-4 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors">
-               <div className="relative flex items-center justify-center mt-0.5">
-                 <input 
-                   type="checkbox" 
-                   checked={formData.fija}
-                   onChange={e => setFormData({...formData, fija: e.target.checked})}
-                   className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded bg-white checked:bg-slate-700 checked:border-slate-700 transition-colors cursor-pointer focus:ring-2 focus:ring-slate-400 focus:ring-offset-1" 
-                 />
-                 <Check className="absolute w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity" strokeWidth={3} />
-               </div>
-               <div className="flex-1">
-                 <span className="text-sm font-bold text-slate-800 group-hover:text-slate-900 transition-colors">Clase fija (compartida)</span>
-                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                   Marcar si la clase tiene inamovilidad logística (ej. laboratorios de facultad o clases transversales). Se mostrará en gris oscuro.
-                 </p>
-               </div>
-               <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 ml-2" />
-             </label>
-            </div>
             
             <div className="pt-6 border-t border-slate-100 mt-6">
               <div className="flex justify-between items-start mb-4">
