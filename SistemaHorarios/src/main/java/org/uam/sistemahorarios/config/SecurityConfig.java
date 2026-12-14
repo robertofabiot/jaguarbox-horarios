@@ -77,6 +77,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/exportaciones/*/archivo").hasRole(COORDINADOR)
                 // Cualquiera con sesión puede marcar sus notificaciones como leídas.
                 .requestMatchers(HttpMethod.PUT, "/api/notificaciones/*/leer").authenticated()
+                // Qué se borraría con una materia o una carrera: lo consulta quien puede borrarla.
+                .requestMatchers(HttpMethod.GET, "/api/materias/*/borrado", "/api/carreras/*/borrado")
+                        .hasAnyRole(ADMINISTRADOR, COORDINADOR)
                 // Leer: cualquiera con sesión. Lo que ve cada uno se filtra en los servicios.
                 .requestMatchers(HttpMethod.GET, "/**").authenticated()
                 // El horario lo arma solo el coordinador.

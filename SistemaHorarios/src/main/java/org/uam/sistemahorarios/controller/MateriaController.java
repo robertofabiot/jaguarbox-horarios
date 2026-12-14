@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.uam.sistemahorarios.dto.PlanDeBorrado;
 import org.uam.sistemahorarios.dto.PlanMateriaRequest;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Materia;
+import org.uam.sistemahorarios.service.BorradoService;
 import org.uam.sistemahorarios.service.MateriaService;
 
 @RestController
@@ -24,6 +26,7 @@ import org.uam.sistemahorarios.service.MateriaService;
 @RequiredArgsConstructor
 public class MateriaController {
     private final MateriaService materiaService;
+    private final BorradoService borradoService;
 
     /**
      * Con carreraId devuelve las materias del plan de ese semestre de carrera.
@@ -51,8 +54,14 @@ public class MateriaController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        materiaService.eliminar(id);
+        borradoService.eliminarMateria(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Qué se borraría con la materia y qué lo impide: responde 200 también cuando algo lo impide. */
+    @GetMapping("/{id}/borrado")
+    public PlanDeBorrado planDeBorrado(@PathVariable UUID id) {
+        return borradoService.planMateria(id);
     }
 
     /**

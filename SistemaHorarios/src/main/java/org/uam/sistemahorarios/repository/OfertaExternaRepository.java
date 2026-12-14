@@ -8,5 +8,7 @@ import org.uam.sistemahorarios.entity.OfertaExterna;
 public interface OfertaExternaRepository extends JpaRepository<OfertaExterna, UUID> {
     List<OfertaExterna> findByPeriodoAcademicoIdAndCarreraIdOrderByMateriaAsc(UUID periodoId, UUID carreraId);
 
+    List<OfertaExterna> findByCarreraId(UUID carreraId);
+
     boolean existsByPeriodoAcademicoId(UUID periodoId);
 }
