@@ -20,6 +20,7 @@ function initialClassForm(initialData, clase, carreraId, opciones) {
       materiaId: clase?.materia?.id ?? initialData?.materia?.id ?? '',
       docenteId: clase?.docenteObj?.id ?? '',
       grupo: clase?.grupo ?? 1,
+      estudiantes: clase?.estudiantes ?? '',
       modalidad: clase?.modalidad ?? opciones('modalidades')[0]?.valor,
       justificacionBloqueo: clase?.justificacionBloqueo ?? '',
       sesiones,
@@ -118,6 +119,7 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
       materiaId: formData.materiaId,
       docenteId: formData.docenteId,
       numeroGrupo: Number(formData.grupo) || 1,
+      cantidadEstudiantes: formData.estudiantes === '' ? null : Number(formData.estudiantes),
       modalidadAsignada: formData.modalidad,
       justificacionBloqueo: formData.justificacionBloqueo.trim() || null,
       sesiones: formData.sesiones.map(s => ({
@@ -309,6 +311,20 @@ function FormularioClase({ onClose, initialData, claseSeleccionada, materias, ve
                   min="1"
                   value={formData.grupo}
                   onChange={e => setFormData({...formData, grupo: parseInt(e.target.value) || 1})}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
+                />
+              </div>
+
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center">
+                  Estudiantes
+                </label>
+                <input 
+                  type="number"
+                  min="0"
+                  placeholder="Opcional"
+                  value={formData.estudiantes}
+                  onChange={e => setFormData({...formData, estudiantes: e.target.value})}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
                 />
               </div>

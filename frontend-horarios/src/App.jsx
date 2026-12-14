@@ -320,6 +320,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
           materia: c.materia,
           docente: c.docente ? `${c.docente.nombres} ${c.docente.apellidos}` : 'Por asignar',
           grupo: c.numeroGrupo,
+          estudiantes: c.grupo?.cantidadEstudiantes ?? '',
           modalidad: c.modalidadAsignada,
           estado: c.estado,
           observaciones: c.observaciones,
