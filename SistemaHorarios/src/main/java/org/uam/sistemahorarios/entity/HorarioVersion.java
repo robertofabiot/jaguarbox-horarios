@@ -17,13 +17,15 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.uam.sistemahorarios.enums.EstadoVersion;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
 @Table(
         name = "horario_versiones",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"periodo_academico_id", "numero_version"})
+        uniqueConstraints = @UniqueConstraint(columnNames = {"periodo_academico_id", "carrera_id", "numero_version"})
 )
 public class HorarioVersion extends EntidadBase {
 
@@ -43,6 +45,12 @@ public class HorarioVersion extends EntidadBase {
     @JoinColumn(name = "periodo_academico_id", nullable = false)
     private PeriodoAcademico periodoAcademico;
 
+    /** Carrera-semestre dueña de la versión. Cada una numera sus versiones por su cuenta. */
+    @NotNull
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "carrera_id", nullable = false)
+    private Carrera carrera;
+
     @NotNull
     @Min(1)
     @Column(name = "numero_version", nullable = false)
@@ -61,13 +69,20 @@ public class HorarioVersion extends EntidadBase {
         HorarioVersion nuevaVersion = new HorarioVersion();
         nuevaVersion.setUsuario(usuario);
         nuevaVersion.setPeriodoAcademico(periodoAcademico);
+        nuevaVersion.setCarrera(carrera);
         nuevaVersion.setNumeroVersion(numeroVersion + 1);
         nuevaVersion.setEstado(EstadoVersion.BORRADOR);
         nuevaVersion.setObservaciones("Duplicada desde version " + numeroVersion);
         return nuevaVersion;
     }
 
-    public void cerrarVersion() {
-        this.estado = EstadoVersion.EN_REVISION;
+    /** Si sus clases se pueden cambiar. Solo un borrador se edita. */
+    public boolean isEditable() {
+        return estado != null && estado.esEditable();
+    }
+
+    /** Estados a los que el coordinador puede pasarla, para que el frontend no repita las reglas. */
+    public List<EstadoVersion> getEstadosSiguientes() {
+        return estado == null ? List.of() : estado.siguientes();
     }
 }

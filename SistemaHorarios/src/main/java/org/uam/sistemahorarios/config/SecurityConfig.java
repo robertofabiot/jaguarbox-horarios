@@ -1,5 +1,6 @@
 package org.uam.sistemahorarios.config;
 
+import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,9 @@ public class SecurityConfig {
         }
 
         http.authorizeHttpRequests(auth -> auth
+                // Al reenviar un error a /error ya no corre el filtro JWT: si se exigiera sesión,
+                // cualquier 403 o 500 llegaría al cliente como 401 y el frontend cerraría la sesión.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                         "/api/auth/**",
@@ -62,21 +66,32 @@ public class SecurityConfig {
                         "/swagger-ui/**",
                         "/swagger-ui.html"
                 ).permitAll()
-                // Cuentas y facultades: solo el administrador.
+                // Cuentas, facultades y períodos: solo el administrador.
                 .requestMatchers("/api/usuarios/**").hasRole(ADMINISTRADOR)
                 .requestMatchers(HttpMethod.GET, "/api/facultades/**").authenticated()
                 .requestMatchers("/api/facultades/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.GET, "/api/periodos-academicos/**").authenticated()
+                .requestMatchers("/api/periodos-academicos/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.PUT, "/api/configuracion/periodo-activo").hasRole(ADMINISTRADOR)
+                // Los salones los administra solo el administrador; cualquiera con sesión los lista.
+                .requestMatchers(HttpMethod.POST, "/api/salones/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.PUT, "/api/salones/**").hasRole(ADMINISTRADOR)
+                .requestMatchers(HttpMethod.DELETE, "/api/salones/**").hasRole(ADMINISTRADOR)
                 // Descargar el Excel cambia el estado de las clases a ENVIADO: cuenta como edición.
                 .requestMatchers(HttpMethod.GET, "/api/exportaciones/*/archivo").hasRole(COORDINADOR)
                 // Cualquiera con sesión puede marcar sus notificaciones como leídas.
                 .requestMatchers(HttpMethod.PUT, "/api/notificaciones/*/leer").authenticated()
+                // Qué se borraría con una materia o una carrera: lo consulta quien puede borrarla.
+                .requestMatchers(HttpMethod.GET, "/api/materias/*/borrado", "/api/carreras/*/borrado")
+                        .hasAnyRole(ADMINISTRADOR, COORDINADOR)
                 // Leer: cualquiera con sesión. Lo que ve cada uno se filtra en los servicios.
                 .requestMatchers(HttpMethod.GET, "/**").authenticated()
                 // El horario lo arma solo el coordinador.
                 .requestMatchers(
                         "/api/clases-programadas/**",
                         "/api/horario-versiones/**",
-                        "/api/exportaciones/**"
+                        "/api/exportaciones/**",
+                        "/api/ofertas-externas/**"
                 ).hasRole(COORDINADOR)
                 // El resto (catálogos y configuración): administrador o coordinador. El decano solo lee.
                 .anyRequest().hasAnyRole(ADMINISTRADOR, COORDINADOR)

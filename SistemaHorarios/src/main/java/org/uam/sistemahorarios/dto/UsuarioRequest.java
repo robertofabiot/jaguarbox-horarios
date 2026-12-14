@@ -9,8 +9,7 @@ import org.uam.sistemahorarios.enums.Rol;
 public record UsuarioRequest(
         @NotBlank @Size(max = 100) String nombreCompleto,
         @Email @NotBlank @Size(max = 100) String correo,
-        @NotBlank @Size(min = 6, max = 100) String password,
-        Boolean activo,
+        @Size(min = 6, max = 100) String password,
         @NotNull Rol rol,
         String facultadId,
         @Size(max = 20) String codigoCarrera

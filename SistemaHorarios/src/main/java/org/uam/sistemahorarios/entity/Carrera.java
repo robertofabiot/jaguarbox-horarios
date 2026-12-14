@@ -48,4 +48,9 @@ public class Carrera extends EntidadBase {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "facultad_id")
     private Facultad facultad;
+
+    /** Para los mensajes: "Ingeniería en Sistemas (semestre 1)". No es un getter para no salir en el JSON. */
+    public String descripcionCorta() {
+        return nombre + " (semestre " + semestre + ")";
+    }
 }

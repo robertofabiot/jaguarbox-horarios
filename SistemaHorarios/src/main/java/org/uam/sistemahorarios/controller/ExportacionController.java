@@ -42,17 +42,13 @@ public class ExportacionController {
     }
 
     @GetMapping("/{horarioVersionId}/validacion")
-    public ValidacionResultado validar(
-            @PathVariable UUID horarioVersionId,
-            @RequestParam UUID carreraId) {
-        return service.validar(horarioVersionId, carreraId);
+    public ValidacionResultado validar(@PathVariable UUID horarioVersionId) {
+        return service.validar(horarioVersionId);
     }
 
     @GetMapping("/{horarioVersionId}/archivo")
-    public ResponseEntity<byte[]> descargar(
-            @PathVariable UUID horarioVersionId,
-            @RequestParam(required = true) UUID carreraId) {
-        byte[] archivo = service.generarArchivo(horarioVersionId, carreraId);
+    public ResponseEntity<byte[]> descargar(@PathVariable UUID horarioVersionId) {
+        byte[] archivo = service.generarArchivo(horarioVersionId);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=documentoParaSalaDocente.xlsx")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

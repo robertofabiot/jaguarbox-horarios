@@ -50,7 +50,7 @@ public class BloqueoDocenteExterno extends EntidadBase {
     @Column(length = 255)
     private String observacion;
 
-    @AssertTrue(message = "horaInicio debe ser menor que horaFin")
+    @AssertTrue(message = "La hora de inicio debe ser anterior a la hora de fin.")
     public boolean isRangoHorasValido() {
         return horaInicio == null || horaFin == null || horaInicio.isBefore(horaFin);
     }

@@ -56,4 +56,12 @@ public class Usuario extends EntidadBase {
     @Size(max = 20)
     @Column(name = "codigo_carrera", length = 20)
     private String codigoCarrera;
+
+    /**
+     * Si la cuenta puede iniciar sesión. Las cuentas no se borran: quedan en el historial de las
+     * versiones y las clases, así que se desactivan. No se llama {@code activo} porque esa columna
+     * ya la usa el borrado lógico.
+     */
+    @Column(nullable = false)
+    private boolean habilitada = true;
 }

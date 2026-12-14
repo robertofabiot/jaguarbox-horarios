@@ -71,8 +71,9 @@ class UsuarioDeVersionIntegrationTest extends PruebaConSesion {
                 .andExpect(jsonPath("$.usuario.id").value(coordinadorId));
     }
 
-    private String version(String usuarioId) {
+    private String version(String usuarioId) throws Exception {
         return "{" + (usuarioId == null ? "" : "\"usuarioId\":\"" + usuarioId + "\",")
-                + "\"periodoAcademicoId\":\"" + periodoId + "\",\"observaciones\":\"Prueba\"}";
+                + "\"periodoAcademicoId\":\"" + periodoId + "\",\"carreraId\":\"" + idCarrera("SIS", 1)
+                + "\",\"observaciones\":\"Prueba\"}";
     }
 }

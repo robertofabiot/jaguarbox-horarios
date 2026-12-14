@@ -39,8 +39,7 @@ class PermisosPorRolIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(con(get("/api/exportaciones/" + UUID.randomUUID() + "/archivo"), decano)
-                        .param("carreraId", UUID.randomUUID().toString()))
+        mockMvc.perform(con(get("/api/exportaciones/" + UUID.randomUUID() + "/archivo"), decano))
                 .andExpect(status().isForbidden());
     }
 
@@ -60,7 +59,7 @@ class PermisosPorRolIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"BD" + (System.nanoTime() % 100000) + "\",\"nombre\":\"Bases de datos\","
                                 + "\"horasSemanales\":4,\"horasTotales\":64,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":3}"))
+                                + "\"nivelAcademico\":3}"))
                 .andExpect(status().isOk());
     }
 }

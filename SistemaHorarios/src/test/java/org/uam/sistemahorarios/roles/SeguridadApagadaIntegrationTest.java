@@ -39,15 +39,17 @@ class SeguridadApagadaIntegrationTest {
         String versiones = mockMvc.perform(get("/api/horario-versiones")).andReturn().getResponse().getContentAsString();
         String usuarioId = JsonPath.read(versiones, "$[0].usuario.id");
         String periodoId = JsonPath.read(versiones, "$[0].periodoAcademico.id");
+        String carreraId = JsonPath.read(versiones, "$[0].carrera.id");
 
         mockMvc.perform(post("/api/horario-versiones")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"usuarioId\":\"" + usuarioId + "\",\"periodoAcademicoId\":\"" + periodoId + "\"}"))
+                        .content("{\"usuarioId\":\"" + usuarioId + "\",\"periodoAcademicoId\":\"" + periodoId
+                                + "\",\"carreraId\":\"" + carreraId + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.id").value(usuarioId));
         mockMvc.perform(post("/api/horario-versiones")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"periodoAcademicoId\":\"" + periodoId + "\"}"))
+                        .content("{\"periodoAcademicoId\":\"" + periodoId + "\",\"carreraId\":\"" + carreraId + "\"}"))
                 .andExpect(status().isBadRequest());
     }
 }

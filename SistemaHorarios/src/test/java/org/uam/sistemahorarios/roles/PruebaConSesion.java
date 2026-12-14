@@ -70,8 +70,21 @@ abstract class PruebaConSesion {
         return ids.get(0);
     }
 
+    protected String idPeriodoActivo() throws Exception {
+        String periodo = mockMvc.perform(get("/api/periodos-academicos/activo").header("Authorization", "Bearer " + tokenAdmin()))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(periodo, "$.id");
+    }
+
     protected String idVersionInicial() throws Exception {
-        String versiones = mockMvc.perform(get("/api/horario-versiones").header("Authorization", "Bearer " + tokenAdmin()))
+        return idVersionInicial("SIS", 1);
+    }
+
+    /** La versión 1 de una carrera-semestre en el período activo. */
+    protected String idVersionInicial(String codigo, int semestre) throws Exception {
+        String versiones = mockMvc.perform(get("/api/horario-versiones").param("periodoId", idPeriodoActivo())
+                        .param("carreraId", idCarrera(codigo, semestre))
+                        .header("Authorization", "Bearer " + tokenAdmin()))
                 .andReturn().getResponse().getContentAsString();
         java.util.List<String> ids = JsonPath.read(versiones, "$[?(@.numeroVersion == 1)].id");
         return ids.get(0);

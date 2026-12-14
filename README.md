@@ -45,7 +45,7 @@ Al arrancar se crean estos usuarios de ejemplo, todos con la contraseña de `SEE
 | `coordinador.sis@uam.edu.ni` | Coordinador | Arma el horario de Ingeniería en Sistemas |
 | `coordinador.ind@uam.edu.ni` | Coordinador | Arma el horario de Ingeniería Industrial |
 
-Por ahora la seguridad viene apagada (`SECURITY_ENABLED=false`) porque el frontend todavía no tiene login.
+La seguridad viene encendida (`SECURITY_ENABLED=true`): hay que iniciar sesión en el frontend con uno de estos usuarios. Si tu `.env` es anterior y todavía dice `SECURITY_ENABLED=false`, cámbialo a `true`.
 
 ### 3. Frontend (puerto 5173)
 
@@ -56,6 +56,8 @@ npm run dev
 ```
 
 Abre http://localhost:5173.
+
+Si el backend no corre en `http://localhost:8080`, copia `.env.example` a `.env` y cambia `VITE_API_URL`.
 
 ## Pendientes
 

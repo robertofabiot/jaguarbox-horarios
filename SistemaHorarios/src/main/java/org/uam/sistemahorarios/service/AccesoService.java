@@ -65,38 +65,20 @@ public class AccesoService {
     }
 
     /**
-     * La clase debe incluir al menos un semestre de la carrera del coordinador.
-     */
-    public void exigirIncluirSuCarrera(ClaseProgramada clase) {
-        usuario().ifPresent(usuario -> {
-            if (clase.getCarreras().stream().noneMatch(carrera -> esDeSuCarrera(usuario, carrera))) {
-                throw new AccessDeniedException("La clase debe incluir al menos un semestre de tu carrera.");
-            }
-        });
-    }
-
-    /**
-     * Una clase solo de la carrera del coordinador la edita él. Una clase compartida con otras
-     * carreras la edita solo quien la creó; si no se sabe quién (clases anteriores), cualquier
-     * coordinador de una de sus carreras.
+     * Una clase, compartida o no, la editan los coordinadores de su carrera dueña: la de su versión.
+     * Puede haber varios (el coordinador y sus asistentes), y da igual cuál de ellos la creó. Las
+     * demás carreras que la toman solo la ven.
      */
     public void exigirEditar(ClaseProgramada clase) {
-        usuario().ifPresent(usuario -> {
-            boolean soloDeSuCarrera = clase.getCarreras().stream().allMatch(carrera -> esDeSuCarrera(usuario, carrera));
-            boolean permitido;
-            if (soloDeSuCarrera) {
-                permitido = true;
-            } else if (clase.getCreadoPor() != null) {
-                permitido = clase.getCreadoPor().getId().equals(usuario.getId());
-            } else {
-                permitido = clase.getCarreras().stream().anyMatch(carrera -> esDeSuCarrera(usuario, carrera));
-            }
-            if (!permitido) {
-                throw new AccessDeniedException(clase.getCreadoPor() != null
-                        ? "Solo " + clase.getCreadoPor().getNombreCompleto() + ", que creó esta clase compartida, puede modificarla."
-                        : "Esta clase no es de tu carrera.");
-            }
-        });
+        if (!puedeEditar(clase)) {
+            Carrera duena = clase.getHorarioVersion().getCarrera();
+            throw new AccessDeniedException("Esta clase es del horario de " + duena.descripcionCorta()
+                    + ": solo su coordinador puede modificarla.");
+        }
+    }
+
+    public boolean puedeEditar(ClaseProgramada clase) {
+        return puedeEditar(clase.getHorarioVersion().getCarrera());
     }
 
     /**

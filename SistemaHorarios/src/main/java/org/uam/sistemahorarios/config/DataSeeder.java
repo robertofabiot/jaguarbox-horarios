@@ -30,14 +30,18 @@ public class DataSeeder implements CommandLineRunner {
     private final CarreraRepository carreraRepository;
     private final MateriaRepository materiaRepository;
     private final ClaseProgramadaRepository claseProgramadaRepository;
+    private final SalonRepository salonRepository;
     private final FacultadRepository facultadRepository;
+    private final ConfiguracionRepository configuracionRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminCorreo;
     private final String passwordConfigurada;
     private String passwordSembrada;
 
     public DataSeeder(UsuarioRepository usuarioRepository, PeriodoAcademicoRepository periodoAcademicoRepository, HorarioVersionRepository horarioVersionRepository, DocenteRepository docenteRepository, CarreraRepository carreraRepository, MateriaRepository materiaRepository, ClaseProgramadaRepository claseProgramadaRepository,
+                      SalonRepository salonRepository,
                       FacultadRepository facultadRepository,
+                      ConfiguracionRepository configuracionRepository,
                       PasswordEncoder passwordEncoder,
                       @Value("${app.seed.admin-correo}") String adminCorreo,
                       @Value("${app.seed.password:}") String passwordConfigurada) {
@@ -48,7 +52,9 @@ public class DataSeeder implements CommandLineRunner {
         this.carreraRepository = carreraRepository;
         this.materiaRepository = materiaRepository;
         this.claseProgramadaRepository = claseProgramadaRepository;
+        this.salonRepository = salonRepository;
         this.facultadRepository = facultadRepository;
+        this.configuracionRepository = configuracionRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminCorreo = adminCorreo;
         this.passwordConfigurada = passwordConfigurada;
@@ -57,7 +63,6 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        HorarioVersion version = null;
         if (usuarioRepository.count() == 0) {
             Usuario usuario = new Usuario();
             usuario.setNombreCompleto("Admin Sistema");
@@ -67,23 +72,26 @@ public class DataSeeder implements CommandLineRunner {
             usuarioRepository.save(usuario);
 
             PeriodoAcademico periodo = new PeriodoAcademico();
-            periodo.setNombre("Semestre I - 2027");
+            periodo.setAnio(2027);
+            periodo.setSemestre(1);
+            periodo.setNombre(PeriodoAcademico.nombrePara(2027, 1));
             periodo.setFechaInicio(LocalDate.now());
             periodo.setFechaFin(LocalDate.now().plusMonths(6));
             periodoAcademicoRepository.save(periodo);
 
-            version = new HorarioVersion();
-            version.setUsuario(usuario);
-            version.setModificadoPor(usuario);
-            version.setPeriodoAcademico(periodo);
-            version.setNumeroVersion(1);
-            version.setEstado(EstadoVersion.BORRADOR);
-            version.setObservaciones("Versión inicial autogenerada");
-            version = horarioVersionRepository.save(version);
-            
-            System.out.println("=== DATOS INICIALES CREADOS (Usuario, Periodo, Versión 1) ===");
-        } else {
-            version = horarioVersionRepository.findAll().get(0);
+            Configuracion configuracion = new Configuracion();
+            configuracion.setPeriodoActivo(periodo);
+            configuracionRepository.save(configuracion);
+
+            System.out.println("=== DATOS INICIALES CREADOS (Usuario, Periodo) ===");
+        }
+
+        if (salonRepository.count() == 0) {
+            salonRepository.save(salon("A-101", "Edificio A", 40, TipoSalon.AULA_NORMAL));
+            salonRepository.save(salon("A-102", "Edificio A", 30, TipoSalon.AULA_NORMAL));
+            salonRepository.save(salon("LAB-1", "Edificio B", 25, TipoSalon.LABORATORIO));
+            salonRepository.save(salon("AUD-1", "Edificio C", 120, TipoSalon.AUDITORIO));
+            System.out.println("=== SALONES DE EJEMPLO CREADOS ===");
         }
 
         Docente docente1 = null;
@@ -147,6 +155,27 @@ public class DataSeeder implements CommandLineRunner {
             sis = carreraRepository.findAll().get(1);
         }
 
+        // Cada carrera-semestre tiene su versión 1 en el período activo.
+        HorarioVersion versionInd = null;
+        HorarioVersion versionSis = null;
+        PeriodoAcademico periodoActivo = configuracionRepository.findById(1L)
+                .map(Configuracion::getPeriodoActivo)
+                .orElse(null);
+        if (periodoActivo != null) {
+            if (horarioVersionRepository.count() == 0) {
+                Usuario admin = usuarioRepository.findFirstByRolOrderByFechaCreacionAsc(Rol.ADMINISTRADOR).orElseThrow();
+                versionInd = horarioVersionRepository.save(versionInicial(admin, periodoActivo, ind));
+                versionSis = horarioVersionRepository.save(versionInicial(admin, periodoActivo, sis));
+            } else {
+                versionInd = horarioVersionRepository
+                        .findFirstByPeriodoAcademicoIdAndCarreraIdOrderByNumeroVersionDesc(periodoActivo.getId(), ind.getId())
+                        .orElse(null);
+                versionSis = horarioVersionRepository
+                        .findFirstByPeriodoAcademicoIdAndCarreraIdOrderByNumeroVersionDesc(periodoActivo.getId(), sis.getId())
+                        .orElse(null);
+            }
+        }
+
         // Un usuario de cada rol para desarrollo, con la misma contraseña que el administrador.
         usuarioDeEjemplo("Decano FIA", "decano@uam.edu.ni", Rol.DECANO, fia, null);
         Usuario coordinadorSis = usuarioDeEjemplo("Coordinador de Sistemas", "coordinador.sis@uam.edu.ni",
@@ -206,16 +235,17 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
 
-        if (claseProgramadaRepository.count() == 0) {
+        // Cada clase va a la versión de la carrera de quien la creó.
+        if (claseProgramadaRepository.count() == 0 && versionInd != null && versionSis != null) {
             // 1. Clase Compartida (Ambas carreras)
             ClaseProgramada clase1 = new ClaseProgramada();
-            clase1.setHorarioVersion(version);
+            clase1.setHorarioVersion(versionSis);
             clase1.setDocente(docente1);
             clase1.setMateria(calc);
-            clase1.setNumeroGrupo(1);
+            clase1.setGrupo(new Grupo(1, null));
             clase1.setModalidadAsignada(Modalidad.PRESENCIAL);
-            clase1.setBloqueada(false);
             clase1.setCreadoPor(coordinadorSis);
+            clase1.registrarEdicion(coordinadorSis);
             clase1.getCarreras().add(ind);
             clase1.getCarreras().add(sis);
             
@@ -235,13 +265,13 @@ public class DataSeeder implements CommandLineRunner {
 
             // 2. Clase Específica (Solo Sistemas)
             ClaseProgramada clase2 = new ClaseProgramada();
-            clase2.setHorarioVersion(version);
+            clase2.setHorarioVersion(versionSis);
             clase2.setDocente(docente2);
             clase2.setMateria(prog);
-            clase2.setNumeroGrupo(1);
+            clase2.setGrupo(new Grupo(1, null));
             clase2.setModalidadAsignada(Modalidad.VIRTUAL);
-            clase2.setBloqueada(false);
             clase2.setCreadoPor(coordinadorSis);
+            clase2.registrarEdicion(coordinadorSis);
             clase2.getCarreras().add(sis);
 
             SesionClase s3 = new SesionClase();
@@ -260,13 +290,13 @@ public class DataSeeder implements CommandLineRunner {
 
             // 3. Clase Específica (Solo Industrial) que ocurre al MISMO TIEMPO que la clase2, pero con otro docente (Colisión de horas para el alumno pero no para el docente)
             ClaseProgramada clase3 = new ClaseProgramada();
-            clase3.setHorarioVersion(version);
+            clase3.setHorarioVersion(versionInd);
             clase3.setDocente(docente1);
             clase3.setMateria(dis);
-            clase3.setNumeroGrupo(1);
+            clase3.setGrupo(new Grupo(1, null));
             clase3.setModalidadAsignada(Modalidad.PRESENCIAL);
-            clase3.setBloqueada(false);
             clase3.setCreadoPor(coordinadorInd);
+            clase3.registrarEdicion(coordinadorInd);
             clase3.getCarreras().add(ind);
 
             SesionClase s4 = new SesionClase();
@@ -285,13 +315,13 @@ public class DataSeeder implements CommandLineRunner {
 
             // 4. Otra clase compartida para ver múltiples compartidas
             ClaseProgramada clase4 = new ClaseProgramada();
-            clase4.setHorarioVersion(version);
+            clase4.setHorarioVersion(versionInd);
             clase4.setDocente(docente2);
             clase4.setMateria(fis);
-            clase4.setNumeroGrupo(1);
+            clase4.setGrupo(new Grupo(1, null));
             clase4.setModalidadAsignada(Modalidad.PRESENCIAL);
-            clase4.setBloqueada(false);
             clase4.setCreadoPor(coordinadorInd);
+            clase4.registrarEdicion(coordinadorInd);
             clase4.getCarreras().add(ind);
             clase4.getCarreras().add(sis);
 
@@ -311,6 +341,27 @@ public class DataSeeder implements CommandLineRunner {
             
             System.out.println("=== CLASES PROGRAMADAS DE PRUEBA CREADAS ===");
         }
+    }
+
+    private static Salon salon(String codigo, String edificio, int capacidad, TipoSalon tipo) {
+        Salon salon = new Salon();
+        salon.setCodigo(codigo);
+        salon.setEdificio(edificio);
+        salon.setCapacidad(capacidad);
+        salon.setTipo(tipo);
+        return salon;
+    }
+
+    private static HorarioVersion versionInicial(Usuario creador, PeriodoAcademico periodo, Carrera carrera) {
+        HorarioVersion version = new HorarioVersion();
+        version.setUsuario(creador);
+        version.setModificadoPor(creador);
+        version.setPeriodoAcademico(periodo);
+        version.setCarrera(carrera);
+        version.setNumeroVersion(1);
+        version.setEstado(EstadoVersion.BORRADOR);
+        version.setObservaciones("Versión inicial autogenerada");
+        return version;
     }
 
     /**

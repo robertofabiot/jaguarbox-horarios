@@ -1,38 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { X, Check, Book, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { X, Check, Trash2 } from 'lucide-react';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
 
-export default function ModalCarrera({ isOpen, onClose, initialData, onSave, onDelete }) {
-  const [formData, setFormData] = useState({
-    nombre: '',
-    codigo: '',
-    semestre: 1,});
-  const [initialFormData, setInitialFormData] = useState(null);
+export default function ModalCarrera({ isOpen, ...props }) {
+  return isOpen ? <FormularioCarrera {...props} /> : null;
+}
+
+function FormularioCarrera({ onClose, initialData, onSave, onDelete }) {
+  const [initialFormData] = useState(() => ({
+    nombre: initialData?.nombre || '',
+    codigo: initialData?.codigo || '',
+    semestre: initialData?.semestre || 1,
+  }));
+  const [formData, setFormData] = useState(initialFormData);
   const [showConfirm, setShowConfirm] = useState(false);
-
-  useEffect(() => {
-    if (initialData && isOpen) {
-      setFormData({
-        nombre: initialData.nombre || '',
-        codigo: initialData.codigo || '',
-        semestre: initialData.semestre || 1,});
-      setInitialFormData({
-        nombre: initialData.nombre || '',
-        codigo: initialData.codigo || '',
-        semestre: initialData.semestre || 1,});
-    } else if (isOpen) {
-      setFormData({
-        nombre: '',
-        codigo: '',
-        semestre: 1,});
-      setInitialFormData({
-        nombre: '',
-        codigo: '',
-        semestre: 1,});
-    }
-  }, [initialData, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleSave = () => {
     if (onSave) {

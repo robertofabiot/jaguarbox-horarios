@@ -1,117 +1,91 @@
-import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../api';
+import { useState, useEffect } from 'react';
 import { X, Plus, Clock, Calendar, Check, AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
+import { textoUltimaEdicion } from '../schedule';
 import ModalConfirmacionGuardar from './ModalConfirmacionGuardar';
+import { useEnums } from '../enums';
 
-export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSeleccionada, materias, versionId, currentVersion, carreraId, carreras, onSave, onDelete, onVersionCloned }) {
-  const [formData, setFormData] = useState({
-    materiaId: '',
-    docenteId: '',
-    grupo: 1,
-    modalidad: 'Presencial',
-    fija: false,
-    sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-  });
+function initialClassForm(initialData, clase, carreraId, opciones) {
+  const adicionales = (clase?.carrerasIds ?? []).filter(id => id !== carreraId);
+  const [dia = opciones('diasSemana')[0]?.valor, horaInicio = '08:00'] = initialData?.initialCell?.split('-') ?? [];
+  const [hour, minutes] = horaInicio.split(':').map(Number);
+  const stop = Math.min(23 * 60 + 30, (hour + 2) * 60 + minutes);
+  const horaFin = `${String(Math.floor(stop / 60)).padStart(2, '0')}:${String(stop % 60).padStart(2, '0')}`;
+  // Cada sesión guardada lleva su id: al editarla conserva su salón aunque cambie de día u hora.
+  const sesiones = clase?.sesiones?.length ? clase.sesiones.map(({ id, dia, horaInicio, horaFin }) => ({
+    id, dia, horaInicio, horaFin,
+  })) : [{ dia, horaInicio, horaFin }];
 
+  return {
+    form: {
+      materiaId: clase?.materia?.id ?? initialData?.materia?.id ?? '',
+      docenteId: clase?.docenteObj?.id ?? '',
+      grupo: clase?.grupo ?? 1,
+      estudiantes: clase?.estudiantes ?? '',
+      modalidad: clase?.modalidad ?? opciones('modalidades')[0]?.valor,
+      justificacionBloqueo: clase?.justificacionBloqueo ?? '',
+      sesiones,
+    },
+    compartida: adicionales.length > 0,
+    adicionales,
+  };
+}
+
+export default function ModalNuevaClase({ isOpen, ...props }) {
+  return isOpen ? <FormularioClase {...props} /> : null;
+}
+
+function FormularioClase({ onClose, initialData, claseSeleccionada, materias, versionId, periodoId, carreraId, carreras, onSave, onDelete, onVersionLocked }) {
+  const { opciones, etiqueta } = useEnums();
+  const [initialState] = useState(() => initialClassForm(initialData, claseSeleccionada, carreraId, opciones));
+  const [formData, setFormData] = useState(initialState.form);
+  const [esCompartida, setEsCompartida] = useState(initialState.compartida);
+  const [carrerasAdicionales, setCarrerasAdicionales] = useState(initialState.adicionales);
   const [docentes, setDocentes] = useState([]);
-  const [grupos, setGrupos] = useState([]);
+  const [bloqueos, setBloqueos] = useState({ docenteId: '', lista: [] });
   const [loadingCatalogos, setLoadingCatalogos] = useState(true);
-  
-  const [esCompartida, setEsCompartida] = useState(false);
-  const [carrerasAdicionales, setCarrerasAdicionales] = useState([]);
-  
   const [errores, setErrores] = useState([]);
   const [advertencias, setAdvertencias] = useState([]);
   const [esperandoConfirmacion, setEsperandoConfirmacion] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setLoadingCatalogos(true);
-      Promise.all([
-        fetch('http://localhost:8080/api/docentes/activos').then(res => res.json()).catch(() => []),
-        fetch('http://localhost:8080/api/grupos').then(res => res.json()).catch(() => [])
-      ])
-      .then(([docentesData, gruposData]) => {
-        setDocentes(docentesData || []);
-        setGrupos(gruposData || []);
-      })
-      .finally(() => {
-        setLoadingCatalogos(false);
-      });
-    }
-  }, [isOpen]);
-
-  const [initialState, setInitialState] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      let newForm = null;
-      let newEsCompartida = false;
-      let newCarrerasAdicionales = [];
+    const controller = new AbortController();
+    apiRequest(periodoId ? `/api/docentes/activos?periodoId=${periodoId}` : '/api/docentes/activos', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(data => { if (!controller.signal.aborted) setDocentes(data); })
+      .catch(() => { if (!controller.signal.aborted) setDocentes([]); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingCatalogos(false); });
+    return () => controller.abort();
+  }, [periodoId]);
 
-      if (claseSeleccionada) {
-        newForm = {
-          materiaId: claseSeleccionada.materia?.id || '',
-          docenteId: claseSeleccionada.docenteObj?.id || '',
-          grupo: claseSeleccionada.grupo || 1,
-          modalidad: claseSeleccionada.modalidad || 'Presencial',
-          fija: claseSeleccionada.fija || false,
-          sesiones: claseSeleccionada.sesiones?.length > 0 
-            ? claseSeleccionada.sesiones.map(s => ({ dia: s.dia, horaInicio: s.horaInicio, horaFin: s.horaFin }))
-            : [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-        };
-        const cIds = claseSeleccionada.carrerasIds || [];
-        const adicionales = cIds.filter(id => id !== carreraId);
-        newEsCompartida = adicionales.length > 0;
-        newCarrerasAdicionales = adicionales;
-      } else if (initialData) {
-        let day = 'Lunes';
-        let hour = '08:00';
-        
-        if (initialData.initialCell) {
-          const parts = initialData.initialCell.split('-');
-          if (parts.length === 2) {
-            day = parts[0];
-            hour = parts[1];
-          }
-        }
+  // El docente de la clase que se edita puede haber salido del semestre: se muestra igual, marcado.
+  const docenteDeLaClase = claseSeleccionada?.docenteObj;
+  const docenteFueraDelSemestre = !loadingCatalogos && docenteDeLaClase && !docentes.some(d => d.id === docenteDeLaClase.id)
+    ? docenteDeLaClase
+    : null;
 
-        const [h, m] = hour.split(':').map(Number);
-        const endH = Math.min(22, h + 2).toString().padStart(2, '0');
-        const endM = m.toString().padStart(2, '0');
-
-        newForm = {
-          materiaId: initialData.materia?.id || '',
-          docenteId: '',
-          grupo: 1,
-          modalidad: 'Presencial',
-          fija: false,
-          sesiones: [{ dia: day, horaInicio: hour, horaFin: `${endH}:${endM}` }]
-        };
-      } else {
-        newForm = {
-          materiaId: '',
-          docenteId: '',
-          grupo: 1,
-          modalidad: 'Presencial',
-          fija: false,
-          sesiones: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
-        };
-      }
-
-      setFormData(newForm);
-      setEsCompartida(newEsCompartida);
-      setCarrerasAdicionales(newCarrerasAdicionales);
-      setInitialState({ form: newForm, compartida: newEsCompartida, adicionales: newCarrerasAdicionales });
-    }
-  }, [initialData, claseSeleccionada, isOpen, carreraId]);
-
-  if (!isOpen) return null;
+  // Los bloqueos del docente elegido, para armar la clase fuera de ellos.
+  useEffect(() => {
+    if (!formData.docenteId) return;
+    const controller = new AbortController();
+    apiRequest(`/api/bloqueos-docente-externo?docenteId=${formData.docenteId}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(lista => { if (!controller.signal.aborted) setBloqueos({ docenteId: formData.docenteId, lista }); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [formData.docenteId]);
+  const bloqueosDelDocente = bloqueos.docenteId === formData.docenteId ? bloqueos.lista : [];
+  // Una sesión en un horario bloqueado del docente es una excepción: se permite con justificación.
+  const chocaConBloqueo = formData.sesiones.some(sesion => bloqueosDelDocente.some(bloqueo =>
+    bloqueo.diaSemana === sesion.dia
+      && sesion.horaInicio < bloqueo.horaFin.slice(0, 5)
+      && sesion.horaFin > bloqueo.horaInicio.slice(0, 5)));
 
   const handleAddSession = () => {
     setFormData({
       ...formData,
-      sesiones: [...formData.sesiones, { dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+      sesiones: [...formData.sesiones, { dia: opciones('diasSemana')[0].valor, horaInicio: '08:00', horaFin: '10:00' }]
     });
   };
 
@@ -146,13 +120,23 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
       materiaId: formData.materiaId,
       docenteId: formData.docenteId,
       numeroGrupo: Number(formData.grupo) || 1,
-      modalidadAsignada: formData.modalidad.toUpperCase().replace('Í', 'I'),
-      bloqueada: formData.fija,
+      cantidadEstudiantes: formData.estudiantes === '' ? null : Number(formData.estudiantes),
+      modalidadAsignada: formData.modalidad,
+      justificacionBloqueo: formData.justificacionBloqueo.trim() || null,
       sesiones: formData.sesiones.map(s => ({
-        diaSemana: s.dia.toUpperCase().replace('É', 'E').replace('Á', 'A'),
+        id: s.id ?? null,
+        diaSemana: s.dia,
         horaInicio: s.horaInicio,
         horaFin: s.horaFin
       }))
+    };
+
+    // Si la versión dejó de ser un borrador con el formulario abierto (por ejemplo, otro
+    // coordinador la cerró), mostrar el motivo y avisar para que la cuadrícula se bloquee.
+    const mostrarErrores = mensajes => {
+      const bloqueantes = mensajes.filter(m => m.severidad === 'ERROR');
+      setErrores(bloqueantes);
+      if (bloqueantes.some(m => m.codigo === 'VERSION_NO_EDITABLE')) onVersionLocked?.();
     };
 
     try {
@@ -161,11 +145,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         setAdvertencias([]);
         
         const urlValidar = claseSeleccionada 
-          ? `http://localhost:8080/api/clases-programadas/${claseSeleccionada.id}/validar`
-          : 'http://localhost:8080/api/clases-programadas/validar';
+          ? `/api/clases-programadas/${claseSeleccionada.id}/validar`
+          : '/api/clases-programadas/validar';
         const methodValidar = claseSeleccionada ? 'PUT' : 'POST';
 
-        const resValidar = await fetch(urlValidar, {
+        const resValidar = await apiRequest(urlValidar, {
           method: methodValidar,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -174,7 +158,7 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         if (resValidar.ok) {
           const resultado = await resValidar.json();
           if (!resultado.valido) {
-            setErrores(resultado.mensajes.filter(m => m.severidad === 'ERROR'));
+            mostrarErrores(resultado.mensajes);
             setEsperandoConfirmacion(false);
             return;
           } else if (resultado.mensajes && resultado.mensajes.length > 0) {
@@ -184,8 +168,11 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
           }
         } else {
           const errorData = await resValidar.json().catch(()=>null);
-          if (errorData && errorData.mensajes) {
-            setErrores(errorData.mensajes.filter(m => m.severidad === 'ERROR'));
+          if (Array.isArray(errorData)) {
+            mostrarErrores(errorData);
+            return;
+          } else if (errorData && errorData.mensajes) {
+            mostrarErrores(errorData.mensajes);
             return;
           } else if (errorData && errorData.detalles) {
             setErrores(errorData.detalles.map(d => ({ mensaje: d })));
@@ -195,39 +182,16 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         }
       }
 
-      let targetClassId = claseSeleccionada ? claseSeleccionada.id : null;
-      let targetVersionId = versionId;
-
-      if (claseSeleccionada && claseSeleccionada.estado === 'APROBADO') {
-         if (!window.confirm("Esta clase está aprobada. Se creará una nueva versión del horario automáticamente para guardar esta modificación.\n\n¿Desea continuar?")) {
-             return;
-         }
-         
-         const obs = `Duplicada desde versión ${currentVersion?.numeroVersion || ''}. Creado para modificar clase ${selectedMateria.nombre}.`;
-         const resClone = await fetch(`http://localhost:8080/api/horario-versiones/${versionId}/duplicar?observaciones=${encodeURIComponent(obs)}`, { method: 'POST' });
-         if (!resClone.ok) return alert("Error al crear nueva versión.");
-         const nuevaVersion = await resClone.json();
-         
-         targetVersionId = nuevaVersion.id;
-         payload.horarioVersionId = targetVersionId;
-         
-         const resClases = await fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${targetVersionId}&carreraId=${carreraId}`);
-         const clasesNuevas = await resClases.json();
-         const clonedClass = clasesNuevas.find(c => c.materia.id === formData.materiaId && c.numeroGrupo === formData.grupo);
-         
-         if (clonedClass) {
-             targetClassId = clonedClass.id;
-         } else {
-             return alert("Error al encontrar la clase en la nueva versión.");
-         }
-      }
+      // Las clases solo se cambian en una versión en borrador: el backend lo exige y la
+      // cuadrícula no deja abrir este formulario en otra versión.
+      const targetClassId = claseSeleccionada ? claseSeleccionada.id : null;
 
       const urlGuardar = targetClassId 
-        ? `http://localhost:8080/api/clases-programadas/${targetClassId}`
-        : 'http://localhost:8080/api/clases-programadas';
+        ? `/api/clases-programadas/${targetClassId}`
+        : '/api/clases-programadas';
       const methodGuardar = targetClassId ? 'PUT' : 'POST';
 
-      const resGuardar = await fetch(urlGuardar, {
+      const resGuardar = await apiRequest(urlGuardar, {
         method: methodGuardar,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -237,23 +201,20 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
         setErrores([]);
         setAdvertencias([]);
         setEsperandoConfirmacion(false);
-        
-        if (targetVersionId !== versionId && onVersionCloned) {
-            onVersionCloned(targetVersionId);
-        }
-        
-        onSave(targetVersionId);
+        onSave();
       } else {
         const errorData = await resGuardar.json().catch(()=>null);
-        if (errorData && errorData.detalles) {
+        if (Array.isArray(errorData)) {
+          mostrarErrores(errorData);
+          setEsperandoConfirmacion(false);
+        } else if (errorData && errorData.detalles) {
           alert("Error al guardar:\n" + errorData.detalles.join("\n"));
         } else {
           alert("Error al guardar: " + resGuardar.status + (errorData ? JSON.stringify(errorData) : ''));
         }
       }
     } catch (error) {
-      console.error(error);
-      alert("Error de red");
+      if (error.name !== 'AbortError') alert("Error de red");
     }
   };
 
@@ -279,7 +240,9 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
             <h2 className="text-xl font-bold text-slate-800">
               {claseSeleccionada ? 'Editar Clase' : 'Nueva Clase'}
             </h2>
-            <p className="text-xs text-slate-500 mt-1">Configura los detalles de la asignación académica</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {textoUltimaEdicion(claseSeleccionada) || 'Configura los detalles de la asignación académica'}
+            </p>
           </div>
           <button onClick={handleClose} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
             <X className="w-5 h-5" />
@@ -318,10 +281,27 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
                 >
                   <option value="">Seleccione docente...</option>
+                {docenteFueraDelSemestre && (
+                  <option value={docenteFueraDelSemestre.id}>
+                    {docenteFueraDelSemestre.nombres} {docenteFueraDelSemestre.apellidos} (no disponible)
+                  </option>
+                )}
                 {(docentes || []).map(d => (
                   <option key={d.id} value={d.id}>{d.nombres} {d.apellidos}</option>
                 ))}
               </select>
+              {docenteFueraDelSemestre && formData.docenteId === docenteFueraDelSemestre.id && (
+                <p className="mt-1.5 text-xs text-rose-600">
+                  Este docente no está disponible en el período. Elige otro para poder guardar.
+                </p>
+              )}
+              {formData.docenteId && bloqueosDelDocente.length > 0 && (
+                <p className="mt-1.5 text-xs text-slate-500">
+                  No disponible: {bloqueosDelDocente
+                    .map(b => `${etiqueta('diasSemana', b.diaSemana)} ${b.horaInicio.slice(0, 5)}–${b.horaFin.slice(0, 5)}`)
+                    .join(' · ')}
+                </p>
+              )}
               </div>
 
               <div className="col-span-2 sm:col-span-1">
@@ -337,18 +317,32 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
                 />
               </div>
 
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center">
+                  Estudiantes
+                </label>
+                <input 
+                  type="number"
+                  min="0"
+                  placeholder="Opcional"
+                  value={formData.estudiantes}
+                  onChange={e => setFormData({...formData, estudiantes: e.target.value})}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition-all hover:border-slate-300"
+                />
+              </div>
+
             <div className="col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Modalidad</label>
               <div className="grid grid-cols-3 gap-3">
-                {['Presencial', 'Virtual', 'Híbrida'].map(mod => (
+                {opciones('modalidades').map(mod => (
                   <button
-                    key={mod}
+                    key={mod.valor}
                     type="button"
-                    onClick={() => setFormData({...formData, modalidad: mod})}
-                    className={`py-2 px-3 text-sm font-medium rounded-lg border transition-all flex justify-center items-center ${formData.modalidad === mod ? 'bg-teal-50 border-teal-500 text-teal-700 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}
+                    onClick={() => setFormData({...formData, modalidad: mod.valor})}
+                    className={`py-2 px-3 text-sm font-medium rounded-lg border transition-all flex justify-center items-center ${formData.modalidad === mod.valor ? 'bg-teal-50 border-teal-500 text-teal-700 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}
                   >
-                    {formData.modalidad === mod && <Check className="w-3.5 h-3.5 mr-1.5" />}
-                    {mod}
+                    {formData.modalidad === mod.valor && <Check className="w-3.5 h-3.5 mr-1.5" />}
+                    {mod.etiqueta}
                   </button>
                 ))}
               </div>
@@ -385,8 +379,8 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
                     }}
                     className="flex-1 min-w-[120px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                   >
-                    {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'].map(d => (
-                      <option key={d} value={d}>{d}</option>
+                    {opciones('diasSemana').map(d => (
+                      <option key={d.valor} value={d.valor}>{d.etiqueta}</option>
                     ))}
                   </select>
                   
@@ -432,26 +426,25 @@ export default function ModalNuevaClase({ isOpen, onClose, initialData, claseSel
             </button>
           </div>
 
-          <div className="pt-4 pb-2">
-             <label className="flex items-start space-x-3 cursor-pointer group bg-slate-50/50 p-4 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors">
-               <div className="relative flex items-center justify-center mt-0.5">
-                 <input 
-                   type="checkbox" 
-                   checked={formData.fija}
-                   onChange={e => setFormData({...formData, fija: e.target.checked})}
-                   className="peer appearance-none w-5 h-5 border-2 border-slate-300 rounded bg-white checked:bg-slate-700 checked:border-slate-700 transition-colors cursor-pointer focus:ring-2 focus:ring-slate-400 focus:ring-offset-1" 
-                 />
-                 <Check className="absolute w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity" strokeWidth={3} />
-               </div>
-               <div className="flex-1">
-                 <span className="text-sm font-bold text-slate-800 group-hover:text-slate-900 transition-colors">Clase fija (compartida)</span>
-                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                   Marcar si la clase tiene inamovilidad logística (ej. laboratorios de facultad o clases transversales). Se mostrará en gris oscuro.
-                 </p>
-               </div>
-               <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 ml-2" />
-             </label>
+          {chocaConBloqueo && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <label htmlFor="justificacion-bloqueo" className="block text-sm font-semibold text-amber-900">
+                Justificación de la excepción
+              </label>
+              <p className="mt-1 text-xs text-amber-800">
+                El docente tiene bloqueado este horario. Para asignarlo igual, explica por qué; por ejemplo, que el docente lo aceptó.
+              </p>
+              <textarea
+                id="justificacion-bloqueo"
+                rows={2}
+                maxLength={255}
+                value={formData.justificacionBloqueo}
+                onChange={e => setFormData({ ...formData, justificacionBloqueo: e.target.value })}
+                className="mt-2 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              />
             </div>
+          )}
+
             
             <div className="pt-6 border-t border-slate-100 mt-6">
               <div className="flex justify-between items-start mb-4">

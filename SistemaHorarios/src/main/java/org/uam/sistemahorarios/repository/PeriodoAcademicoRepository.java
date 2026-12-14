@@ -9,4 +9,5 @@ import org.uam.sistemahorarios.entity.PeriodoAcademico;
 public interface PeriodoAcademicoRepository extends JpaRepository<PeriodoAcademico, UUID> {
     List<PeriodoAcademico> findAllByOrderByFechaInicioDesc();
     Optional<PeriodoAcademico> findFirstByOrderByFechaInicioDesc();
+    boolean existsByAnioAndSemestre(Integer anio, Integer semestre);
 }

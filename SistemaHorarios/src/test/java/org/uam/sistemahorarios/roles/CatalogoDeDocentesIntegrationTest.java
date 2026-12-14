@@ -33,12 +33,12 @@ class CatalogoDeDocentesIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"D" + System.nanoTime() % 1_000_000_000L + "\",\"nombre\":\"Procesos\","
                                 + "\"horasSemanales\":2,\"horasTotales\":32,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
+                                + "\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.id");
         mockMvc.perform(con(post("/api/clases-programadas"), coordinadorInd)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"horarioVersionId\":\"" + idVersionInicial() + "\",\"materiaId\":\"" + materia + "\","
+                        .content("{\"horarioVersionId\":\"" + idVersionInicial("IND", 1) + "\",\"materiaId\":\"" + materia + "\","
                                 + "\"docenteId\":\"" + deIndustrial + "\",\"carreraIds\":[\"" + idCarrera("IND", 1) + "\"],"
                                 + "\"numeroGrupo\":1,\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\"SABADO\","
                                 + "\"horaInicio\":\"13:00\",\"horaFin\":\"15:00\"}]}"))

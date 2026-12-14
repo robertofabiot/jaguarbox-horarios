@@ -12,6 +12,7 @@ import org.uam.sistemahorarios.enums.EstadoVersion;
 public record HorarioVersionRequest(
         String usuarioId,
         @NotBlank String periodoAcademicoId,
+        String carreraId,
         @Min(1) Integer numeroVersion,
         EstadoVersion estado,
         @Size(max = 255) String observaciones

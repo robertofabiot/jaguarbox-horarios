@@ -1,6 +1,7 @@
 package org.uam.sistemahorarios.roles;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,7 +34,7 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"M" + System.nanoTime() % 1_000_000_000L + "\",\"nombre\":\"Materia de prueba\","
                                 + "\"horasSemanales\":4,\"horasTotales\":64,\"modalidadTentativa\":\"PRESENCIAL\","
-                                + "\"esIntocable\":false,\"nivelAcademico\":1}"))
+                                + "\"nivelAcademico\":1}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         materiaId = JsonPath.read(materia, "$.id");
@@ -44,6 +45,18 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
         crearClase(coordinadorSis, sis)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.creadoPor.codigoCarrera").value("SIS"));
+    }
+
+    @Test
+    void laClaseYLaMateriaYaNoTraenLosCamposQuitados() throws Exception {
+        String id = idDe(crearClase(coordinadorSis, sis));
+
+        mockMvc.perform(con(get("/api/clases-programadas/" + id), coordinadorSis))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bloqueada").doesNotExist());
+        mockMvc.perform(con(get("/api/materias/" + materiaId), coordinadorSis))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esIntocable").doesNotExist());
     }
 
     @Test
@@ -60,19 +73,34 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
     }
 
     @Test
-    void unaClaseCompartidaSoloLaEditaQuienLaCreo() throws Exception {
+    void unaClaseCompartidaLaEditanLosCoordinadoresDeSuCarreraDuena() throws Exception {
         int grupo = GRUPO.incrementAndGet();
         String id = idDe(crearClase(coordinadorSis, grupo, sis, ind));
 
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorInd)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(clase(grupo, "MARTES", ind, sis)))
-                .andExpect(status().isForbidden());
+                        .content(clase(grupo, "MARTES", sis, ind)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detalles[0]").value(
+                        "Esta clase es del horario de Ingeniería en Sistemas (semestre 1): solo su coordinador puede modificarla."));
+        // Otro coordinador de Sistemas, que no la creó, también la edita y la borra.
+        String asistente = sesionCoordinador("SIS");
+        String editada = mockMvc.perform(con(put("/api/clases-programadas/" + id), asistente)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clase(grupo, "MIERCOLES", sis, ind)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fechaModificacion").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        // Se guarda el último que la editó, sin perder quién la creó.
+        String creador = JsonPath.read(editada, "$.creadoPor.id");
+        String editor = JsonPath.read(editada, "$.modificadoPor.id");
+        org.junit.jupiter.api.Assertions.assertNotEquals(creador, editor);
         mockMvc.perform(con(put("/api/clases-programadas/" + id), coordinadorSis)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(clase(grupo, "MARTES", sis, ind)))
-                .andExpect(status().isOk());
-        mockMvc.perform(con(delete("/api/clases-programadas/" + id), coordinadorSis))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modificadoPor.id").value(creador));
+        mockMvc.perform(con(delete("/api/clases-programadas/" + id), asistente))
                 .andExpect(status().isNoContent());
     }
 
@@ -86,8 +114,10 @@ class EdicionDeClasesIntegrationTest extends PruebaConSesion {
                 .content(clase(grupo, "SABADO", carreras)));
     }
 
+    /** La clase va en la versión de la primera carrera, que es su dueña. */
     private String clase(int grupo, String dia, String... carreras) throws Exception {
-        return "{\"horarioVersionId\":\"" + idVersionInicial() + "\",\"materiaId\":\"" + materiaId + "\","
+        String version = idVersionInicial(carreras[0].equals(ind) ? "IND" : "SIS", 1);
+        return "{\"horarioVersionId\":\"" + version + "\",\"materiaId\":\"" + materiaId + "\","
                 + "\"carreraIds\":[\"" + String.join("\",\"", carreras) + "\"],\"numeroGrupo\":" + grupo + ","
                 + "\"modalidadAsignada\":\"PRESENCIAL\",\"sesiones\":[{\"diaSemana\":\"" + dia + "\","
                 + "\"horaInicio\":\"08:00\",\"horaFin\":\"10:00\"}]}";

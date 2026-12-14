@@ -7,4 +7,6 @@ import org.uam.sistemahorarios.entity.Exportacion;
 
 public interface ExportacionRepository extends JpaRepository<Exportacion, UUID> {
     List<Exportacion> findByHorarioVersionIdOrderByFechaCreacionDesc(UUID horarioVersionId);
+
+    boolean existsByHorarioVersionId(UUID horarioVersionId);
 }

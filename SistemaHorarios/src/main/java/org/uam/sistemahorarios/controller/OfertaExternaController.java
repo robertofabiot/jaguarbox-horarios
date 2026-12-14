@@ -14,33 +14,28 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.uam.sistemahorarios.dto.AsignacionAulaRequest;
-import org.uam.sistemahorarios.entity.AsignacionAula;
-import org.uam.sistemahorarios.service.AsignacionAulaService;
+import org.uam.sistemahorarios.dto.OfertaExternaRequest;
+import org.uam.sistemahorarios.entity.OfertaExterna;
+import org.uam.sistemahorarios.service.OfertaExternaService;
 
 @RestController
-@RequestMapping("/api/asignaciones-aula")
+@RequestMapping("/api/ofertas-externas")
 @RequiredArgsConstructor
-public class AsignacionAulaController {
-    private final AsignacionAulaService service;
+public class OfertaExternaController {
+    private final OfertaExternaService service;
 
     @GetMapping
-    public List<AsignacionAula> listar(@RequestParam(required = false) UUID sesionClaseId) {
-        return service.listar(sesionClaseId);
-    }
-
-    @GetMapping("/{id}")
-    public AsignacionAula obtener(@PathVariable UUID id) {
-        return service.obtener(id);
+    public List<OfertaExterna> listar(@RequestParam UUID periodoId, @RequestParam UUID carreraId) {
+        return service.listar(periodoId, carreraId);
     }
 
     @PostMapping
-    public AsignacionAula crear(@Valid @RequestBody AsignacionAulaRequest request) {
+    public OfertaExterna crear(@Valid @RequestBody OfertaExternaRequest request) {
         return service.crear(request);
     }
 
     @PutMapping("/{id}")
-    public AsignacionAula actualizar(@PathVariable UUID id, @Valid @RequestBody AsignacionAulaRequest request) {
+    public OfertaExterna actualizar(@PathVariable UUID id, @Valid @RequestBody OfertaExternaRequest request) {
         return service.actualizar(id, request);
     }
 

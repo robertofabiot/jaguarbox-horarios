@@ -1,107 +1,93 @@
-import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../api';
+import { useState, useEffect } from 'react';
 import { X, Download, AlertTriangle } from 'lucide-react';
 
-export default function ModalExportacion({ isOpen, onClose, versionId, carreras, onExportSuccess }) {
-  const [selectedCarreraId, setSelectedCarreraId] = useState('');
-  const [errores, setErrores] = useState([]);
-  const [loading, setLoading] = useState(false);
+const ERROR_DE_CONSULTA = { codigo: 'CONSULTA', mensaje: 'No se pudo validar el horario. Intenta de nuevo.' };
 
+function soloErrores(mensajes) {
+  return (mensajes ?? []).filter(mensaje => mensaje.severidad === 'ERROR');
+}
+
+export default function ModalExportacion({ isOpen, onClose, version, onExportSuccess, onCloseVersion }) {
+  const versionId = version?.id;
+  const [validation, setValidation] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+  const [closing, setClosing] = useState(false);
+  // El estado entra en la clave: al cerrar la versión desde aquí, se vuelve a validar.
+  const validationKey = isOpen && versionId ? `${versionId}/${version.estado}` : null;
+  const loading = Boolean(validationKey && validation?.key !== validationKey);
+  const errores = loading ? [] : validation?.errors ?? [];
+  // Avisos que no bloquean, como las excepciones justificadas a los horarios bloqueados.
+  const advertencias = loading ? [] : validation?.warnings ?? [];
+
+  // Las reglas las aplica el backend: el mismo validador bloquea la descarga con un 409.
   useEffect(() => {
-    if (carreras && carreras.length > 0 && !selectedCarreraId) {
-      setSelectedCarreraId(carreras[0].id);
-    }
-  }, [carreras, selectedCarreraId]);
-
-  useEffect(() => {
-    const checkInconsistencias = async () => {
-      if (!isOpen || !versionId || !selectedCarreraId) return;
-      setLoading(true);
-      try {
-        const [res, configRes] = await Promise.all([
-          fetch(`http://localhost:8080/api/clases-programadas?horarioVersionId=${versionId}&carreraId=${selectedCarreraId}`),
-          fetch('http://localhost:8080/api/configuracion')
-        ]);
-        
-        if (res.ok && configRes.ok) {
-          const clases = await res.json();
-          const config = await configRes.json();
-          let nuevosErrores = [];
-          
-          if (!config.periodoAcademico?.trim() || !config.fechaInicio?.trim() || !config.fechaFin?.trim()) {
-            nuevosErrores.push({
-              id: 'config_faltante',
-              materia: 'Ajustes del Sistema (Configuración)',
-              detalle: 'Faltan opciones de exportación. Ve al panel de Configuración (⚙️) y completa el Periodo Académico y las Fechas.'
-            });
-          }
-          
-          const sinDocente = clases.filter(c => !c.docente);
-          if (sinDocente.length > 0) {
-            nuevosErrores.push(...sinDocente.map(c => ({
-              id: c.id + '_docente',
-              materia: c.materia.nombre,
-              detalle: `Grupo ${c.numeroGrupo} no tiene docente asignado.`
-            })));
-          }
-
-          const grupos = {};
-          clases.forEach(c => {
-            const key = `${c.materia.id}-${c.numeroGrupo}`;
-            if (!grupos[key]) {
-              grupos[key] = {
-                materiaNombre: c.materia.nombre,
-                numeroGrupo: c.numeroGrupo,
-                horasRequeridas: c.materia.horasSemanales,
-                minutosProgramados: 0
-              };
-            }
-            c.sesiones.forEach(s => {
-              const parseTime = (timeStr) => {
-                const [h, m] = timeStr.split(':').map(Number);
-                return h * 60 + m;
-              };
-              grupos[key].minutosProgramados += parseTime(s.horaFin) - parseTime(s.horaInicio);
-            });
-          });
-
-          for (const key in grupos) {
-            const g = grupos[key];
-            const horasProgramadas = g.minutosProgramados / 60;
-            if (horasProgramadas < g.horasRequeridas) {
-              nuevosErrores.push({
-                id: key + '_horas',
-                materia: g.materiaNombre,
-                detalle: `Grupo ${g.numeroGrupo} tiene faltante de horas (Requeridas: ${g.horasRequeridas}, Programadas: ${horasProgramadas}).`
-              });
-            }
-          }
-
-          setErrores(nuevosErrores);
-        }
-      } catch (e) {
-        console.error("Error validando clases para exportación:", e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    checkInconsistencias();
-  }, [isOpen, versionId, selectedCarreraId]);
+    if (!validationKey) return;
+    const controller = new AbortController();
+    apiRequest(`/api/exportaciones/${versionId}/validacion`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then(resultado => {
+        if (!controller.signal.aborted) setValidation({
+          key: validationKey,
+          errors: soloErrores(resultado.mensajes),
+          warnings: (resultado.mensajes ?? []).filter(mensaje => mensaje.severidad === 'ADVERTENCIA'),
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setValidation({ key: validationKey, errors: [ERROR_DE_CONSULTA] });
+      });
+    return () => controller.abort();
+  }, [validationKey, versionId]);
 
   if (!isOpen) return null;
 
-  const handleDownload = () => {
-    if (versionId && selectedCarreraId) {
-      window.location.href = `http://localhost:8080/api/exportaciones/${versionId}/archivo?carreraId=${selectedCarreraId}`;
-      
-      // Dar un par de segundos para que el backend procese la actualización de estados a ENVIADO
-      // y luego refrescamos la interfaz del frontend
-      if (onExportSuccess) {
-        setTimeout(() => {
-          onExportSuccess();
-        }, 1500);
-      }
+  // Un borrador no se exporta: hay que cerrarlo antes, y desde entonces ya no se edita.
+  const isDraft = !loading && errores.some(error => error.codigo === 'VERSION_EN_BORRADOR');
+
+  const handleCloseVersion = async () => {
+    setClosing(true);
+    try {
+      await onCloseVersion?.();
+    } finally {
+      setClosing(false);
     }
-    onClose();
+  };
+
+  const handleDownload = async () => {
+    if (!versionId || downloading) return;
+    setDownloading(true);
+    try {
+      const response = await apiRequest(`/api/exportaciones/${versionId}/archivo`);
+      if (response.status === 409) {
+        // Algo cambió desde la validación: mostrar los problemas que encontró el backend.
+        const errors = soloErrores(await response.json().catch(() => []));
+        setValidation({ key: validationKey, errors: errors.length ? errors : [ERROR_DE_CONSULTA] });
+        return;
+      }
+      if (!response.ok) {
+        if (response.status !== 401) alert(response.status === 403 ? 'No tienes permiso para exportar este horario.' : 'No se pudo descargar el horario.');
+        return;
+      }
+
+      const file = await response.blob();
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Horario-${versionId}.xlsx`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      onClose();
+      await onExportSuccess?.();
+    } catch (error) {
+      if (error.name !== 'AbortError') alert('Error de red al descargar el horario.');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -119,6 +105,9 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
             <h2 className="text-xl font-bold text-slate-800 flex items-center">
               Exportar Horario a Excel (Sala Docente)
             </h2>
+            {version?.carrera && (
+              <p className="mt-1 text-sm font-medium text-slate-500">{version.carrera.nombre} · semestre {version.carrera.semestre}</p>
+            )}
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 p-2 rounded-full transition-colors focus:outline-none">
             <X className="w-5 h-5" />
@@ -127,19 +116,6 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
 
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1">
-          <div className="mb-6">
-            <label className="block text-sm font-bold text-slate-700 mb-2">Selecciona la Carrera a Exportar:</label>
-            <select 
-              className="w-full bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-colors cursor-pointer"
-              value={selectedCarreraId}
-              onChange={(e) => setSelectedCarreraId(e.target.value)}
-            >
-              {carreras && carreras.map(c => (
-                <option key={c.id} value={c.id}>{c.nombre} - {c.semestre} Semestre</option>
-              ))}
-            </select>
-          </div>
-
           {loading ? (
             <div className="text-center py-4 text-slate-500">Comprobando asignaciones...</div>
           ) : errores.length > 0 ? (
@@ -155,20 +131,49 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
               </div>
 
               <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50 p-2 space-y-2">
-                {errores.map(error => (
-                  <div key={error.id} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm flex flex-col">
-                    <span className="font-bold text-slate-700 text-sm">{error.materia}</span>
-                    <span className="text-xs text-rose-600 font-medium mt-1">{error.detalle}</span>
+                {errores.map((error, index) => (
+                  <div key={`${error.codigo}-${index}`} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
+                    <span className="text-sm text-rose-700 font-medium">{error.mensaje}</span>
                   </div>
                 ))}
               </div>
-              <p className="text-sm text-slate-600 font-medium mt-6 text-center">
-                Debes corregir todas las inconsistencias antes de exportar el horario.
-              </p>
+              {isDraft ? (
+                <div className="mt-6 flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCloseVersion}
+                    disabled={closing}
+                    className="px-5 py-2.5 text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {closing ? 'Cerrando…' : `Cerrar la versión ${version.numeroVersion}`}
+                  </button>
+                  {errores.length > 1 && (
+                    <p className="text-sm text-slate-600 font-medium text-center">
+                      Corrige también las demás inconsistencias antes de exportar.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-600 font-medium mt-6 text-center">
+                  Debes corregir todas las inconsistencias antes de exportar el horario.
+                </p>
+              )}
             </>
           ) : (
-            <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 flex items-center justify-center text-teal-800">
-              <span className="font-bold">Todo listo. No se encontraron inconsistencias en la carrera seleccionada.</span>
+            <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 flex flex-col items-center justify-center text-center text-teal-800">
+              <span className="font-bold">Todo listo. No se encontraron inconsistencias en este horario.</span>
+              {version?.estado === 'EN_REVISION' && (
+                <span className="text-sm mt-1">Al descargar, la versión {version.numeroVersion} pasará a Exportada.</span>
+              )}
+            </div>
+          )}
+          {advertencias.length > 0 && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <h3 className="text-sm font-bold text-amber-800">Para revisar antes de enviar</h3>
+              <p className="mt-1 text-xs text-amber-700/90">No impiden exportar, pero Sala Docente puede preguntar por ellas.</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">
+                {advertencias.map((advertencia, index) => <li key={`${advertencia.codigo}-${index}`}>{advertencia.mensaje}</li>)}
+              </ul>
             </div>
           )}
         </div>
@@ -184,14 +189,14 @@ export default function ModalExportacion({ isOpen, onClose, versionId, carreras,
           <button 
             onClick={handleDownload}
             className={`px-6 py-2.5 text-sm font-bold text-white shadow-md rounded-xl transition-all flex items-center ${
-              (!selectedCarreraId || errores.length > 0 || loading) 
+              (!versionId || errores.length > 0 || loading || downloading)
               ? 'bg-slate-300 cursor-not-allowed shadow-none' 
               : 'bg-teal-600 hover:bg-teal-700 hover:shadow-lg transform hover:-translate-y-px'
             }`}
-            disabled={!selectedCarreraId || errores.length > 0 || loading}
+            disabled={!versionId || errores.length > 0 || loading || downloading}
           >
             <Download className="w-4 h-4 mr-2" />
-            Confirmar y Descargar
+            {downloading ? 'Descargando…' : 'Confirmar y Descargar'}
           </button>
         </div>
 

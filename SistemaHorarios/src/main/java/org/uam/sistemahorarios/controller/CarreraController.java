@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,10 +16,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Facultad;
+import org.uam.sistemahorarios.entity.PeriodoAcademico;
+import org.uam.sistemahorarios.entity.Usuario;
+import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
 import org.uam.sistemahorarios.repository.CarreraRepository;
 import org.uam.sistemahorarios.repository.FacultadRepository;
+import org.uam.sistemahorarios.repository.UsuarioRepository;
+import org.uam.sistemahorarios.dto.PlanDeBorrado;
 import org.uam.sistemahorarios.service.AccesoService;
+import org.uam.sistemahorarios.service.BorradoService;
+import org.uam.sistemahorarios.service.ConfiguracionService;
+import org.uam.sistemahorarios.service.HorarioVersionService;
+import org.uam.sistemahorarios.service.UsuarioActualService;
 
 @RestController
 @RequestMapping("/api/carreras")
@@ -27,6 +37,11 @@ public class CarreraController {
     private final CarreraRepository repository;
     private final FacultadRepository facultadRepository;
     private final AccesoService accesoService;
+    private final BorradoService borradoService;
+    private final HorarioVersionService horarioVersionService;
+    private final ConfiguracionService configuracionService;
+    private final UsuarioActualService usuarioActualService;
+    private final UsuarioRepository usuarioRepository;
 
     @GetMapping
     public List<Carrera> listar() {
@@ -39,6 +54,7 @@ public class CarreraController {
     }
 
     @PostMapping
+    @Transactional
     public Carrera crear(@Valid @RequestBody Carrera request) {
         accesoService.exigirEditarSemestresDe(request.getCodigo());
         Facultad facultad = facultad(request);
@@ -51,7 +67,11 @@ public class CarreraController {
                     .orElse(null);
         }
         request.setFacultad(facultad);
-        return repository.save(request);
+        // Crear nunca reemplaza: con el id de otra carrera, save la sobrescribiría.
+        request.setId(null);
+        Carrera guardada = repository.save(request);
+        crearSuVersionEnElPeriodoActivo(guardada);
+        return guardada;
     }
 
     @PutMapping("/{id}")
@@ -69,12 +89,29 @@ public class CarreraController {
         return repository.save(entity);
     }
 
+    /** Borra la carrera-semestre con sus clases, versiones y materias externas, todo o nada. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        Carrera entity = obtener(id);
-        accesoService.exigirEditarSemestresDe(entity.getCodigo());
-        repository.delete(entity);
+        borradoService.eliminarCarrera(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Qué se borraría con la carrera-semestre y qué lo impide: responde 200 también cuando algo lo impide. */
+    @GetMapping("/{id}/borrado")
+    public PlanDeBorrado planDeBorrado(@PathVariable UUID id) {
+        return borradoService.planCarrera(id);
+    }
+
+    /** Sin período activo, o sin nadie a cuyo nombre registrarla, la carrera queda sin versión. */
+    private void crearSuVersionEnElPeriodoActivo(Carrera carrera) {
+        PeriodoAcademico activo = configuracionService.obtenerConfiguracion().getPeriodoActivo();
+        if (activo == null) {
+            return;
+        }
+        usuarioActualService.obtener()
+                .flatMap(usuario -> usuarioRepository.findById(usuario.getId()))
+                .or(() -> usuarioRepository.findFirstByRolOrderByFechaCreacionAsc(Rol.ADMINISTRADOR))
+                .ifPresent((Usuario creador) -> horarioVersionService.crearVersionInicial(activo, carrera, creador));
     }
 
     private Facultad facultad(Carrera request) {
