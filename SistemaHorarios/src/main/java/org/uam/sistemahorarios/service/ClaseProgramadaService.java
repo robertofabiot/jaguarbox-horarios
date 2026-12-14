@@ -109,9 +109,6 @@ public class ClaseProgramadaService {
         ClaseProgramada existente = obtener(id);
         accesoService.exigirEditar(existente);
         exigirEditable(existente.getHorarioVersion());
-        if (Boolean.TRUE.equals(existente.getBloqueada()) && !Boolean.TRUE.equals(request.bloqueada())) {
-            throw new IllegalArgumentException("No se puede desbloquear una clase bloqueada desde este endpoint.");
-        }
         ClaseProgramada actualizada = construir(request);
         if (!actualizada.getHorarioVersion().getId().equals(existente.getHorarioVersion().getId())) {
             throw new IllegalArgumentException("Una clase no cambia de versión.");
@@ -128,7 +125,6 @@ public class ClaseProgramadaService {
         existente.setCarreras(actualizada.getCarreras());
         existente.setNumeroGrupo(actualizada.getNumeroGrupo());
         existente.setModalidadAsignada(actualizada.getModalidadAsignada());
-        existente.setBloqueada(actualizada.getBloqueada());
         existente.setObservaciones(actualizada.getObservaciones());
         existente.setJustificacionBloqueo(justificacionVigente(actualizada));
         existente.reemplazarSesiones(actualizada.getSesiones());
@@ -145,9 +141,6 @@ public class ClaseProgramadaService {
         ClaseProgramada clase = obtener(id);
         accesoService.exigirEditar(clase);
         exigirEditable(clase.getHorarioVersion());
-        if (Boolean.TRUE.equals(clase.getBloqueada())) {
-            throw new IllegalArgumentException("No se puede eliminar una clase bloqueada.");
-        }
         claseProgramadaRepository.delete(clase);
     }
 
@@ -212,7 +205,6 @@ public class ClaseProgramadaService {
         clase.setCarreras(new HashSet<>(listaCarreras));
         clase.setNumeroGrupo(request.numeroGrupo());
         clase.setModalidadAsignada(request.modalidadAsignada());
-        clase.setBloqueada(request.bloqueada() == null ? false : request.bloqueada());
         clase.setObservaciones(request.observaciones());
         clase.setJustificacionBloqueo(request.justificacionBloqueo() == null || request.justificacionBloqueo().isBlank()
                 ? null

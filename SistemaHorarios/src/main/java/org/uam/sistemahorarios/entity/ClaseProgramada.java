@@ -66,10 +66,6 @@ public class ClaseProgramada extends EntidadBase {
     @Column(name = "modalidad_asignada", nullable = false, length = 20)
     private Modalidad modalidadAsignada;
 
-    @NotNull
-    @Column(nullable = false)
-    private Boolean bloqueada = false;
-
     @Size(max = 255)
     @Column(length = 255)
     private String observaciones;

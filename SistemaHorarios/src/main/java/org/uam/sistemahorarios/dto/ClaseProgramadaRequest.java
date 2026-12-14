@@ -15,7 +15,6 @@ public record ClaseProgramadaRequest(
         @NotEmpty List<String> carreraIds,
         @NotNull Integer numeroGrupo,
         @NotNull Modalidad modalidadAsignada,
-        Boolean bloqueada,
         @Size(max = 255) String observaciones,
         @Size(max = 255) String justificacionBloqueo,
         @NotEmpty List<@Valid SesionClaseRequest> sesiones

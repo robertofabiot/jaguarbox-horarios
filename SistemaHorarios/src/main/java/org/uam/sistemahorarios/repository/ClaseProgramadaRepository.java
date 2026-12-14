@@ -64,14 +64,36 @@ public interface ClaseProgramadaRepository extends JpaRepository<ClaseProgramada
             + " where c.docente.id = :docenteId and c.horarioVersion.periodoAcademico.id = :periodoId")
     List<ClaseProgramada> delDocenteEnPeriodo(@Param("docenteId") UUID docenteId, @Param("periodoId") UUID periodoId);
 
+    /** Todas las clases de una materia, de cualquier carrera, versión y período. */
+    @EntityGraph(attributePaths = {
+            "sesiones",
+            "docente",
+            "materia",
+            "carreras",
+            "horarioVersion",
+            "horarioVersion.usuario",
+            "horarioVersion.periodoAcademico",
+            "horarioVersion.carrera"
+    })
+    List<ClaseProgramada> findDistinctByMateriaId(UUID materiaId);
+
+    /** Las clases que una carrera-semestre ve: las suyas y las compartidas que solo toma. */
+    @EntityGraph(attributePaths = {
+            "sesiones",
+            "docente",
+            "materia",
+            "carreras",
+            "horarioVersion",
+            "horarioVersion.usuario",
+            "horarioVersion.periodoAcademico",
+            "horarioVersion.carrera"
+    })
+    List<ClaseProgramada> findDistinctByCarrerasId(UUID carreraId);
+
     // Cuentan solo clases activas: las borradas quedan fuera por el borrado lógico.
     long countByHorarioVersionId(UUID horarioVersionId);
 
-    long countByMateriaId(UUID materiaId);
-
     long countByDocenteId(UUID docenteId);
-
-    long countByCarrerasId(UUID carreraId);
 
     @Query("select distinct d.id from ClaseProgramada c join c.docente d")
     List<UUID> idsDeDocentesConClases();

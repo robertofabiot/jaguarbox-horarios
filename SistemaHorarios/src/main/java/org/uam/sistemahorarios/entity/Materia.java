@@ -54,10 +54,6 @@ public class Materia extends EntidadBase {
     private Modalidad modalidadTentativa;
 
     @NotNull
-    @Column(name = "es_intocable", nullable = false)
-    private Boolean esIntocable = false;
-
-    @NotNull
     @Min(1)
     @Column(name = "nivel_academico", nullable = false)
     private Integer nivelAcademico;

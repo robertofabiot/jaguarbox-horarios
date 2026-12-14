@@ -16,20 +16,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.uam.sistemahorarios.entity.Carrera;
 import org.uam.sistemahorarios.entity.Facultad;
-import org.uam.sistemahorarios.entity.HorarioVersion;
 import org.uam.sistemahorarios.entity.PeriodoAcademico;
 import org.uam.sistemahorarios.entity.Usuario;
 import org.uam.sistemahorarios.enums.Rol;
 import org.uam.sistemahorarios.exception.RecursoNoEncontradoException;
-import org.uam.sistemahorarios.exception.ReglaHorarioException;
-import org.uam.sistemahorarios.dto.ValidacionMensaje;
 import org.uam.sistemahorarios.repository.CarreraRepository;
-import org.uam.sistemahorarios.repository.ClaseProgramadaRepository;
-import org.uam.sistemahorarios.repository.ExportacionRepository;
 import org.uam.sistemahorarios.repository.FacultadRepository;
-import org.uam.sistemahorarios.repository.HorarioVersionRepository;
 import org.uam.sistemahorarios.repository.UsuarioRepository;
+import org.uam.sistemahorarios.dto.PlanDeBorrado;
 import org.uam.sistemahorarios.service.AccesoService;
+import org.uam.sistemahorarios.service.BorradoService;
 import org.uam.sistemahorarios.service.ConfiguracionService;
 import org.uam.sistemahorarios.service.HorarioVersionService;
 import org.uam.sistemahorarios.service.UsuarioActualService;
@@ -40,10 +36,8 @@ import org.uam.sistemahorarios.service.UsuarioActualService;
 public class CarreraController {
     private final CarreraRepository repository;
     private final FacultadRepository facultadRepository;
-    private final ClaseProgramadaRepository claseProgramadaRepository;
     private final AccesoService accesoService;
-    private final HorarioVersionRepository horarioVersionRepository;
-    private final ExportacionRepository exportacionRepository;
+    private final BorradoService borradoService;
     private final HorarioVersionService horarioVersionService;
     private final ConfiguracionService configuracionService;
     private final UsuarioActualService usuarioActualService;
@@ -95,25 +89,17 @@ public class CarreraController {
         return repository.save(entity);
     }
 
-    /** Borra la carrera-semestre junto con sus versiones, que para entonces ya no tienen clases. */
+    /** Borra la carrera-semestre con sus clases, versiones y materias externas, todo o nada. */
     @DeleteMapping("/{id}")
-    @Transactional
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        Carrera entity = obtener(id);
-        accesoService.exigirEditarSemestresDe(entity.getCodigo());
-        long clases = claseProgramadaRepository.countByCarrerasId(id);
-        if (clases > 0) {
-            throw ReglaHorarioException.enUso("CARRERA_CON_CLASES",
-                    "El semestre " + entity.getSemestre() + " de " + entity.getNombre(), clases);
-        }
-        List<HorarioVersion> versiones = horarioVersionRepository.findByCarreraId(id);
-        if (versiones.stream().anyMatch(version -> exportacionRepository.existsByHorarioVersionId(version.getId()))) {
-            throw new ReglaHorarioException(List.of(ValidacionMensaje.error("CARRERA_CON_EXPORTACIONES",
-                    entity.descripcionCorta() + " tiene versiones exportadas y no se puede borrar.")));
-        }
-        horarioVersionRepository.deleteAll(versiones);
-        repository.delete(entity);
+        borradoService.eliminarCarrera(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Qué se borraría con la carrera-semestre y qué lo impide: responde 200 también cuando algo lo impide. */
+    @GetMapping("/{id}/borrado")
+    public PlanDeBorrado planDeBorrado(@PathVariable UUID id) {
+        return borradoService.planCarrera(id);
     }
 
     /** Sin período activo, o sin nadie a cuyo nombre registrarla, la carrera queda sin versión. */

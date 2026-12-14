@@ -79,7 +79,7 @@ class PlanDeMateriasIntegrationTest extends PruebaConSesion {
 
     private static String materia(String codigo, int nivel) {
         return "{\"codigo\":\"" + codigo + "\",\"nombre\":\"Materia " + codigo + "\",\"horasSemanales\":4,"
-                + "\"horasTotales\":64,\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,"
+                + "\"horasTotales\":64,\"modalidadTentativa\":\"PRESENCIAL\","
                 + "\"nivelAcademico\":" + nivel + "}";
     }
 }

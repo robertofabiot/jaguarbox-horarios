@@ -28,6 +28,18 @@ async function deleteOrThrow(path) {
   }
 }
 
+// Qué borraría una materia o una carrera (GET .../borrado) y qué lo impide. Si no responde bien,
+// lanza el mismo error que un borrado fallido.
+async function fetchPlanDeBorrado(path) {
+  const response = await apiRequest(path);
+  if (!response.ok) {
+    throw Object.assign(new Error('No se pudo consultar el borrado.'), { status: response.status, reasons: await reasonsFrom(response) });
+  }
+  return response.json();
+}
+
+const lineas = items => items.map(item => `- ${item}`).join('\n');
+
 // Los motivos que da el backend al rechazar algo: una lista de mensajes (409) o los
 // detalles de un ErrorResponse.
 async function reasonsFrom(response) {
@@ -309,7 +321,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
           docente: c.docente ? `${c.docente.nombres} ${c.docente.apellidos}` : 'Por asignar',
           grupo: c.numeroGrupo,
           modalidad: c.modalidadAsignada,
-          fija: c.bloqueada,
           estado: c.estado,
           observaciones: c.observaciones,
           justificacionBloqueo: c.justificacionBloqueo ?? '',
@@ -393,7 +404,7 @@ function ScheduleWorkspace({ identity, onLogout }) {
     id: `externa-${grupo.id}`,
     externa: true,
     oferta,
-    materia: { nombre: oferta.materia, codigo: oferta.codigo, esIntocable: false },
+    materia: { nombre: oferta.materia, codigo: oferta.codigo },
     grupo: grupo.numeroGrupo,
     docente: grupo.docente ?? '',
     docenteObj: null,
@@ -405,7 +416,6 @@ function ScheduleWorkspace({ identity, onLogout }) {
     })),
     compartidaCon: [],
     propia: false,
-    fija: false,
   }))), [ofertasExternas]);
   const visibleCareers = carreras.filter(hasScheduleAccess);
   // Solo un borrador se edita: las demás versiones quedan intactas y se cambian creando una nueva.
@@ -597,21 +607,20 @@ function ScheduleWorkspace({ identity, onLogout }) {
   };
 
   const handleDeleteMateria = async (id) => {
+    const materia = materias.find(m => m.id === id);
+    if (!materia) return;
     try {
-      const materiaClases = (await fetchTodasLasClases()).filter(c => c.materia && c.materia.id === id);
-
-      let confirmMsg = "¿Está seguro de eliminar esta materia?";
-      if (materiaClases.length > 0) {
-        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
-          materiaClases.map(c => `- Grupo ${c.numeroGrupo} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
-          `\n\n¿Desea continuar?`;
+      const plan = await fetchPlanDeBorrado(`/api/materias/${id}/borrado`);
+      if (plan.impedimentos.length > 0) {
+        window.alert(`No se puede borrar ${materia.nombre}:\n${lineas(plan.impedimentos.map(i => i.mensaje))}`);
+        return;
       }
+      const mensaje = plan.seBorran.length === 0
+        ? `¿Borrar la materia ${materia.nombre}?`
+        : `Al borrar ${materia.nombre} también se borran estas clases:\n${lineas(plan.seBorran)}\n\n¿Continuar?`;
+      if (!window.confirm(mensaje)) return;
 
-      if (!window.confirm(confirmMsg)) return;
-
-      const materia = materias.find(m => m.id === id);
-      if (!materia) return;
-      
+      const quitadas = clasesProgramadas.filter(c => c.materia && c.materia.id === id);
       setMaterias(prev => prev.filter(m => m.id !== id));
       setClasesProgramadas(prev => prev.filter(c => !(c.materia && c.materia.id === id)));
       setIsModalMateriaOpen(false);
@@ -620,38 +629,39 @@ function ScheduleWorkspace({ identity, onLogout }) {
         `Materia ${materia.nombre} eliminada.`,
         () => {
           setMaterias(prev => [...prev, materia]);
-          setClasesProgramadas(prev => [...prev, ...materiaClases]);
+          setClasesProgramadas(prev => [...prev, ...quitadas]);
         },
         async () => {
           try {
-            for (const clase of materiaClases) {
-              await deleteOrThrow(`/api/clases-programadas/${clase.id}`);
-            }
             await deleteOrThrow(`/api/materias/${id}`);
           } catch (error) {
             if (reportDeleteFailure(error, 'la materia y sus clases')) reloadAfterFailedDelete();
           }
         }
       );
-    } catch (e) { console.error(e); }
+    } catch (error) {
+      reportDeleteFailure(error, 'la materia');
+    }
   };
 
   const handleDeleteCarrera = async (id) => {
+    const carrera = carreras.find(c => c.id === id);
+    if (!carrera) return;
+    const descripcion = `${carrera.nombre} (semestre ${carrera.semestre})`;
     try {
-      const carreraClases = (await fetchTodasLasClases()).filter(c => c.carreras && c.carreras.some(car => car.id === id));
-      
-      let confirmMsg = "¿Está seguro de eliminar esta carrera?";
-      if (carreraClases.length > 0) {
-        confirmMsg = `Se borrarán las siguientes clases asignadas:\n` + 
-          carreraClases.map(c => `- ${c.materia.nombre} (${c.docente ? c.docente.nombres : 'Por asignar'})`).join('\n') + 
-          `\n\n¿Desea continuar?`;
+      const plan = await fetchPlanDeBorrado(`/api/carreras/${id}/borrado`);
+      if (plan.impedimentos.length > 0) {
+        window.alert(`No se puede borrar ${descripcion}:\n${lineas(plan.impedimentos.map(i => i.mensaje))}`);
+        return;
       }
-      
-      if (!window.confirm(confirmMsg)) return;
+      const bloques = [
+        plan.seBorran.length > 0 && `Se borran estas clases:\n${lineas(plan.seBorran)}`,
+        plan.seQuitan.length > 0 && `Dejan de verse en ${descripcion}, pero siguen en su carrera:\n${lineas(plan.seQuitan)}`,
+        plan.materiasExternas.length > 0 && `Se borran estas materias externas:\n${lineas(plan.materiasExternas)}`,
+      ].filter(Boolean);
+      if (!window.confirm([...bloques, `¿Borrar ${descripcion}?`].join('\n\n'))) return;
 
-      const carrera = carreras.find(c => c.id === id);
-      if (!carrera) return;
-
+      const quitadas = clasesProgramadas.filter(c => c.carreras && c.carreras.some(car => car.id === id));
       setCarreras(prev => prev.filter(c => c.id !== id));
       if (selectedCarreraId === id) setSelectedCarreraId('');
       setClasesProgramadas(prev => prev.filter(c => !(c.carreras && c.carreras.some(car => car.id === id))));
@@ -661,20 +671,19 @@ function ScheduleWorkspace({ identity, onLogout }) {
         `Carrera ${carrera.nombre} eliminada.`,
         () => {
           setCarreras(prev => [...prev, carrera]);
-          setClasesProgramadas(prev => [...prev, ...carreraClases]);
+          setClasesProgramadas(prev => [...prev, ...quitadas]);
         },
         async () => {
           try {
-            for (const clase of carreraClases) {
-              await deleteOrThrow(`/api/clases-programadas/${clase.id}`);
-            }
             await deleteOrThrow(`/api/carreras/${id}`);
           } catch (error) {
             if (reportDeleteFailure(error, 'la carrera y sus clases')) reloadAfterFailedDelete();
           }
         }
       );
-    } catch (e) { console.error(e); }
+    } catch (error) {
+      reportDeleteFailure(error, 'la carrera');
+    }
   };
 
   // El color vive en el backend: todos los usuarios ven el mismo.

@@ -394,7 +394,7 @@ class VersionesPorCarreraIntegrationTest extends PruebaConSesion {
         return idDe(mockMvc.perform(con(post("/api/materias"), coordinadorSis)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"codigo\":\"V" + sufijo + "\",\"nombre\":\"Compartida " + sufijo + "\",\"horasSemanales\":6,"
-                        + "\"horasTotales\":96,\"modalidadTentativa\":\"PRESENCIAL\",\"esIntocable\":false,"
+                        + "\"horasTotales\":96,\"modalidadTentativa\":\"PRESENCIAL\","
                         + "\"nivelAcademico\":1}")));
     }
 
